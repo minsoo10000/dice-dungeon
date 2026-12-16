@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14111c">
+<title>주사위 던전</title>
+<meta name="claude:search" content="주사위 던전은 주사위를 굴려 카드에 놓아 몬스터와 싸우는 턴제 로그라이트 웹 게임이에요. 10층 던전을 내려가며 층마다 새 카드, 강화, 유물을 고르고 보스를 쓰러뜨려요. 어두운 던전 분위기의 화면에 주사위와 카드가 놓여 있고, 휴대폰 터치와 키보드로 할 수 있어요. 덱빌딩, 주사위 게임, roguelite.">
+<style>
+:root{--bg:#14111c;--panel:#1f1a2b;--panel2:#2a2339;--line:#3a3150;--ink:#efe8ff;--mute:#a79cc0;--atk:#ff6b6b;--def:#5fb3ff;--heal:#5ee39a;--util:#f7c948;--poison:#a3e635;--gold:#f7c948}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% -10%,#2b2142 0%,#14111c 60%)}
+#app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.top .iconbtn{background:var(--panel);border:1px solid var(--line);border-radius:10px;width:34px;height:34px;font-size:16px}
+.map{display:flex;gap:4px;align-items:center}
+.map i{display:block;width:12px;height:12px;border-radius:50%;background:var(--panel2);border:1px solid var(--line)}
+.map i.done{background:#6c5a96}.map i.cur{background:var(--gold);box-shadow:0 0 8px var(--gold)}.map i.elite{border-radius:3px}.map i.boss{width:16px;height:16px;border-radius:4px;border-color:#ff6b6b}
+.enemy{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;position:relative;overflow:hidden}
+.enemy .row{display:flex;align-items:center;gap:12px}
+.ava{width:72px;height:72px;flex:none;border-radius:16px;background:var(--panel2);display:grid;place-items:center;font-size:40px;transition:transform .12s}
+.ename{font-weight:700;font-size:17px}.ename small{font-weight:500;color:var(--gold);margin-left:6px;font-size:12px}
+.bar{height:12px;border-radius:7px;background:#0d0b13;overflow:hidden;margin-top:6px;position:relative}
+.bar b{display:block;height:100%;background:linear-gradient(90deg,#ff5f6d,#ff9966);transition:width .25s}
+.bar.p b{background:linear-gradient(90deg,#45d483,#9be15d)}
+.bar span{position:absolute;inset:0;font-size:10px;line-height:12px;text-align:center;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;min-height:20px}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
+.tag.def{color:var(--def)}.tag.psn{color:var(--poison)}.tag.str{color:var(--atk)}.tag.wk{color:#9ad1ff}
+.intent{margin-top:10px;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#0f0c17;border:1px dashed var(--line);font-size:14px}
+.intent b{font-size:18px}.intent .lbl{color:var(--mute);font-size:12px;margin-right:auto}
+.player{margin-top:10px;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.player .bar{flex:1;margin:0;height:14px}.player .bar span{line-height:14px;font-size:11px}
+.dice{display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap;min-height:64px}
+.die{width:56px;height:56px;border-radius:13px;background:linear-gradient(160deg,#fffaf0,#e7dcc8);color:#2a2339;position:relative;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;box-shadow:0 4px 0 #b8a98e,0 6px 12px #0008;transition:transform .12s,opacity .2s,box-shadow .12s;touch-action:none}
+.die .pip{width:10px;height:10px;border-radius:50%;background:#2a2339;place-self:center;visibility:hidden}
+.die.sel{transform:translateY(-6px);box-shadow:0 4px 0 var(--gold),0 0 0 3px var(--gold),0 10px 18px #000a}
+.die.lock::after{content:"🔒";position:absolute;right:-6px;top:-8px;font-size:15px}
+.die.used{opacity:.18;pointer-events:none}
+.die.rolling{animation:roll .35s}
+@keyframes roll{0%{transform:rotate(0) scale(.85)}50%{transform:rotate(200deg) scale(1.08)}100%{transform:rotate(360deg) scale(1)}}
+.die.ghost{position:fixed;z-index:50;pointer-events:none;transform:scale(1.1);box-shadow:0 12px 24px #000c}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;position:relative;min-height:84px;transition:transform .1s,border-color .1s,opacity .2s}
+.card .nm{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
+.card .lv{font-size:11px;color:var(--gold)}
+.card .cd{display:inline-block;margin-top:4px;font-size:11px;padding:1px 7px;border-radius:99px;background:#0f0c17;border:1px solid var(--line);color:var(--mute)}
+.card .ds{font-size:12px;color:var(--mute);margin-top:5px;line-height:1.35}
+.card::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--k)}
+.card.atk{--k:var(--atk)}.card.def{--k:var(--def)}.card.heal{--k:var(--heal)}.card.util{--k:var(--util)}
+.card.ok{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.card.no{opacity:.45}
+.card.used{opacity:.3}
+.card.used::after{content:"사용함";position:absolute;right:10px;top:10px;font-size:11px;color:var(--mute)}
+.card.hover{transform:scale(1.03)}
+.actions{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;padding:14px;border-radius:14px;font-weight:700;font-size:15px;background:var(--panel2);border:1px solid var(--line)}
+.btn.pri{background:linear-gradient(180deg,#8f6cff,#6a4fd8);border-color:#9d83ff}
+.btn:disabled{opacity:.4}
+.hint{margin-top:10px;font-size:12.5px;color:var(--mute);text-align:center;min-height:18px}
+.float{position:absolute;font-weight:800;font-size:22px;pointer-events:none;animation:up .9s forwards;text-shadow:0 2px 4px #000}
+@keyframes up{from{transform:translateY(0);opacity:1}to{transform:translateY(-40px);opacity:0}}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.flash{animation:flash .3s}
+@keyframes flash{50%{background:#5a1d2a}}
+.overlay{position:fixed;inset:0;background:#0b0912e6;display:flex;align-items:center;justify-content:center;z-index:40;padding:20px}
+.sheet{width:100%;max-width:460px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;max-height:90vh;overflow:auto}
+.sheet h1{margin:0 0 4px;font-size:28px;letter-spacing:-.5px}.sheet h2{margin:0 0 12px;font-size:20px}
+.sheet p{color:var(--mute);font-size:14px;line-height:1.5;margin:6px 0}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.opt{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left}
+.opt .k{font-size:11px;color:var(--gold);font-weight:700}.opt .t{font-weight:700;margin-top:2px}.opt .d{font-size:12.5px;color:var(--mute);margin-top:3px}
+.opt.sel{border-color:var(--gold)}
+.row2{display:flex;gap:8px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats div{background:var(--panel2);border-radius:12px;padding:10px;text-align:center}.stats b{display:block;font-size:20px}.stats span{font-size:11px;color:var(--mute)}
+.ascsel{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;font-size:14px}
+.ascsel button{width:34px;height:34px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.relics{display:flex;gap:4px;flex-wrap:wrap}
+.relic{font-size:11px;padding:2px 7px;border-radius:99px;background:#2b2440;border:1px solid #4a3f66;color:#d9cbff}
+kbd{font-size:11px;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+@media (min-width:560px){.cards{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="engine">
+(function (G) {
+  'use strict';
+  // ---------- RNG ----------
+  function rng(seed) {
+    let a = seed >>> 0;
+    const f = function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    f.int = n => Math.floor(f() * n);
+    f.pick = arr => arr[Math.floor(f() * arr.length)];
+    f.state = () => a; f.setState = v => { a = v >>> 0; };
+    return f;
+  }
+  function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  // ---------- conditions ----------
+  const COND = {
+    any: { label: '아무 눈', ok: v => true },
+    even: { label: '짝수', ok: v => v % 2 === 0 },
+    odd: { label: '홀수', ok: v => v % 2 === 1 },
+    low: { label: '3 이하', ok: v => v <= 3 },
+    high: { label: '4 이상', ok: v => v >= 4 },
+    six: { label: '6만', ok: v => v === 6 },
+    one: { label: '1만', ok: v => v === 1 },
+  };
+
+  // ---------- cards ----------
+  // kind: atk / def / heal / util ; fx(s, v, lv) returns nothing, uses helpers
+  const CARDS = {
+    blade:   { name: '칼날', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => hit(s, v + (lv - 1) * 2) },
+    shield:  { name: '방패', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => guard(s, v + (lv - 1) * 2) },
+    herb:    { name: '약초', kind: 'heal', cond: 'even', desc: lv => `체력 ${'눈÷2+' + lv} 회복`, fx: (s, v, lv) => heal(s, Math.floor(v / 2) + lv) },
+    great:   { name: '대검', kind: 'atk', cond: 'high', desc: lv => `눈×2 피해${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, fx: (s, v, lv) => hit(s, v * 2 + (lv - 1) * 3) },
+    dagger:  { name: '단검', kind: 'atk', cond: 'low', desc: lv => `눈+${2 + lv} 피해`, fx: (s, v, lv) => hit(s, v + 2 + lv) },
+    twin:    { name: '쌍날', kind: 'atk', cond: 'even', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) : ''} 피해를 두 번`, fx: (s, v, lv) => { hit(s, v + lv - 1); hit(s, v + lv - 1); } },
+    sting:   { name: '독침', kind: 'atk', cond: 'odd', desc: lv => `독 ${'눈÷2+' + lv} (매 턴 피해, 1씩 줄어듦)`, fx: (s, v, lv) => poisonE(s, Math.floor(v / 2) + lv) },
+    rampart: { name: '성벽', kind: 'def', cond: 'high', desc: lv => `눈×2 방어${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, fx: (s, v, lv) => guard(s, v * 2 + (lv - 1) * 3) },
+    thorn:   { name: '가시 갑옷', kind: 'def', cond: 'odd', desc: lv => `눈만큼 방어, 이번 턴 반격 ${1 + lv}`, fx: (s, v, lv) => { guard(s, v); s.p.thornsTurn += 1 + lv; } },
+    coin:    { name: '행운 동전', kind: 'util', cond: 'one', desc: lv => `다시 굴리기 +${lv + 1}`, fx: (s, v, lv) => { s.rerolls += lv + 1; ev(s, 'reroll+', lv + 1); } },
+    bomb:    { name: '육각 폭탄', kind: 'atk', cond: 'six', desc: lv => `${12 + lv * 4} 피해`, fx: (s, v, lv) => hit(s, 12 + lv * 4) },
+    leech:   { name: '흡혈 송곳', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해, 준 피해의 ${lv >= 2 ? '절반' : '3분의 1'} 회복`, fx: (s, v, lv) => { const d = hit(s, v); heal(s, Math.floor(d / (lv >= 2 ? 2 : 3))); } },
+    rage:    { name: '분노', kind: 'util', cond: 'low', desc: lv => `이번 전투 힘 +${lv} (공격마다 피해 +)`, fx: (s, v, lv) => { s.p.str += lv; ev(s, 'str', lv); } },
+    focus:   { name: '집중', kind: 'util', cond: 'any', desc: lv => `다음 공격 피해 +눈${lv > 1 ? '+' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => { s.p.charge += v + (lv - 1) * 2; ev(s, 'charge', v); } },
+    frost:   { name: '서리', kind: 'util', cond: 'even', desc: lv => `적 약화 ${lv}턴 (적 공격 −40%)`, fx: (s, v, lv) => { s.e.weak += lv; ev(s, 'weak', lv); } },
+    bolt:    { name: '번개', kind: 'atk', cond: 'odd', desc: lv => `방어 무시 눈+${lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + lv * 2, true) },
+    rewind:  { name: '되감기', kind: 'util', cond: 'low', desc: lv => `다시 굴리기 +${lv}, 방어 ${lv * 2}`, fx: (s, v, lv) => { s.rerolls += lv; guard(s, lv * 2); ev(s, 'reroll+', lv); } },
+    aegis:   { name: '수호 문장', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 6이면 ${12 + lv * 3}`, fx: (s, v, lv) => guard(s, v === 6 ? 12 + lv * 3 : v + (lv - 1)) },
+    hammer:  { name: '망치질', kind: 'atk', cond: 'high', desc: lv => `눈 피해 + 적 방어 모두 부숨`, fx: (s, v, lv) => { if (s.e.block) ev(s, 'break', s.e.block); s.e.block = 0; hit(s, v + (lv - 1) * 2); } },
+    mirror:  { name: '거울 방패', kind: 'def', cond: 'even', desc: lv => `눈만큼 방어, 적 공격 의도면 ${lv + 1}배`, fx: (s, v, lv) => guard(s, isAttackIntent(s.e.intent) ? v * (lv + 1) : v) },
+    gamble:  { name: '도박꾼', kind: 'atk', cond: 'any', desc: lv => `5~6이면 눈×3, 아니면 눈÷2 피해`, fx: (s, v, lv) => hit(s, v >= 5 ? v * 3 + (lv - 1) * 3 : Math.ceil(v / 2)) },
+    tonic:   { name: '강장제', kind: 'heal', cond: 'odd', desc: lv => `체력 ${lv + 1} 회복, 방어 ${lv + 1}`, fx: (s, v, lv) => { heal(s, lv + 1); guard(s, lv + 1); } },
+    spark:   { name: '불씨', kind: 'atk', cond: 'one', desc: lv => `${4 + lv * 2} 피해, 독 ${lv + 1}`, fx: (s, v, lv) => { hit(s, 4 + lv * 2); poisonE(s, lv + 1); } },
+    vault:   { name: '보물상자', kind: 'util', cond: 'six', desc: lv => `방어 ${6 + lv * 2}, 힘 +1`, fx: (s, v, lv) => { guard(s, 6 + lv * 2); s.p.str += 1; ev(s, 'str', 1); } },
+  };
+  const STARTER = ['blade', 'blade', 'shield', 'herb'];
+  const MAX_SLOTS = 6, MAX_LV = 3;
+
+  // ---------- relics ----------
+  const RELICS = {
+    whet:    { name: '무딘 숫돌', desc: '모든 공격 피해 +1' },
+    shell:   { name: '거북 등껍질', desc: '전투 시작 시 방어 8' },
+    clover:  { name: '네잎 클로버', desc: '턴마다 다시 굴리기 +1' },
+    sixth:   { name: '여섯째 주사위', desc: '주사위가 6개' },
+    chalice: { name: '피의 성배', desc: '전투가 끝나면 체력 6 회복' },
+    vine:    { name: '가시 덩굴', desc: '맞을 때마다 반격 2' },
+    weight:  { name: '무거운 추', desc: '주사위에 1이 나오지 않음' },
+    jar:     { name: '독 항아리', desc: '독을 걸 때 +2' },
+    plate:   { name: '철갑', desc: '턴이 바뀌어도 방어 절반 유지' },
+    comet:   { name: '별똥별', desc: '턴마다 처음 놓는 주사위 +2' },
+    heart:   { name: '거인의 심장', desc: '최대 체력 +12' },
+    lens:    { name: '예언 렌즈', desc: '적 의도의 수치 −20%' },
+  };
+
+  // ---------- enemies ----------
+  // intents: atk v | multi v n | block v | buff v | heal v | poison v | atkblock a b
+  const ENEMIES = {
+    slime:   { name: '젤리 덩어리', hp: 22, pat: [['atk', 6], ['block', 5], ['atk', 8]] },
+    rat:     { name: '이끼 쥐', hp: 18, pat: [['multi', 3, 3], ['atk', 7]] },
+    bat:     { name: '동굴 박쥐', hp: 20, pat: [['atk', 5], ['poison', 3], ['atk', 7]] },
+    archer:  { name: '해골 궁수', hp: 28, pat: [['atk', 9], ['multi', 3, 3], ['block', 6]] },
+    knight:  { name: '녹슨 기사', hp: 34, pat: [['block', 10], ['atk', 12], ['atkblock', 6, 6]] },
+    toad:    { name: '독두꺼비', hp: 30, pat: [['poison', 3], ['atk', 7], ['atk', 9]] },
+    shroom:  { name: '버섯 주술사', hp: 26, pat: [['buff', 2], ['atk', 8], ['heal', 6]] },
+    bandit:  { name: '동굴 도적', hp: 30, pat: [['atk', 8], ['multi', 4, 2], ['block', 7]] },
+    wolf:    { name: '그림자 늑대', hp: 38, pat: [['multi', 4, 3], ['atk', 13], ['buff', 2]] },
+    golem:   { name: '돌 거인', hp: 52, pat: [['block', 14], ['atk', 18], ['atk', 10]] },
+    wisp:    { name: '유령 불꽃', hp: 34, pat: [['atk', 11], ['poison', 4], ['multi', 5, 2]] },
+    spider:  { name: '거미 새끼 여왕', hp: 42, pat: [['poison', 4], ['atkblock', 8, 8], ['multi', 3, 4]] },
+    guard:   { name: '철가면 수문장', hp: 48, elite: 1, pat: [['block', 10], ['atk', 13], ['buff', 2], ['atk', 10]] },
+    snake:   { name: '쌍두 뱀', hp: 62, elite: 1, pat: [['multi', 5, 2], ['poison', 4], ['atk', 15], ['heal', 8]] },
+    crystal: { name: '수정 골렘', hp: 66, elite: 1, pat: [['block', 12], ['atk', 17], ['multi', 5, 3], ['buff', 2]] },
+    lord:    { name: '주사위 군주', hp: 120, boss: 1, pat: [['atk', 14], ['multi', 4, 4], ['block', 14], ['buff', 3], ['atk', 22]] },
+    witch:   { name: '시계탑 마녀', hp: 110, boss: 1, pat: [['poison', 5], ['atk', 16], ['heal', 12], ['multi', 6, 3], ['atkblock', 12, 10]] },
+  };
+  const FLOOR_POOL = {
+    1: ['slime', 'rat', 'bat'], 2: ['slime', 'rat', 'bat'], 3: ['guard'],
+    4: ['archer', 'knight', 'toad', 'shroom', 'bandit'], 5: ['archer', 'knight', 'toad', 'shroom', 'bandit'], 6: ['snake'],
+    7: ['wolf', 'golem', 'wisp', 'spider'], 8: ['wolf', 'golem', 'wisp', 'spider'], 9: ['crystal'], 10: ['lord', 'witch'],
+  };
+  const FLOORS = 10;
+  let HPMUL = 1.0;
+
+  // ---------- helpers ----------
+  function ev(s, type, v, extra) { s.events.push(Object.assign({ type, v }, extra || {})); }
+  function has(s, r) { return s.relics.includes(r); }
+  function isAttackIntent(it) { return it && (it.t === 'atk' || it.t === 'multi' || it.t === 'atkblock'); }
+  function hit(s, raw, pierce) {
+    let d = raw + s.p.str + (has(s, 'whet') ? 1 : 0) + s.p.charge; s.p.charge = 0;
+    d = Math.max(0, d);
+    let dealt = d;
+    if (!pierce && s.e.block > 0) { const b = Math.min(s.e.block, d); s.e.block -= b; dealt = d - b; }
+    s.e.hp = Math.max(0, s.e.hp - dealt);
+    s.stats.dmg += dealt;
+    ev(s, 'hit', dealt, { raw: d });
+    return dealt;
+  }
+  function guard(s, v) { s.p.block += v; ev(s, 'block', v); }
+  function heal(s, v) { const before = s.p.hp; s.p.hp = Math.min(s.p.maxHp, s.p.hp + v); ev(s, 'heal', s.p.hp - before); }
+  function poisonE(s, v) { const n = v + (has(s, 'jar') ? 2 : 0); s.e.poison += n; ev(s, 'poison', n); }
+
+  function scaleIntent(s, it) {
+    const f = 1 + 0.08 * s.asc + (s.floor - 1) * 0.04;
+    const m = v => Math.max(1, Math.round(v * f));
+    const out = { t: it[0] };
+    if (it[0] === 'multi') { out.v = m(it[1]); out.n = it[2]; }
+    else if (it[0] === 'atkblock') { out.v = m(it[1]); out.b = m(it[2]); }
+    else if (it[0] === 'buff' || it[0] === 'poison') { out.v = it[1] + Math.floor(s.asc / 2); }
+    else out.v = m(it[1]);
+    return out;
+  }
+  function intentDamage(s, it) { // per hit after buffs/weak/lens
+    if (!isAttackIntent(it)) return 0;
+    let v = it.v + s.e.str;
+    if (s.e.weak > 0) v = Math.floor(v * 0.6);
+    if (has(s, 'lens')) v = Math.floor(v * 0.8);
+    return Math.max(0, v);
+  }
+  function intentTotal(s, it) { const per = intentDamage(s, it); return it && it.t === 'multi' ? per * it.n : per; }
+
+  // ---------- run lifecycle ----------
+  function newRun(seed, opts) {
+    opts = opts || {};
+    const s = {
+      seed: seed >>> 0, asc: opts.asc || 0, daily: !!opts.daily,
+      floor: 1, phase: 'turn', turn: 0, events: [], log: [],
+      p: { hp: 50, maxHp: 50, block: 0, str: 0, charge: 0, thornsTurn: 0, poison: 0 },
+      cards: STARTER.map(id => ({ id, lv: 1, used: false })),
+      relics: [], dice: [], rerolls: 0, firstPlaced: false,
+      e: null, rewards: null, stats: { dmg: 0, turns: 0, kills: 0 },
+    };
+    s.rng = rng(s.seed);
+    if (s.asc >= 3) { s.p.maxHp -= 5; s.p.hp -= 5; }
+    startCombat(s);
+    return s;
+  }
+  function makeEnemy(s) {
+    const id = s.rng.pick(FLOOR_POOL[s.floor]);
+    const d = ENEMIES[id];
+    const hpF = HPMUL * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08);
+    return { id, name: d.name, maxHp: Math.round(d.hp * hpF), hp: Math.round(d.hp * hpF), block: 0, str: 0, poison: 0, weak: 0, step: s.rng.int(d.boss ? 1 : d.pat.length), intent: null, elite: !!d.elite, boss: !!d.boss };
+  }
+  function nextIntent(s) {
+    const d = ENEMIES[s.e.id];
+    s.e.intent = scaleIntent(s, d.pat[s.e.step % d.pat.length]);
+    s.e.step++;
+  }
+  function startCombat(s) {
+    s.e = makeEnemy(s);
+    s.p.block = has(s, 'shell') ? 8 : 0; s.p.str = 0; s.p.charge = 0; s.p.poison = 0;
+    s.turn = 0; s.phase = 'turn';
+    nextIntent(s);
+    ev(s, 'combat', s.floor, { name: s.e.name });
+    startTurn(s);
+  }
+  function rollDie(s) { let v = 1 + s.rng.int(6); if (has(s, 'weight') && v === 1) v = 2 + s.rng.int(5); return v; }
+  function startTurn(s) {
+    s.turn++; s.stats.turns++;
+    s.p.thornsTurn = 0; s.firstPlaced = false;
+    const n = has(s, 'sixth') ? 6 : 5;
+    s.dice = []; for (let i = 0; i < n; i++) s.dice.push({ v: rollDie(s), lock: false, used: false });
+    s.rerolls = 2 + (has(s, 'clover') ? 1 : 0);
+    s.cards.forEach(c => c.used = false);
+    ev(s, 'roll');
+  }
+  function toggleLock(s, i) { const d = s.dice[i]; if (!d || d.used || s.phase !== 'turn') return false; d.lock = !d.lock; return true; }
+  function reroll(s) {
+    if (s.phase !== 'turn' || s.rerolls <= 0) return false;
+    const free = s.dice.filter(d => !d.used && !d.lock);
+    if (!free.length) return false;
+    free.forEach(d => d.v = rollDie(s));
+    s.rerolls--; ev(s, 'roll');
+    return true;
+  }
+  function canPlace(s, di, ci) {
+    const d = s.dice[di], c = s.cards[ci];
+    if (s.phase !== 'turn' || !d || !c || d.used || c.used) return false;
+    return COND[CARDS[c.id].cond].ok(d.v);
+  }
+  function place(s, di, ci) {
+    if (!canPlace(s, di, ci)) return false;
+    const d = s.dice[di], c = s.cards[ci];
+    let v = d.v; if (has(s, 'comet') && !s.firstPlaced) v += 2;
+    s.firstPlaced = true;
+    d.used = true; d.lock = false; c.used = true;
+    ev(s, 'place', v, { card: c.id, ci, di });
+    CARDS[c.id].fx(s, v, c.lv);
+    if (s.e.hp <= 0) win(s);
+    return true;
+  }
+  function endTurn(s) {
+    if (s.phase !== 'turn') return false;
+    // enemy poison ticks at end of player turn
+    if (s.e.poison > 0) { s.e.hp = Math.max(0, s.e.hp - s.e.poison); ev(s, 'epoison', s.e.poison); s.stats.dmg += s.e.poison; s.e.poison--; if (s.e.hp <= 0) { win(s); return true; } }
+    enemyAct(s);
+    if (s.p.hp <= 0) { s.phase = 'lost'; ev(s, 'lost'); return true; }
+    if (s.e.hp <= 0) { win(s); return true; }
+    // player poison
+    if (s.p.poison > 0) { s.p.hp = Math.max(0, s.p.hp - s.p.poison); ev(s, 'ppoison', s.p.poison); s.p.poison--; if (s.p.hp <= 0) { s.phase = 'lost'; ev(s, 'lost'); return true; } }
+    s.p.block = has(s, 'plate') ? Math.floor(s.p.block / 2) : 0;
+    if (s.e.weak > 0) s.e.weak--;
+    nextIntent(s);
+    startTurn(s);
+    return true;
+  }
+  function takeHit(s, dmg) {
+    const b = Math.min(s.p.block, dmg); s.p.block -= b; const d = dmg - b;
+    s.p.hp = Math.max(0, s.p.hp - d);
+    ev(s, 'hurt', d, { blocked: b });
+    const th = s.p.thornsTurn + (has(s, 'vine') ? 2 : 0);
+    if (th > 0 && s.e.hp > 0) { s.e.hp = Math.max(0, s.e.hp - th); ev(s, 'thorns', th); }
+  }
+  function enemyAct(s) {
+    const it = s.e.intent; s.e.block = 0;
+    const per = intentDamage(s, it);
+    switch (it.t) {
+      case 'atk': takeHit(s, per); break;
+      case 'multi': for (let i = 0; i < it.n && s.p.hp > 0; i++) takeHit(s, per); break;
+      case 'atkblock': takeHit(s, per); s.e.block += it.b; ev(s, 'eblock', it.b); break;
+      case 'block': s.e.block += it.v; ev(s, 'eblock', it.v); break;
+      case 'buff': s.e.str += it.v; ev(s, 'ebuff', it.v); break;
+      case 'heal': { const b = s.e.hp; s.e.hp = Math.min(s.e.maxHp, s.e.hp + it.v); ev(s, 'eheal', s.e.hp - b); break; }
+      case 'poison': s.p.poison += it.v; ev(s, 'epoisonp', it.v); break;
+    }
+  }
+  function win(s) {
+    if (s.phase !== 'turn') return;
+    s.stats.kills++;
+    ev(s, 'kill', s.floor, { name: s.e.name });
+    if (has(s, 'chalice')) heal(s, 6);
+    if (s.floor >= FLOORS) { s.phase = 'won'; ev(s, 'won'); return; }
+    s.phase = 'reward';
+    s.rewards = makeRewards(s);
+  }
+  function makeRewards(s) {
+    const opts = [];
+    const pool = Object.keys(CARDS).filter(id => !STARTER.includes(id));
+    const elite = s.e.elite;
+    // option 1: new card
+    if (pool.length) opts.push({ kind: 'card', id: s.rng.pick(pool) });
+    // option 2: relic (elite always) or another card
+    const rpool = Object.keys(RELICS).filter(r => !s.relics.includes(r));
+    if ((elite || s.rng() < 0.35) && rpool.length) opts.push({ kind: 'relic', id: s.rng.pick(rpool) });
+    else { const p2 = pool.filter(id => !opts.some(o => o.id === id)); if (p2.length) opts.push({ kind: 'card', id: s.rng.pick(p2) }); }
+    // option 3: upgrade or heal
+    const up = s.cards.map((c, i) => i).filter(i => s.cards[i].lv < MAX_LV);
+    if (up.length && s.rng() < 0.6) opts.push({ kind: 'upgrade', ci: s.rng.pick(up) });
+    else opts.push({ kind: 'heal', v: Math.round(s.p.maxHp * 0.3) });
+    if (elite && rpool.length > 1 && opts.length < 4) { /* elites: bonus relic choice already in */ }
+    return opts;
+  }
+  function pickReward(s, i, replaceIdx) {
+    if (s.phase !== 'reward') return false;
+    const o = s.rewards[i]; if (!o) return false;
+    if (o.kind === 'card') {
+      if (s.cards.length >= MAX_SLOTS) {
+        if (replaceIdx == null || !s.cards[replaceIdx]) return false;
+        s.cards[replaceIdx] = { id: o.id, lv: 1, used: false };
+      } else s.cards.push({ id: o.id, lv: 1, used: false });
+    } else if (o.kind === 'relic') {
+      s.relics.push(o.id);
+      if (o.id === 'heart') { s.p.maxHp += 12; s.p.hp += 12; }
+    } else if (o.kind === 'upgrade') { s.cards[o.ci].lv++; }
+    else if (o.kind === 'heal') { s.p.hp = Math.min(s.p.maxHp, s.p.hp + o.v); }
+    return nextFloor(s);
+  }
+  function skipReward(s) { if (s.phase !== 'reward') return false; return nextFloor(s); }
+  function nextFloor(s) { s.floor++; s.rewards = null; startCombat(s); return true; }
+  function drain(s) { const e = s.events; s.events = []; return e; }
+
+  function dailySeed(date) { const d = date || new Date(); const k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); return hashStr('dd-daily-' + k); }
+
+  G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, FLOOR_POOL, FLOORS, MAX_SLOTS, MAX_LV, STARTER,
+    newRun, toggleLock, reroll, canPlace, place, endTurn, pickReward, skipReward, drain, intentDamage, intentTotal, isAttackIntent, dailySeed };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="ui">
+(function () {
+  'use strict';
+  const DD = window.DD;
+  const $ = id => document.getElementById(id);
+  const app = $('app');
+  const LS = window.localStorage;
+  const KEY = 'diceDungeon.v1';
+  const store = (() => { try { return JSON.parse(LS.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+  store.best = store.best || 0; store.wins = store.wins || 0; store.runs = store.runs || 0; store.ascMax = store.ascMax || 0; store.asc = store.asc || 0; store.daily = store.daily || {};
+  store.muted = !!store.muted;
+  const save = () => { try { LS.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+
+  const AVA = { slime: '🫧', rat: '🐀', bat: '🦇', archer: '💀', knight: '⚔️', toad: '🐸', shroom: '🍄', bandit: '🗡️', wolf: '🐺', golem: '🗿', wisp: '👻', spider: '🕷️', guard: '🎭', snake: '🐍', crystal: '💎', lord: '🎲', witch: '🧙' };
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const KIND = { atk: '공격', def: '방어', heal: '회복', util: '보조' };
+  const CARD_KEYS = ['q', 'w', 'e', 'r', 't', 'y'];
+
+  // ---------- sound ----------
+  let ac = null;
+  function tone(f, d, type, vol, slide) {
+    if (store.muted) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+      g.gain.setValueAtTime(vol || 0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+    } catch (e) {}
+  }
+  const SFX = {
+    roll: () => { for (let i = 0; i < 4; i++) setTimeout(() => tone(300 + Math.random() * 400, 0.04, 'triangle', 0.04), i * 45); },
+    hit: () => tone(180, 0.15, 'sawtooth', 0.07, 60),
+    block: () => tone(520, 0.12, 'triangle', 0.06, 380),
+    heal: () => { tone(520, 0.1, 'sine', 0.06); setTimeout(() => tone(780, 0.12, 'sine', 0.05), 80); },
+    hurt: () => tone(110, 0.25, 'square', 0.08, 50),
+    place: () => tone(660, 0.05, 'triangle', 0.05),
+    win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'triangle', 0.06), i * 90)),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'sawtooth', 0.05), i * 140)),
+    bad: () => tone(140, 0.08, 'square', 0.04),
+  };
+  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+  // ---------- state ----------
+  let S = null;        // engine run
+  let mode = 'title';  // title | play | reward | over | help
+  let sel = -1;        // selected die
+  let replacing = null; // reward index waiting for replace choice
+  let rolling = false;
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  function todayKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  function startRun(daily) {
+    const seed = daily ? DD.dailySeed() : (Math.random() * 4294967296) >>> 0;
+    S = DD.newRun(seed, { asc: daily ? 0 : store.asc, daily });
+    DD.drain(S);
+    mode = 'play'; sel = -1; replacing = null;
+    store.runs++; save();
+    rolling = true; render(); SFX.roll(); setTimeout(() => { rolling = false; render(); }, 360);
+  }
+
+  // ---------- render ----------
+  function intentHtml() {
+    const it = S.e.intent; if (!it) return '';
+    const per = DD.intentDamage(S, it);
+    let ic, tx;
+    switch (it.t) {
+      case 'atk': ic = '⚔️'; tx = `<b>${per}</b> 공격`; break;
+      case 'multi': ic = '⚔️'; tx = `<b>${per}×${it.n}</b> 연속 공격`; break;
+      case 'atkblock': ic = '⚔️🛡️'; tx = `<b>${per}</b> 공격 + 방어 ${it.b}`; break;
+      case 'block': ic = '🛡️'; tx = `방어 <b>${it.v}</b>`; break;
+      case 'buff': ic = '💢'; tx = `힘 +<b>${it.v}</b>`; break;
+      case 'heal': ic = '💗'; tx = `체력 <b>${it.v}</b> 회복`; break;
+      case 'poison': ic = '☠️'; tx = `독 <b>${it.v}</b>`; break;
+    }
+    return `<div class="intent"><span class="lbl">다음 행동</span><span>${ic}</span><span>${tx}</span></div>`;
+  }
+  function dieHtml(d, i) {
+    const pips = Array.from({ length: 9 }, (_, k) => `<i class="pip" style="visibility:${PIPS[d.v].includes(k) ? 'visible' : 'hidden'}"></i>`).join('');
+    return `<button class="die${d.used ? ' used' : ''}${d.lock ? ' lock' : ''}${sel === i ? ' sel' : ''}${rolling && !d.lock && !d.used ? ' rolling' : ''}" data-die="${i}" aria-label="주사위 ${d.v}">${pips}</button>`;
+  }
+  function cardHtml(c, i, opts) {
+    const C = DD.CARDS[c.id];
+    let cls = 'card ' + C.kind;
+    if (opts && opts.play) {
+      if (c.used) cls += ' used';
+      else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
+    }
+    return `<button class="${cls}" data-card="${i}"><div class="nm">${esc(C.name)}${c.lv > 1 ? `<span class="lv">Lv.${c.lv}</span>` : ''}</div><span class="cd">${DD.COND[C.cond].label}</span><div class="ds">${esc(C.desc(c.lv))}</div></button>`;
+  }
+  function mapHtml() {
+    let h = '';
+    for (let f = 1; f <= DD.FLOORS; f++) { const cls = [f < S.floor ? 'done' : '', f === S.floor ? 'cur' : '', f % 3 === 0 ? 'elite' : '', f === 10 ? 'boss' : ''].join(' '); h += `<i class="${cls}" title="${f}층"></i>`; }
+    return h;
+  }
+  function hintText() {
+    if (S.floor === 1 && S.turn <= 2) {
+      if (sel < 0) return '주사위를 눌러 고른 뒤 카드를 누르세요. 끌어다 놓아도 돼요.';
+      return '빛나는 카드에 놓을 수 있어요. 같은 주사위를 한 번 더 누르면 잠가요.';
+    }
+    if (sel >= 0) return '빛나는 카드에 놓거나, 한 번 더 눌러 잠그세요 (잠근 주사위는 다시 굴리지 않아요)';
+    return '';
+  }
+  function renderPlay() {
+    const e = S.e, p = S.p;
+    const etags = [e.block ? `<span class="tag def">🛡️ ${e.block}</span>` : '', e.poison ? `<span class="tag psn">☠️ ${e.poison}</span>` : '', e.str ? `<span class="tag str">💢 ${e.str}</span>` : '', e.weak ? `<span class="tag wk">❄️ 약화 ${e.weak}</span>` : ''].join('');
+    const ptags = [p.block ? `<span class="tag def">🛡️ ${p.block}</span>` : '', p.poison ? `<span class="tag psn">☠️ ${p.poison}</span>` : '', p.str ? `<span class="tag str">💪 ${p.str}</span>` : '', p.charge ? `<span class="tag">🎯 +${p.charge}</span>` : ''].join('');
+    const allUsed = S.dice.every(d => d.used || d.lock);
+    app.innerHTML = `
+      <div class="top"><button class="iconbtn" id="menuBtn" aria-label="메뉴">☰</button><div class="map">${mapHtml()}</div><span>${S.daily ? '오늘의 판' : (S.asc ? '승천 ' + S.asc : '')} ${S.floor}층</span><button class="iconbtn" id="muteBtn" aria-label="소리">${store.muted ? '🔇' : '🔊'}</button></div>
+      <div class="enemy" id="enemyBox"><div class="row"><div class="ava" id="ava">${AVA[e.id] || '👾'}</div><div style="flex:1;min-width:0">
+        <div class="ename">${esc(e.name)}${e.boss ? '<small>보스</small>' : e.elite ? '<small>정예</small>' : ''}</div>
+        <div class="bar"><b style="width:${(e.hp / e.maxHp) * 100}%"></b><span>${e.hp} / ${e.maxHp}</span></div>
+        <div class="tags">${etags}</div></div></div>${intentHtml()}</div>
+      <div class="player" id="playerBox"><span>🧝</span><div class="bar p"><b style="width:${(p.hp / p.maxHp) * 100}%"></b><span>${p.hp} / ${p.maxHp}</span></div><div class="tags" style="margin:0">${ptags}</div></div>
+      ${S.relics.length ? `<div class="relics" style="margin-top:8px">${S.relics.map(r => `<span class="relic" title="${esc(DD.RELICS[r].desc)}">${esc(DD.RELICS[r].name)}</span>`).join('')}</div>` : ''}
+      <div class="dice" id="dice">${S.dice.map(dieHtml).join('')}</div>
+      <div class="hint">${hintText()}</div>
+      <div class="cards" id="cards">${S.cards.map((c, i) => cardHtml(c, i, { play: true })).join('')}</div>
+      <div class="actions"><button class="btn" id="rerollBtn" ${S.rerolls > 0 && !allUsed ? '' : 'disabled'}>🎲 다시 굴리기 (${S.rerolls})</button><button class="btn pri" id="endBtn">턴 끝내기</button></div>`;
+  }
+  function renderTitle() {
+    const dk = todayKey(); const dd = store.daily[dk];
+    app.innerHTML = `<div class="overlay" style="position:static;min-height:90vh;background:none"><div class="sheet" style="text-align:center">
+      <div style="font-size:56px">🎲</div><h1>주사위 던전</h1>
+      <p>주사위를 굴려 카드에 놓고, 10층 아래의 보스를 쓰러뜨리세요.</p>
+      <div class="stats"><div><b>${store.best}</b><span>최고 층</span></div><div><b>${store.wins}</b><span>클리어</span></div><div><b>${store.runs}</b><span>도전</span></div></div>
+      <div class="opts"><button class="btn pri" id="newBtn">새 모험${store.asc ? ' · 승천 ' + store.asc : ''}</button>
+      <button class="btn" id="dailyBtn">오늘의 판 ${dd ? (dd.won ? '· 클리어 ✓' : '· 최고 ' + dd.floor + '층') : ''}</button>
+      <button class="btn" id="helpBtn">하는 법</button></div>
+      ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown">−</button><span>승천 단계 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp">+</button></div><p style="font-size:12px">클리어할 때마다 더 어려운 단계가 열려요.</p>` : ''}
+    </div></div>`;
+  }
+  function renderHelp() {
+    app.innerHTML = `<div class="overlay"><div class="sheet"><h2>하는 법</h2>
+      <p>1. 매 턴 주사위 ${'5개'}가 굴러가요. 마음에 안 드는 주사위는 <b>다시 굴리기</b>로 두 번까지 다시 굴려요. 지킬 주사위는 한 번 더 눌러 🔒 잠가요.</p>
+      <p>2. 주사위를 골라 카드에 놓으면 바로 효과가 나요. 카드마다 받을 수 있는 눈(짝수, 4 이상 등)이 정해져 있고, 한 턴에 한 번씩 쓸 수 있어요.</p>
+      <p>3. 적 위에 <b>다음 행동</b>이 보여요. 공격이 오면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요.</p>
+      <p>4. 층을 깨면 보상 3개 중 하나를 골라요: 새 카드, 카드 강화, 유물, 회복. 카드 칸은 ${DD.MAX_SLOTS}개예요.</p>
+      <p>5. 3·6·9층은 정예, 10층은 보스예요. 클리어하면 승천 단계가 열려요.</p>
+      <p>키보드: 숫자 <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
+      <div class="row2"><button class="btn pri" id="closeHelp">알겠어요</button></div></div></div>`;
+  }
+  function rewardText(o) {
+    if (o.kind === 'card') { const C = DD.CARDS[o.id]; return { k: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}` }; }
+    if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: '유물', t: R.name, d: R.desc }; }
+    if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: C.desc(c.lv + 1) }; }
+    return { k: '휴식', t: `체력 ${o.v} 회복`, d: `지금 ${S.p.hp} / ${S.p.maxHp}` };
+  }
+  function renderReward() {
+    if (replacing != null) {
+      const C = DD.CARDS[S.rewards[replacing].id];
+      app.innerHTML = `<div class="overlay"><div class="sheet"><h2>바꿀 카드를 고르세요</h2><p>카드 칸이 다 찼어요. <b>${esc(C.name)}</b>와 바꿀 카드를 누르세요.</p>
+        <div class="cards" id="cards">${S.cards.map((c, i) => cardHtml(c, i)).join('')}</div>
+        <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div></div>`;
+      return;
+    }
+    app.innerHTML = `<div class="overlay"><div class="sheet"><h2>${S.floor}층 돌파! 보상을 하나 고르세요</h2><p>체력 ${S.p.hp} / ${S.p.maxHp} · 카드 ${S.cards.length}/${DD.MAX_SLOTS}</p>
+      <div class="opts">${S.rewards.map((o, i) => { const r = rewardText(o); return `<button class="opt" data-rew="${i}"><div class="k">${r.k}</div><div class="t">${esc(r.t)}</div><div class="d">${esc(r.d)}</div></button>`; }).join('')}</div>
+      <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div></div></div>`;
+  }
+  function renderOver() {
+    const won = S.phase === 'won';
+    app.innerHTML = `<div class="overlay"><div class="sheet" style="text-align:center"><div style="font-size:52px">${won ? '👑' : '🪦'}</div>
+      <h2>${won ? '던전을 정복했어요!' : S.floor + '층에서 쓰러졌어요'}</h2>
+      <p>${won ? (S.daily ? '오늘의 판을 깼어요.' : (S.asc + 1 <= 10 && store.ascMax >= S.asc + 1 ? '승천 ' + store.ascMax + '단계가 열렸어요.' : '')) : esc(S.e.name) + '에게 졌어요.'}</p>
+      <div class="stats"><div><b>${S.stats.kills}</b><span>처치</span></div><div><b>${S.stats.dmg}</b><span>준 피해</span></div><div><b>${S.stats.turns}</b><span>턴</span></div></div>
+      <div class="row2"><button class="btn" id="homeBtn">처음으로</button><button class="btn pri" id="againBtn">${S.daily ? '다시 하기' : '한 번 더'}</button></div></div></div>`;
+  }
+  function render() {
+    if (mode === 'title') return renderTitle();
+    if (mode === 'help') return renderHelp();
+    if (mode === 'play') return renderPlay();
+    if (mode === 'reward') return renderReward();
+    if (mode === 'over') return renderOver();
+  }
+
+  // ---------- effects ----------
+  function floatAt(el, text, color) {
+    if (!el) return; const f = document.createElement('div'); f.className = 'float'; f.textContent = text; f.style.color = color;
+    f.style.left = (30 + Math.random() * 40) + '%'; f.style.top = '20px'; el.appendChild(f); setTimeout(() => f.remove(), 900);
+  }
+  function anim(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function playEvents() {
+    const evs = DD.drain(S);
+    const eb = $('enemyBox'), pb = $('playerBox');
+    let delay = 0;
+    evs.forEach(e => {
+      const t = delay; const run = fn => setTimeout(fn, t);
+      switch (e.type) {
+        case 'hit': run(() => { floatAt($('enemyBox'), '-' + e.v, '#ff7b7b'); anim($('ava'), 'shake'); SFX.hit(); }); delay += 120; break;
+        case 'epoison': run(() => floatAt($('enemyBox'), '☠️-' + e.v, '#a3e635')); break;
+        case 'thorns': run(() => floatAt($('enemyBox'), '🌵-' + e.v, '#ffb86b')); break;
+        case 'block': run(() => { floatAt($('playerBox'), '🛡️+' + e.v, '#5fb3ff'); SFX.block(); }); break;
+        case 'heal': if (e.v > 0) run(() => { floatAt($('playerBox'), '+' + e.v, '#5ee39a'); SFX.heal(); }); break;
+        case 'hurt': run(() => { if (e.v > 0) { floatAt($('playerBox'), '-' + e.v, '#ff5f6d'); anim($('playerBox'), 'flash'); SFX.hurt(); buzz(40); } else { floatAt($('playerBox'), '막음', '#5fb3ff'); SFX.block(); } }); delay += 160; break;
+        case 'ppoison': run(() => floatAt($('playerBox'), '☠️-' + e.v, '#a3e635')); break;
+        case 'eheal': run(() => floatAt($('enemyBox'), '+' + e.v, '#5ee39a')); break;
+        case 'eblock': run(() => floatAt($('enemyBox'), '🛡️+' + e.v, '#5fb3ff')); break;
+        case 'ebuff': run(() => floatAt($('enemyBox'), '💢+' + e.v, '#ff9966')); break;
+        case 'roll': run(() => SFX.roll()); break;
+      }
+    });
+    return delay;
+  }
+
+  // ---------- actions ----------
+  function afterAction() {
+    if (S.phase === 'reward') { const d = playEvents(); SFX.win(); setTimeout(() => { mode = 'reward'; render(); }, Math.max(450, d + 300)); return; }
+    if (S.phase === 'won' || S.phase === 'lost') {
+      const d = playEvents();
+      const won = S.phase === 'won';
+      store.best = Math.max(store.best, won ? 10 : S.floor);
+      if (won && !S.daily) { store.wins++; store.ascMax = Math.max(store.ascMax, Math.min(10, S.asc + 1)); }
+      if (won && S.daily) store.wins++;
+      if (S.daily) { const k = todayKey(); const prev = store.daily[k] || { floor: 0, won: false }; store.daily[k] = { floor: Math.max(prev.floor, won ? 10 : S.floor), won: prev.won || won }; }
+      save();
+      (won ? SFX.win : SFX.lose)();
+      setTimeout(() => { mode = 'over'; render(); }, Math.max(600, d + 400));
+      return;
+    }
+    render(); playEvents();
+  }
+  function selectDie(i) {
+    const d = S.dice[i]; if (!d || d.used) return;
+    if (sel === i) { DD.toggleLock(S, i); sel = -1; }
+    else sel = i;
+    render();
+  }
+  function placeOn(ci) {
+    if (sel < 0) return;
+    if (DD.place(S, sel, ci)) { SFX.place(); buzz(10); sel = -1; afterAction(); }
+    else { SFX.bad(); anim(document.querySelector(`[data-card="${ci}"]`), 'shake'); }
+  }
+  function doReroll() {
+    if (DD.reroll(S)) { sel = -1; rolling = true; render(); DD.drain(S); SFX.roll(); setTimeout(() => { rolling = false; render(); }, 360); }
+  }
+  function doEnd() {
+    sel = -1;
+    const hp0 = S.p.hp;
+    DD.endTurn(S);
+    if (S.phase === 'turn') { rolling = true; render(); const d = playEvents(); setTimeout(() => { rolling = false; render(); }, Math.max(360, d)); }
+    else afterAction();
+  }
+  function pickReward(i) {
+    const o = S.rewards[i]; if (!o) return;
+    if (o.kind === 'card' && S.cards.length >= DD.MAX_SLOTS) { replacing = i; render(); return; }
+    DD.pickReward(S, i); DD.drain(S); mode = 'play'; rolling = true; render(); SFX.roll(); setTimeout(() => { rolling = false; render(); }, 360);
+  }
+
+  // ---------- input ----------
+  let drag = null;
+  app.addEventListener('pointerdown', ev => {
+    if (mode !== 'play') return;
+    const dieEl = ev.target.closest && ev.target.closest('[data-die]');
+    if (!dieEl) return;
+    const i = +dieEl.dataset.die; if (S.dice[i].used) return;
+    drag = { i, x: ev.clientX, y: ev.clientY, el: dieEl, ghost: null, moved: false };
+  });
+  window.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 10) {
+      drag.moved = true; sel = drag.i; render();
+      const g = $('dice').children[drag.i].cloneNode(true); g.classList.add('ghost'); g.classList.remove('sel'); document.body.appendChild(g); drag.ghost = g;
+    }
+    if (drag.ghost) {
+      drag.ghost.style.left = (ev.clientX - 28) + 'px'; drag.ghost.style.top = (ev.clientY - 28) + 'px';
+      document.querySelectorAll('.card.hover').forEach(c => c.classList.remove('hover'));
+      const under = document.elementFromPoint(ev.clientX, ev.clientY); const c = under && under.closest && under.closest('[data-card]'); if (c) c.classList.add('hover');
+    }
+  });
+  window.addEventListener('pointerup', ev => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.ghost) {
+      d.ghost.remove();
+      const under = document.elementFromPoint(ev.clientX, ev.clientY); const c = under && under.closest && under.closest('[data-card]');
+      if (c) placeOn(+c.dataset.card); else { sel = -1; render(); }
+    } else selectDie(d.i);
+  });
+  app.addEventListener('click', ev => {
+    const t = ev.target.closest ? ev.target.closest('button') : null; if (!t) return;
+    const id = t.id;
+    if (id === 'newBtn') return startRun(false);
+    if (id === 'dailyBtn') return startRun(true);
+    if (id === 'helpBtn') { mode = 'help'; return render(); }
+    if (id === 'closeHelp') { mode = S && (S.phase === 'turn') ? 'play' : 'title'; return render(); }
+    if (id === 'ascUp') { store.asc = Math.min(store.ascMax, store.asc + 1); save(); return render(); }
+    if (id === 'ascDown') { store.asc = Math.max(0, store.asc - 1); save(); return render(); }
+    if (id === 'muteBtn') { store.muted = !store.muted; save(); return render(); }
+    if (id === 'menuBtn') { mode = 'help'; return render(); }
+    if (id === 'rerollBtn') return doReroll();
+    if (id === 'endBtn') return doEnd();
+    if (id === 'skipRew') { DD.skipReward(S); DD.drain(S); mode = 'play'; return render(); }
+    if (id === 'cancelRep') { replacing = null; return render(); }
+    if (id === 'homeBtn') { mode = 'title'; S = null; return render(); }
+    if (id === 'againBtn') return startRun(S.daily);
+    if (t.dataset.rew != null) return pickReward(+t.dataset.rew);
+    if (t.dataset.card != null) {
+      if (mode === 'reward' && replacing != null) { const i = replacing; replacing = null; DD.pickReward(S, i, +t.dataset.card); DD.drain(S); mode = 'play'; return render(); }
+      if (mode === 'play') return placeOn(+t.dataset.card);
+    }
+  });
+  window.addEventListener('keydown', ev => {
+    const k = ev.key.toLowerCase();
+    if (k === 'm') { store.muted = !store.muted; save(); return render(); }
+    if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return startRun(false); }
+    if (mode === 'over' && k === 'enter') return startRun(S.daily);
+    if (mode === 'reward' && replacing == null && /^[1-4]$/.test(k)) return pickReward(+k - 1);
+    if (mode !== 'play') return;
+    if (/^[1-6]$/.test(k)) return selectDie(+k - 1);
+    const ci = CARD_KEYS.indexOf(k); if (ci >= 0) return placeOn(ci);
+    if (k === 'l' && sel >= 0) { DD.toggleLock(S, sel); sel = -1; return render(); }
+    if (k === ' ') { ev.preventDefault(); return doReroll(); }
+    if (k === 'enter') return doEnd();
+    if (k === 'escape') { sel = -1; return render(); }
+  });
+
+  window.DDUI = { state: () => ({ mode, sel, S, store }), startRun, selectDie, placeOn, doReroll, doEnd, pickReward, render };
+  render();
+})();
+</script>
+</body>
+</html>

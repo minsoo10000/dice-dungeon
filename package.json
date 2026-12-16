@@ -1,0 +1,14 @@
+{
+  "name": "dice-dungeon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turn-based dice roguelite for the web (single HTML file)",
+  "scripts": {
+    "start": "npx --yes serve -l 5173 .",
+    "test": "node tests/logic-test.js",
+    "test:ui": "node tests/ui-smoke.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}
