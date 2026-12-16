@@ -13,8 +13,8 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
 // 1. data integrity
 {
   const cards = Object.keys(DD.CARDS), relics = Object.keys(DD.RELICS), enemies = Object.keys(DD.ENEMIES);
-  check(cards.length >= 24, `cards: ${cards.length}`);
-  check(relics.length >= 12, `relics: ${relics.length}`);
+  check(cards.length >= 29, `cards: ${cards.length}`);
+  check(relics.length >= 18, `relics: ${relics.length}`);
   check(enemies.filter(e => !DD.ENEMIES[e].boss).length >= 15 && enemies.filter(e => DD.ENEMIES[e].boss).length >= 2, `enemies: ${enemies.length} (incl. 2 bosses)`);
   check(cards.every(id => DD.COND[DD.CARDS[id].cond] && [1, 2, 3].every(lv => typeof DD.CARDS[id].desc(lv) === 'string')), 'every card has a valid condition and descriptions for Lv.1-3');
   for (let f = 1; f <= DD.FLOORS; f++) check(DD.FLOOR_POOL[f].every(id => DD.ENEMIES[id]), `floor ${f} pool valid`);
@@ -46,8 +46,8 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(!DD.canPlace(s, 3, bladeIdx), 'card can be used once per turn');
   check(!DD.canPlace(s, 2, herbIdx), 'die can be used once');
   const shieldIdx = s.cards.findIndex(c => c.id === 'shield');
-  s.dice[3].v = 6; DD.place(s, 3, shieldIdx);
-  check(s.p.block === 6, 'shield adds block');
+  s.dice[3].v = 2; DD.place(s, 3, shieldIdx);
+  check(s.p.block === 2, 'shield adds block (2 after 5 is no chain)');
   const turn = s.turn; DD.endTurn(s);
   check(s.turn === turn + 1 && s.dice.every(d => !d.used) && s.cards.every(c => !c.used), 'end turn resets dice and cards');
 }
@@ -61,7 +61,75 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   t.e.hp = 3; t.e.poison = 5; DD.endTurn(t);
   check(t.phase === 'reward' && t.rewards.length >= 2, 'poison can finish an enemy and opens rewards');
   const f = t.floor; DD.pickReward(t, t.rewards.findIndex(o => o.kind !== 'card') >= 0 ? t.rewards.findIndex(o => o.kind !== 'card') : 0);
-  check(t.floor === f + 1 && t.phase === 'turn', 'picking a reward moves to the next floor');
+  check(t.floor === f + 1 && (t.phase === 'turn' || t.phase === 'map'), 'picking a reward moves to the next floor');
+}
+
+
+// 5b. new mechanics: chain, seal, forks, shop, rest, events, gold, relics, traits
+{
+  const fresh = seed => { const s = DD.newRun(seed); DD.drain(s); s.e.block = 0; s.e.hp = s.e.maxHp = 999; return s; };
+  const idx = (s, id) => s.cards.findIndex(c => c.id === id);
+  // chain: same or +1 face
+  let s = fresh(11);
+  s.cards = [{ id: 'blade', lv: 1, used: false }, { id: 'blade', lv: 1, used: false }, { id: 'shield', lv: 1, used: false }, { id: 'blade', lv: 1, used: false }];
+  s.dice.forEach(d => { d.seal = false; d.lock = false; });
+  s.dice[0].v = 3; s.dice[1].v = 4; s.dice[2].v = 4; s.dice[3].v = 1;
+  let hp = s.e.hp; DD.place(s, 0, 0); check(s.e.hp === hp - 3 && s.chain === 0, 'first die has no chain');
+  hp = s.e.hp; DD.place(s, 1, 1); check(s.e.hp === hp - 5 && s.chain === 1, 'die one higher chains (+1)');
+  DD.place(s, 2, 2); check(s.p.block === 6 && s.chain === 2, 'same face keeps the chain (+2)');
+  hp = s.e.hp; DD.place(s, 3, 3); check(s.e.hp === hp - 1 && s.chain === 0, 'lower face breaks the chain');
+  DD.endTurn(s); check(s.chain === 0 && s.lastV === null, 'chain resets each turn');
+  // seal intent
+  s = fresh(12); s.e.intent = { t: 'seal', v: 2 }; DD.endTurn(s);
+  check(s.dice.filter(d => d.seal).length === 2, 'seal intent seals 2 dice next turn');
+  const si = s.dice.findIndex(d => d.seal);
+  check(!DD.canPlace(s, si, 0) && !DD.toggleLock(s, si), 'sealed die cannot be placed or locked');
+  const sv = s.dice[si].v; s.rerolls = 5; DD.reroll(s); check(s.dice[si].v === sv, 'reroll skips sealed dice');
+  s = fresh(13); s.relics.push('charm'); s.e.intent = { t: 'seal', v: 2 }; DD.endTurn(s);
+  check(s.dice.every(d => !d.seal), 'seal charm blocks seals');
+  // forks
+  check([2, 4, 5, 7, 8].every(DD.isFork) && ![1, 3, 6, 9, 10].some(DD.isFork), 'forks on floors 2,4,5,7,8');
+  s = DD.newRun(14); DD.drain(s); s.e.hp = 1; s.e.block = 0;
+  const bi = idx(s, 'blade'); s.dice[0].v = 6; s.dice[0].seal = false; DD.place(s, 0, bi);
+  check(s.phase === 'reward' && s.gold > 0, 'a win pays gold');
+  DD.skipReward(s);
+  check(s.phase === 'map' && s.floor === 2 && s.doors.length === 2 && s.doors[0].t !== s.doors[1].t, 'floor 2 shows two different doors');
+  // shop
+  const shopRun = () => { const r = DD.newRun(15); DD.drain(r); r.phase = 'map'; r.floor = 2; r.doors = [{ t: 'shop' }, { t: 'rest' }]; DD.chooseDoor(r, 0); return r; };
+  s = shopRun();
+  check(s.phase === 'shop' && s.shop.items.length >= 6, 'shop door opens a shop');
+  s.gold = 0; check(!DD.canBuy(s, 0), 'cannot buy without gold');
+  s.gold = 500; const n0 = s.cards.length, g0 = s.gold, price = s.shop.items[0].price;
+  check(DD.buy(s, 0) && s.cards.length === n0 + 1 && s.gold === g0 - price && s.shop.items[0].sold, 'buying a card adds it and costs gold');
+  check(!DD.buy(s, 0), 'sold items cannot be bought twice');
+  const up = s.shop.items.findIndex(x => x.kind === 'upgrade'); const lv0 = s.cards[0].lv;
+  DD.buy(s, up, 0); check(s.cards[0].lv === lv0 + 1, 'shop upgrade raises a card level');
+  const rm = s.shop.items.findIndex(x => x.kind === 'remove'); const n1 = s.cards.length;
+  DD.buy(s, rm, 0); check(s.cards.length === n1 - 1, 'shop removes a card');
+  s = shopRun(); s.relics.push('coupon'); s.shop = null; s.phase = 'map'; s.doors = [{ t: 'shop' }, { t: 'rest' }]; DD.chooseDoor(s, 0);
+  check(s.shop.items.find(x => x.kind === 'remove').price < 30, 'coupon discounts the shop');
+  DD.leaveRoom(s); check(s.floor === 3 && s.phase === 'turn', 'leaving the shop goes to the next floor');
+  // rest
+  s = DD.newRun(16); DD.drain(s); s.phase = 'map'; s.floor = 4; s.doors = [{ t: 'rest' }, { t: 'shop' }]; DD.chooseDoor(s, 0);
+  s.p.hp = 10; DD.rest(s, 'heal'); check(s.p.hp === 10 + Math.round(s.p.maxHp * 0.35) && s.floor === 5, 'campfire heals 35% and moves on');
+  // events
+  for (const id of Object.keys(DD.EVENTS)) {
+    for (const choice of [0, 1]) {
+      const r = DD.newRun(17 + choice); DD.drain(r); r.gold = 100; r.phase = 'event'; r.floor = 4; r.event = { id, done: false, result: null, roll: null };
+      const ok = DD.eventChoose(r, choice);
+      check(ok && r.event.done && typeof r.event.result === 'string' && r.p.hp > 0 && DD.leaveRoom(r) && r.floor === 5, `event ${id} option ${choice + 1} resolves`);
+    }
+  }
+  // traits
+  s = DD.newRun(18); DD.drain(s); s.e = Object.assign(s.e, { id: 'crystal', hp: 60, maxHp: 64, block: 0 }); s.dice[0].v = 6; s.dice[0].seal = false;
+  const php = s.p.hp; DD.place(s, 0, idx(s, 'blade')); check(s.p.hp === php - 1, 'spiked enemy hurts the attacker');
+  s = DD.newRun(19); DD.drain(s); s.e = Object.assign(s.e, { id: 'lord', hp: 40, maxHp: 100, block: 0, str: 0, enraged: false }); s.dice[0].v = 6; s.dice[0].seal = false;
+  DD.place(s, 0, idx(s, 'blade')); check(s.e.enraged && s.e.str === DD.ENEMIES.lord.enrage, 'boss enrages below half HP');
+  // relics
+  s = DD.newRun(20); DD.drain(s); s.relics.push('phoenix'); s.p.hp = 3; s.p.block = 0; s.e.intent = { t: 'atk', v: 30 }; DD.endTurn(s);
+  check(s.phase === 'turn' && s.p.hp > 0, 'phoenix feather revives once');
+  s = DD.newRun(21); DD.drain(s); s.relics.push('glass'); s.e.intent = { t: 'buff', v: 1 }; s.dice.forEach(d => d.seal = false); DD.endTurn(s);
+  check(DD.drain(s).some(e => e.type === 'block' && e.v === 15), 'hourglass blocks 3 per unused die');
 }
 
 // 5. balance sim
