@@ -62,12 +62,10 @@ svg{display:block}
 .unit .act{position:relative;width:100%;height:100%}
 .unit .spr{width:100%;height:100%;transform-origin:50% 100%;animation:bob 2.6s ease-in-out infinite}
 .unit .spr svg{width:100%;height:100%;overflow:visible}
-.hero{left:4%;width:min(118px,36%);aspect-ratio:1}
-.stage{container-type:size}
-@supports (width:1cqh){.hero{width:min(36%,33cqh)}.foe{width:min(46%,44cqh)}}
-.foe{right:3%;width:min(160px,46%);aspect-ratio:1}
-.foe.boss{width:min(190px,54%)}
-.foe.elite{width:min(172px,50%)}
+.hero{left:4%;width:min(36%,calc(var(--sh,340px)*.33));aspect-ratio:1}
+.foe{right:3%;width:min(46%,calc(var(--sh,340px)*.44));aspect-ratio:1}
+.foe.boss{width:min(54%,calc(var(--sh,340px)*.52))}
+.foe.elite{width:min(50%,calc(var(--sh,340px)*.48))}
 @keyframes bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-3px) scale(1.015,.985)}}
 .foe .spr{animation-duration:2.2s}
 .wing{transform-box:fill-box;animation:flap .32s ease-in-out infinite alternate}
@@ -290,7 +288,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 
 /* title */
 .title{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 6px 20px;min-height:calc(100vh - 40px);min-height:calc(100dvh - 40px)}
-.title .scene{position:relative;width:100%;height:min(46vh,360px);border-radius:24px;overflow:hidden;box-shadow:0 0 0 1px #ffffff10,0 20px 40px #000b}
+.title .scene{position:relative;width:100%;height:min(36vh,320px);min-height:220px;border-radius:24px;overflow:hidden;box-shadow:0 0 0 1px #ffffff10,0 20px 40px #000b}
 .title .scene .bg{position:absolute;inset:0}.title .scene .bg svg{width:100%;height:100%}
 .title .logo{position:absolute;left:0;right:0;bottom:14px;z-index:5}
 .logo h1{margin:0;font-family:var(--disp);font-weight:400;font-size:clamp(44px,13vw,64px);line-height:1;letter-spacing:1px;background:linear-gradient(180deg,#fff3c4 10%,#ffcf5a 45%,#d9862a 80%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #4a2408) drop-shadow(0 0 18px #ffae4266)}
@@ -310,7 +308,9 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .title .menu{width:100%;max-width:380px;margin-top:16px}
 .title .menu .btn{width:100%;margin-top:9px}
 .title .menu .btn.pri{min-height:58px;font-size:18px}
-.title .stats{margin:14px 0 2px}
+.title .stats{margin:12px 0 2px}
+.title .row2{margin-top:0}
+.title .row2 .btn{margin-top:9px}
 .ascsel{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;font-size:14px;color:var(--mute)}
 .ascsel b{color:var(--ink);font-family:var(--disp);font-weight:400;font-size:18px}
 .ascsel button{width:40px;height:40px;border-radius:12px;background:#2d2436;border:1px solid var(--line);font-size:18px;font-weight:800}
@@ -325,6 +325,40 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 .die>*{pointer-events:none}
+
+/* round 2: heroes, settings, coach, score */
+.heroes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
+.hpick{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 7px;border-radius:14px;background:#0e0a12;border:1.5px solid #ffffff14;color:var(--ink);transition:transform .1s,border-color .15s}
+.hpick .hs{width:100%;aspect-ratio:1;max-width:64px}.hpick .hs svg{width:100%;height:100%}
+.hpick .hn{font-size:11.5px;font-weight:800;height:16px;display:flex;align-items:center}.hpick .hn svg{width:14px;height:14px;color:var(--mute)}
+.hpick.on{border-color:var(--gold);background:linear-gradient(180deg,#3a2a18,#1a1208);box-shadow:0 0 14px #ffae4244}
+.hpick.on .hn{color:var(--gold)}
+.hpick.locked .hs{filter:brightness(0) opacity(.45)}
+.hpick:active{transform:scale(.95)}
+.hinfo{margin-top:8px;min-height:38px;font-size:12.5px;line-height:1.45;color:#d8cde6}.hinfo b{color:var(--gold)}.hinfo span{color:var(--mute);font-size:11.5px}
+.score{margin:10px 0 2px}.score b{display:block;font-family:var(--disp);font-weight:400;font-size:44px;line-height:1;color:var(--gold);text-shadow:0 2px 0 #3a2410,0 0 18px #ffb34766}.score span{font-size:12.5px;color:var(--mute)}
+.path{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:12px 0 2px}
+.pt{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#0e0a12;border:1px solid #ffffff14;color:var(--k,#d8cde6)}.pt svg{width:15px;height:15px}
+.pt.elite{--k:#ff6a5a}.pt.boss,.pt.win{--k:var(--gold)}.pt.shop{--k:var(--gold)}.pt.rest{--k:#ffa04a}.pt.event{--k:#8fd8ff}.pt.lose{--k:#9a8aa8}
+.unlock{display:flex;align-items:center;gap:8px;text-align:left;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#2a1f0c;border:1px solid #ffd36b66;font-size:13px;color:var(--ink);animation:rise .4s}.unlock svg{flex:none;width:20px;height:20px;color:var(--gold)}.unlock b{color:var(--gold)}
+#shareBtn{width:100%;margin-top:10px}
+.sharebox{width:100%;height:110px;margin-top:10px;border-radius:12px;background:#0e0a12;color:var(--ink);border:1px solid var(--line);padding:10px;font-size:13px;user-select:text;-webkit-user-select:text}
+.tgs{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:10px 12px;border-radius:14px;background:#0e0a12;border:1px solid #ffffff12;color:var(--ink);text-align:left}
+.tg span{display:flex;flex-direction:column}.tg b{font-size:14.5px}.tg small{font-size:11.5px;color:var(--mute)}
+.tg i{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:#3a3044;transition:background .2s}
+.tg i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#cfc3dc;transition:transform .2s,background .2s}
+.tg.on i{background:#c27a22}.tg.on i::after{transform:translateX(18px);background:#fff3c4}
+.saveinfo{font-size:12px;color:var(--mute);margin:14px 0 0}
+.btn.danger{color:#ffb0a8;border-color:#5a1a14}
+#coach{position:fixed;left:50%;transform:translateX(-50%);z-index:70;width:min(92vw,400px);padding:10px 14px 6px;border-radius:16px;background:linear-gradient(180deg,#fff3d0,#f2d9a0);color:#2a1606;box-shadow:0 10px 30px #000c,0 0 0 2px #ffae42;animation:rise .3s;pointer-events:none}
+#coach p{margin:2px 0 4px;font-size:14.5px;line-height:1.45;font-weight:700}
+#coach .cstep{font-size:11px;font-weight:800;color:#8a5a1a}
+#coach .crow{display:flex;justify-content:flex-end;gap:8px}
+#coach button{pointer-events:auto;min-height:36px;padding:0 14px;border-radius:10px;font-weight:800;font-size:13.5px;color:#6a4a2a;background:#0000}
+#coach button.cn{background:#2a1606;color:#ffd36b}
+.coach-t{position:relative;z-index:5;border-radius:16px;animation:coachp 1.4s ease-in-out infinite}
+@keyframes coachp{0%,100%{box-shadow:0 0 0 2px #ffae4299,0 0 0 0 #ffae4200}50%{box-shadow:0 0 0 3px #ffd36b,0 0 22px 4px #ffae4288}}
 
 </style>
 </head>
@@ -390,6 +424,13 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     cleanse: { name: '정화', kind: 'heal', cond: 'even', desc: lv => `내 독 모두 제거, 체력 ${lv + 2} 회복`, fx: (s, v, lv) => { if (s.p.poison) ev(s, 'cleanse', s.p.poison); s.p.poison = 0; heal(s, lv + 2); } },
   };
   const STARTER = ['blade', 'blade', 'shield', 'herb'];
+  // starting characters: hp, starting cards, a perk, and how to unlock (checked by the UI against saved records)
+  const HEROES = {
+    wanderer:  { name: '모험가', hp: 50, cards: ['blade', 'blade', 'shield', 'herb'], perk: '특별한 능력 없이 균형 잡힌 시작', unlock: null },
+    guardian:  { name: '수호기사', hp: 54, cards: ['blade', 'blade', 'shield', 'thorn'], perk: '전투를 시작할 때 방어 5', unlock: { best: 4, text: '4층까지 가면 열려요' } },
+    gambler:   { name: '도박사', hp: 42, cards: ['gamble', 'blade', 'shield', 'coin'], perk: '턴마다 다시 굴리기 +1, 상점 15% 할인', unlock: { best: 7, text: '7층까지 가면 열려요' } },
+    alchemist: { name: '연금술사', hp: 40, cards: ['sting', 'blade', 'shield', 'herb'], perk: '독을 걸 때마다 +1', unlock: { wins: 1, text: '한 번 클리어하면 열려요' } },
+  };
   const MAX_SLOTS = 6, MAX_LV = 3, CHAIN_MAX = 4;
 
   // ---------- relics ----------
@@ -450,6 +491,8 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   const FLOORS = 10;
   const ZONES = [null, '이끼 동굴', '이끼 동굴', '이끼 동굴', '잊힌 지하묘지', '잊힌 지하묘지', '잊힌 지하묘지', '불타는 심연', '불타는 심연', '불타는 심연', '군주의 왕좌'];
   let HPMUL = 1.0;
+  // early floors hit harder than the base curve so the first zones are not a free walk
+  const TUNE = { dmg: [1, 1.7, 1.7, 1.28, 1.7, 1.6, 1.0, 1, 1, 1, 0.82], hp: [1, 1.4, 1.4, 1.15, 1.35, 1.3, 0.92, 1, 1, 1, 0.84] };
   function isFork(f) { return f > 1 && f < FLOORS && f % 3 !== 0; }
 
   // ---------- helpers ----------
@@ -471,7 +514,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   }
   function guard(s, v) { s.p.block += v; ev(s, 'block', v); }
   function heal(s, v) { const before = s.p.hp; s.p.hp = Math.min(s.p.maxHp, s.p.hp + v); ev(s, 'heal', s.p.hp - before); }
-  function poisonE(s, v) { const n = v + (has(s, 'jar') ? 2 : 0); s.e.poison += n; ev(s, 'poison', n); }
+  function poisonE(s, v) { const n = v + (has(s, 'jar') ? 2 : 0) + (s.hero === 'alchemist' ? 1 : 0); s.e.poison += n; ev(s, 'poison', n); }
   function gainGold(s, n) { s.gold += n; ev(s, 'gold', n); }
   function checkEnrage(s) {
     const d = ENEMIES[s.e.id];
@@ -484,7 +527,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   }
 
   function scaleIntent(s, it) {
-    const f = 1 + 0.08 * s.asc + (s.floor - 1) * 0.04;
+    const f = (1 + 0.08 * s.asc + (s.floor - 1) * 0.04) * TUNE.dmg[s.floor];
     const m = v => Math.max(1, Math.round(v * f));
     const out = { t: it[0] };
     if (it[0] === 'multi') { out.v = m(it[1]); out.n = it[2]; }
@@ -507,15 +550,18 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   function newRun(seed, opts) {
     opts = opts || {};
     const s = {
-      seed: seed >>> 0, asc: opts.asc || 0, daily: !!opts.daily,
+      seed: seed >>> 0, asc: opts.asc || 0, daily: !!opts.daily, hero: HEROES[opts.hero] ? opts.hero : 'wanderer', path: [],
       floor: 1, phase: 'turn', turn: 0, events: [], log: [], gold: 0,
-      p: { hp: 50, maxHp: 50, block: 0, str: 0, charge: 0, thornsTurn: 0, poison: 0, sealNext: 0, revived: false },
-      cards: STARTER.map(id => ({ id, lv: 1, used: false })),
+      p: { hp: 0, maxHp: 0, block: 0, str: 0, charge: 0, thornsTurn: 0, poison: 0, sealNext: 0, revived: false },
+      cards: [],
       relics: [], dice: [], rerolls: 0, firstPlaced: false, chain: 0, lastV: null,
       e: null, rewards: null, doors: null, shop: null, event: null, room: null,
       stats: { dmg: 0, turns: 0, kills: 0, gold: 0, bestChain: 0 },
     };
     s.rng = rng(s.seed);
+    const H = HEROES[s.hero];
+    s.p.hp = s.p.maxHp = H.hp;
+    s.cards = H.cards.map(id => ({ id, lv: 1, used: false }));
     if (s.asc >= 3) { s.p.maxHp -= 5; s.p.hp -= 5; }
     startCombat(s);
     return s;
@@ -523,7 +569,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   function makeEnemy(s, forceId) {
     const id = forceId || s.rng.pick(FLOOR_POOL[s.floor]);
     const d = ENEMIES[id];
-    const hpF = HPMUL * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
+    const hpF = HPMUL * TUNE.hp[s.floor] * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
     const hp = Math.round(d.hp * hpF);
     return { id, name: d.name, maxHp: hp, hp, block: d.armor || 0, str: 0, poison: 0, weak: 0, step: s.rng.int(d.boss ? 1 : d.pat.length), intent: null, elite: !!d.elite, boss: !!d.boss, enraged: false };
   }
@@ -535,9 +581,10 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   function startCombat(s, forceId) {
     s.room = 'fight';
     s.e = makeEnemy(s, forceId);
-    s.p.block = has(s, 'shell') ? 8 : 0; s.p.str = 0; s.p.charge = 0; s.p.poison = 0; s.p.sealNext = 0;
+    s.p.block = (has(s, 'shell') ? 8 : 0) + (s.hero === 'guardian' ? 5 : 0); s.p.str = 0; s.p.charge = 0; s.p.poison = 0; s.p.sealNext = 0;
     s.turn = 0; s.phase = 'turn';
     nextIntent(s);
+    s.path.push(s.e.boss ? 'boss' : s.e.elite ? 'elite' : 'fight');
     ev(s, 'combat', s.floor, { name: s.e.name, id: s.e.id });
     startTurn(s);
   }
@@ -552,7 +599,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     s.p.sealNext = 0;
     for (let k = 0; k < seal; k++) { const free = s.dice.map((d, i) => i).filter(i => !s.dice[i].seal); s.dice[s.rng.pick(free)].seal = true; }
     if (seal) ev(s, 'sealed', seal);
-    s.rerolls = 2 + (has(s, 'clover') ? 1 : 0);
+    s.rerolls = 2 + (has(s, 'clover') ? 1 : 0) + (s.hero === 'gambler' ? 1 : 0);
     s.cards.forEach(c => c.used = false);
     ev(s, 'roll');
   }
@@ -701,6 +748,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     if (d.t === 'shop') { s.phase = 'shop'; s.shop = makeShop(s); }
     else if (d.t === 'rest') { s.phase = 'rest'; }
     else if (d.t === 'event') { s.phase = 'event'; s.event = makeEvent(s); }
+    s.path.push(d.t);
     ev(s, 'room', 0, { t: d.t });
     return true;
   }
@@ -710,7 +758,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   }
 
   // ---------- shop ----------
-  function price(s, v) { return Math.round(v * (has(s, 'coupon') ? 0.75 : 1)); }
+  function price(s, v) { return Math.round(v * (has(s, 'coupon') ? 0.75 : 1) * (s.hero === 'gambler' ? 0.85 : 1)); }
   function makeShop(s) {
     const pool = Object.keys(CARDS).filter(id => !STARTER.includes(id));
     const items = [];
@@ -813,13 +861,37 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     return true;
   }
 
+  // ---------- save / score ----------
+  function serialize(s) {
+    const o = {};
+    for (const k in s) if (k !== 'rng' && k !== 'events') o[k] = s[k];
+    o.v = 3; o.rngState = s.rng.state();
+    return JSON.stringify(o);
+  }
+  function restore(json) {
+    try {
+      const o = typeof json === 'string' ? JSON.parse(json) : json;
+      if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
+      const s = Object.assign({}, o); delete s.v; delete s.rngState;
+      s.events = []; s.rng = rng(s.seed); s.rng.setState(o.rngState);
+      if (!HEROES[s.hero]) s.hero = 'wanderer';
+      if (!s.path) s.path = [];
+      return s;
+    } catch (e) { return null; }
+  }
+  function score(s) {
+    const won = s.phase === 'won';
+    return Math.max(0, (won ? 10 : s.floor - 1) * 100 + s.stats.kills * 20 + s.stats.bestChain * 25 + Math.floor(s.stats.gold / 2) + (won ? 300 + s.p.hp * 5 : 0) + s.asc * 100 * (won ? 2 : 1));
+  }
+
   function drain(s) { const e = s.events; s.events = []; return e; }
   function dailySeed(date) { const d = date || new Date(); const k = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); return hashStr('dd-daily-' + k); }
 
-  G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES,
+  G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
+    serialize, restore, score,
     newRun, toggleLock, reroll, canPlace, place, endTurn, pickReward, skipReward, drain, intentDamage, intentTotal, isAttackIntent, dailySeed,
     isFork, chooseDoor, leaveRoom, canBuy, buy, rest, eventOptions, eventChoose, chainFor,
-    _setHpMul: v => { HPMUL = v; } };
+    _setHpMul: v => { HPMUL = v; }, _tune: TUNE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -836,7 +908,15 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   const store = (() => { try { return JSON.parse(LS && LS.getItem(KEY)) || {}; } catch (e) { return {}; } })();
   store.best = store.best || 0; store.wins = store.wins || 0; store.runs = store.runs || 0; store.ascMax = store.ascMax || 0; store.asc = store.asc || 0; store.daily = store.daily || {};
   store.muted = !!store.muted;
+  store.bestScore = store.bestScore || 0; store.heroBest = store.heroBest || {};
+  store.hero = store.hero || 'wanderer';
+  store.vib = store.vib !== false; store.shake = store.shake !== false; store.fast = !!store.fast;
   const save = () => { try { LS && LS.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+  const RUN_KEY = 'diceDungeon.run';
+  const loadRun = () => { try { return LS && LS.getItem(RUN_KEY); } catch (e) { return null; } };
+  const clearRun = () => { try { LS && LS.removeItem(RUN_KEY); } catch (e) {} };
+  const unlocked = id => { const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins); };
+  if (!unlocked(store.hero)) store.hero = 'wanderer';
 
   // ---------- art: every sprite and icon is original SVG drawn here ----------
   const O = '#1b1020';
@@ -864,6 +944,53 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
       <path d="M88 82 L85 90" stroke-width="6"/><path d="M88 82 L85 90" stroke="#5a3a24" stroke-width="2.5"/>
       <circle cx="89" cy="79" r="5" fill="#f4cda4"/>
       <path d="M72 62 C80 66 85 72 88 78" fill="none" stroke-width="9"/><path d="M72 62 C80 66 85 72 88 78" fill="none" stroke="#2a9a92" stroke-width="4.5"/>
+    </g>`),
+
+    guardian: () => svg(`<defs>${lg('gd-a', '#e9eef5', '#8794a8')}${lg('gd-s', '#3d6fc4', '#1c3a78')}${lg('gd-m', '#c9d2de', '#6f7a8c', 1, 0)}</defs><g ${SW}>
+      <path d="M50 96 L46 110 L58 110 L59 96 Z" fill="#4a4f60"/><path d="M64 96 L68 110 L80 110 L74 96 Z" fill="#4a4f60"/>
+      <path d="M42 58 C38 74 40 90 44 100 L80 100 C84 88 82 72 78 58 Z" fill="url(#gd-a)"/>
+      <path d="M44 80 L80 80" stroke-width="7"/><path d="M44 80 L80 80" stroke="#7a4e2a" stroke-width="3"/>
+      <path d="M44 26 C44 14 76 14 76 26 L78 50 C70 58 50 58 42 50 Z" fill="url(#gd-a)"/>
+      <path d="M58 32 L76 32 L76 40 L58 40 Z" fill="${O}"/><path d="M62 33 L62 39 M67 33 L67 39 M72 33 L72 39" stroke="#8794a8" stroke-width="1.5"/>
+      <path d="M60 14 C54 4 40 4 34 12 C44 12 50 16 52 22 Z" fill="#d9483b"/>
+      <path d="M86 78 L102 40" stroke-width="7"/><path d="M86 78 L102 40" stroke="#6b4a2e" stroke-width="3"/>
+      <circle cx="104" cy="36" r="9" fill="url(#gd-m)"/><path d="M104 23 L104 27 M117 36 L113 36 M95 27 L98 30 M113 27 L110 30" stroke-width="3"/>
+      <circle cx="88" cy="78" r="5" fill="#c9d2de"/>
+      <path d="M22 52 L52 52 L52 82 C52 96 38 104 37 106 C36 104 22 96 22 82 Z" fill="url(#gd-s)"/>
+      <path d="M37 58 L37 98 M26 70 L48 70" stroke="#e8c35a" stroke-width="4"/><path d="M22 52 L52 52" stroke-width="3"/>
+    </g>`),
+
+    gambler: () => svg(`<defs>${lg('gb-c', '#7a3aa8', '#3e1c5e')}${lg('gb-h', '#3a2a24', '#1d1410')}</defs><g ${SW}>
+      <path d="M44 56 C30 70 28 94 32 110 L56 110 C54 90 56 70 58 58 Z" fill="#2b1a3c"/>
+      <path d="M50 96 L48 110 L58 110 L59 96 Z" fill="#2a2a32"/><path d="M64 96 L68 110 L78 110 L73 96 Z" fill="#2a2a32"/>
+      <path d="M44 58 C40 74 41 90 45 100 L77 100 C81 88 79 72 74 58 Z" fill="url(#gb-c)"/>
+      <path d="M60 60 L60 98" stroke="#e8c35a" stroke-width="2"/><circle cx="60" cy="70" r="2" fill="#e8c35a" stroke-width="1"/><circle cx="60" cy="82" r="2" fill="#e8c35a" stroke-width="1"/>
+      <path d="M50 30 C50 20 74 20 74 32 C76 44 72 54 62 54 C52 54 48 44 50 30 Z" fill="#f4cda4"/>
+      <circle cx="68" cy="38" r="2.6" fill="${O}" stroke="none"/><path d="M60 46 Q66 50 72 45" stroke-width="1.8" fill="none"/>
+      <path d="M56 36 L62 36" stroke-width="2"/>
+      <path d="M30 30 C40 26 80 24 92 28 C84 32 40 34 30 30 Z" fill="url(#gb-h)"/>
+      <path d="M46 28 C46 12 74 10 76 26 Z" fill="url(#gb-h)"/><path d="M46 24 L76 22" stroke="#d9483b" stroke-width="4"/>
+      <path d="M86 70 L92 52" stroke-width="7"/><path d="M86 70 L92 52" stroke="#f4cda4" stroke-width="3"/>
+      <g transform="rotate(-16 98 42)"><rect x="88" y="32" width="20" height="20" rx="4" fill="#fffaf0"/><circle cx="93" cy="37" r="2" fill="#a8162a" stroke="none"/><circle cx="98" cy="42" r="2" fill="#a8162a" stroke="none"/><circle cx="103" cy="47" r="2" fill="#a8162a" stroke="none"/></g>
+      <path d="M44 70 L30 84" stroke-width="7"/><path d="M44 70 L30 84" stroke="#7a3aa8" stroke-width="3"/>
+      <path d="M30 84 L18 96 L22 100 L34 88 Z" fill="#dfe8f2"/>
+    </g>`),
+
+    alchemist: () => svg(`<defs>${lg('al-r', '#3f8f5a', '#1d4a30')}${rg('al-p', '#d8ff7a', '#4aa832')}</defs><g ${SW}>
+      <path d="M40 54 C30 74 28 96 30 110 L84 110 C86 94 84 72 76 54 Z" fill="url(#al-r)"/>
+      <path d="M58 60 L58 108" stroke="#153a24" stroke-width="2"/>
+      <path d="M44 80 L78 80" stroke-width="7"/><path d="M44 80 L78 80" stroke="#7a4e2a" stroke-width="3"/>
+      <rect x="34" y="82" width="14" height="12" rx="3" fill="#8a5a33"/><path d="M34 86 L48 86" stroke-width="2"/>
+      <path d="M40 54 C34 30 50 14 62 16 C78 18 84 36 76 54 C70 60 48 60 40 54 Z" fill="#2e7046"/>
+      <path d="M56 32 C66 28 76 34 74 44 C70 50 60 50 56 46 Z" fill="#f4cda4"/>
+      <circle cx="63" cy="37" r="4.5" fill="#ffd36b"/><circle cx="71" cy="37" r="4.5" fill="#ffd36b"/><path d="M56 36 L59 37 M67.5 37 L66.5 37" stroke-width="2"/>
+      <circle cx="63" cy="37" r="1.6" fill="${O}" stroke="none"/><circle cx="71" cy="37" r="1.6" fill="${O}" stroke="none"/>
+      <path d="M64 45 Q68 47 71 44" stroke-width="1.6" fill="none"/>
+      <path d="M76 66 C84 64 88 60 90 56" fill="none" stroke-width="8"/><path d="M76 66 C84 64 88 60 90 56" fill="none" stroke="#2e7046" stroke-width="4"/>
+      <path d="M90 34 L98 34 L98 44 C108 48 110 62 102 68 C96 72 90 72 86 68 C80 62 82 48 90 44 Z" fill="#cfe9f5" fill-opacity=".9"/>
+      <path d="M85 56 C90 54 98 58 104 56 C104 64 98 70 92 69 C88 68 85 62 85 56 Z" fill="url(#al-p)" stroke="none" class="pulse"/>
+      <path d="M88 30 L100 30" stroke-width="4"/>
+      <circle cx="94" cy="22" r="3" fill="#b6ff5a" stroke="none" class="flick"/><circle cx="99" cy="14" r="2" fill="#b6ff5a" stroke="none" class="flick"/>
     </g>`),
 
     slime: () => svg(`<defs>${rg('sl-g', '#c9ff8a', '#3f9e47')}</defs><g ${SW}>
@@ -1205,14 +1332,15 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     bad: () => tone(140, 0.08, 'square', 0.04),
     door: () => { tone(90, 0.4, 'sawtooth', 0.04, 60); noise(0.3, 0.04, 400); },
   };
-  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  const buzz = ms => { if (!store.vib) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
   // ---------- state ----------
   let S = null;            // engine run
   let mode = 'title';      // title | play | reward | map | shop | rest | event | over
   let help = false;
   let sel = -1;            // selected die
-  let picker = null;       // { kind: 'replace'|'upgrade'|'remove'|'rest', i }
+  let picker = null;
+  let menu = false, quitArm = false, lastEnd = null; // picker: { kind: 'replace'|'upgrade'|'remove'|'rest', i }
   let V = null;            // what the stage currently shows (lags the engine while animations play)
   let busyUntil = 0;
   let timers = [];
@@ -1220,10 +1348,16 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   let lastIntentKey = '';
   let relicCount = 0;
   const busy = () => Date.now() < busyUntil;
-  const hold = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms); };
-  const at = (ms, fn) => { const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
+  const SPD = () => store.fast ? 0.55 : 1;
+  const hold = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms * SPD()); };
+  const drain = s => { const e = DD.drain(s); persist(); return e; };
+  const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { LS && LS.setItem(RUN_KEY, DD.serialize(S)); } catch (e) {} };
+  let coach = -1; // first-run tutorial step, -1 when off
+  const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
 
+  const SHARE_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  function josa(w) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; }
   function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function todayKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function modeOf() { return { turn: 'play', reward: 'reward', map: 'map', shop: 'shop', rest: 'rest', event: 'event', won: 'over', lost: 'over' }[S.phase]; }
@@ -1237,6 +1371,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   }
 
   // ---------- backgrounds ----------
+  const heroSpr = id => (id && id !== 'wanderer' && SPRITES[id] ? SPRITES[id] : SPRITES.hero)();
   function bgSvg() {
     let tiles = '';
     for (let x = -200; x <= 600; x += 50) tiles += `<path class="tile" d="M${200 + (x - 200) * 0.45} 212 L${200 + (x - 200) * 1.6} 300" stroke-width="2"/>`;
@@ -1295,25 +1430,31 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     clearTimers(); fx.clear();
     app.className = 'z1';
     const dk = todayKey(); const dd = store.daily[dk];
+    const saved = DD.restore(loadRun());
+    const H = DD.HEROES[store.hero];
+    const heroes = Object.keys(DD.HEROES).map(id => {
+      const ok = unlocked(id), h = DD.HEROES[id];
+      return `<button class="hpick${id === store.hero ? ' on' : ''}${ok ? '' : ' locked'}" data-hero="${id}" aria-label="${esc(h.name)}${ok ? '' : ', 잠김'}"><span class="hs">${heroSpr(id)}</span><span class="hn">${ok ? esc(h.name) : UIC.lock}</span></button>`;
+    }).join('');
     app.innerHTML = `<div class="title">
       <div class="scene"><div class="bg">${bgSvg()}</div>
-        <div class="heroT"><div class="spr">${SPRITES.hero()}</div></div>
+        <div class="heroT"><div class="spr">${heroSpr(store.hero)}</div></div>
         <div class="foeT"><div class="spr">${SPRITES.lord()}</div></div>
         <div class="bigdie"><div class="cube">${[1, 2, 3, 4, 5, 6].map(v => faceHtml(v)).join('')}</div></div>
         <div class="logo"><h1>주사위 던전</h1><div class="tag">주사위를 굴려 카드에 놓고, 10층 아래의 군주를 쓰러뜨리세요</div></div>
       </div>
       <div class="menu">
-        <div class="stats"><div><b>${store.best}</b><span>최고 층</span></div><div><b>${store.wins}</b><span>클리어</span></div><div><b>${store.runs}</b><span>도전</span></div></div>
-        <button class="btn pri" id="newBtn">새 모험${store.asc ? ' · 승천 ' + store.asc : ''}</button>
-        <button class="btn" id="dailyBtn">오늘의 판${dd ? (dd.won ? ' · 클리어' : ' · 최고 ' + dd.floor + '층') : ''}</button>
-        <button class="btn" id="helpBtn">하는 법</button>
+        <div class="stats"><div><b>${store.best}</b><span>최고 층</span></div><div><b>${store.wins}</b><span>클리어</span></div><div><b>${store.bestScore}</b><span>최고 점수</span></div></div>
+        <div class="heroes">${heroes}</div>
+        <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> · 체력 ${H.hp} · ${esc(H.perk)}<br><span>시작 카드: ${H.cards.map(c => esc(DD.CARDS[c].name)).join(', ')}</span></div>
+        ${saved ? `<button class="btn pri" id="contBtn">이어하기 · ${esc(DD.HEROES[saved.hero].name)} ${saved.floor}층${saved.daily ? ' · 오늘의 판' : ''}</button>` : ''}
+        <button class="btn${saved ? '' : ' pri'}" id="newBtn">${saved ? '새로 시작' : '새 모험'}${store.asc ? ' · 승천 ' + store.asc : ''}</button>
+        <div class="row2"><button class="btn" id="dailyBtn">오늘의 판${dd ? (dd.won ? ' · 클리어' : ' · ' + dd.floor + '층') : ''}</button><button class="btn" id="helpBtn">하는 법</button></div>
         ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>승천 단계 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
-        <div class="foot">소리 <button id="muteBtn2" style="text-decoration:underline">${store.muted ? '꺼짐' : '켜짐'}</button></div>
+        <div class="foot"><button id="setBtn" style="text-decoration:underline">설정</button>${saved ? ' · 새로 시작하면 진행 중인 판은 사라져요' : ''}</div>
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1);
   }
-
-  // ---------- play screen ----------
   function buildPlay() {
     fx.clear();
     app.className = 'z' + zoneOf(S.floor);
@@ -1323,11 +1464,11 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
         <button class="ib" id="muteBtn" aria-label="소리"></button></div>
       <section class="stage" id="stage">
         <div class="bg">${bgSvg()}</div>
-        <div class="unit hero" id="hero"><div class="shadow"></div><div class="act"><div class="ward"></div><div class="spr">${SPRITES.hero()}</div></div></div>
+        <div class="unit hero" id="hero"><div class="shadow"></div><div class="act"><div class="ward"></div><div class="spr">${heroSpr(S.hero)}</div></div></div>
         <div class="unit foe" id="foe"><div class="shadow"></div><div class="act"><div class="ward"></div><div class="spr" id="foeSpr"></div></div></div>
         <div id="intentW"></div>
         <div class="vig"></div>
-        <div class="plates"><div class="plate"><div class="pname">모험가</div><div class="hp p" id="php"><i class="lag"></i><i class="fill"></i><span></span></div><div class="chips" id="pchips"></div></div>
+        <div class="plates"><div class="plate"><div class="pname">${esc(DD.HEROES[S.hero].name)}</div><div class="hp p" id="php"><i class="lag"></i><i class="fill"></i><span></span></div><div class="chips" id="pchips"></div></div>
           <div class="plate r"><div class="pname" id="ename"></div><div class="hp" id="ehp"><i class="lag"></i><i class="fill"></i><span></span></div><div class="chips" id="echips"></div></div></div>
         <div id="floats"></div><div class="banner" id="banner"></div>
       </section>
@@ -1337,10 +1478,13 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
     fx.attach($('stage'), 0);
+    sizeStage();
     $('foe').dataset.id = '';
     lastIntentKey = ''; relicCount = 0; ang = [];
     updateTop(); updateStage(); updateRelics(); buildDice(); updateDice(false); updateCards(); updateButtons(); updateHint();
   }
+  function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
+  window.addEventListener('resize', sizeStage);
   function updateTop() {
     if (!$('map')) return;
     let h = '';
@@ -1512,6 +1656,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   }
   function renderOverlay() {
     if (help) return showOv(helpHtml());
+    if (menu) return showOv(menuHtml());
     if (mode === 'play' || mode === 'title') return hideOv();
     if (picker) return showOv(pickerSheet());
     if (mode === 'reward') {
@@ -1559,13 +1704,45 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
           : `<div class="opts">${ops.map((o, i) => optHtml('data-ev', i, { k: i === 0 ? 'event' : 'fight', icon: i === 0 ? UIC.event : UIC.end, kl: i === 0 ? '선택' : '', t: o.t, dis: !o.ok })).join('')}</div>`}</div>`);
     }
     if (mode === 'over') {
-      const won = S.phase === 'won';
+      const won = S.phase === 'won', R = lastEnd || {};
+      const H = DD.HEROES[S.hero];
       return showOv(`<div class="sheet" style="text-align:center"><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
         <h2>${won ? '던전을 정복했어요!' : S.floor + '층에서 쓰러졌어요'}</h2>
-        <p>${won ? (S.daily ? '오늘의 판을 깼어요.' : (store.ascMax > S.asc ? '승천 ' + store.ascMax + '단계가 열렸어요.' : '')) : esc(S.e.name) + '에게 졌어요.'}</p>
+        <p>${esc(H.name)} · ${won ? (S.daily ? '오늘의 판을 깼어요.' : (store.ascMax > S.asc ? '승천 ' + store.ascMax + '단계가 열렸어요.' : '')) : esc(S.e.name) + '에게 졌어요.'}</p>
+        <div class="score"><b id="scoreN">${R.score || 0}</b><span>점${R.newBest ? ' · 최고 기록!' : ' · 최고 ' + store.bestScore}</span></div>
+        <div class="path">${S.path.map(t => `<i class="pt ${t}" title="${esc(DD.ROOM_NAMES[t] || t)}">${UIC[t] || UIC.fight}</i>`).join('')}<i class="pt ${won ? 'win' : 'lose'}">${won ? UIC.crown : UIC.skull}</i></div>
         <div class="stats"><div><b>${S.stats.kills}</b><span>처치</span></div><div><b>${S.stats.dmg}</b><span>준 피해</span></div><div><b>${S.stats.bestChain}</b><span>최고 연계</span></div></div>
+        ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
+        <button class="btn" id="shareBtn">${SHARE_IC}기록 공유하기</button>
         <div class="row2"><button class="btn" id="homeBtn">처음으로</button><button class="btn pri" id="againBtn">${S.daily ? '다시 하기' : '한 번 더'}</button></div></div>`);
     }
+  }
+  function shareText() {
+    const won = S.phase === 'won';
+    const EM = { fight: '⚔️', elite: '👹', boss: '👑', shop: '🛒', rest: '🔥', event: '❓' };
+    const lines = [
+      `🎲 주사위 던전${S.daily ? ' · 오늘의 판 ' + todayKey() : S.asc ? ' · 승천 ' + S.asc : ''}`,
+      `${DD.HEROES[S.hero].name} · ${won ? '🏆 클리어' : '☠️ ' + S.floor + '층'} · ${(lastEnd && lastEnd.score) || DD.score(S)}점`,
+      S.path.map(t => EM[t] || '⚔️').join('') + (won ? '🏆' : '☠️'),
+      `처치 ${S.stats.kills} · 최고 연계 ${S.stats.bestChain}`,
+    ];
+    if (/github\.io$/.test(location.hostname)) lines.push(location.origin + location.pathname);
+    return lines.join('\n');
+  }
+  async function doShare(btn) {
+    const text = shareText();
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); btn.innerHTML = UIC.upgrade + '복사했어요. 붙여넣어 보내세요'; return; } catch (e) {}
+    const ta = document.createElement('textarea'); ta.className = 'sharebox'; ta.readOnly = true; ta.value = text; btn.replaceWith(ta); ta.select();
+  }
+  function tg(id, on, label, sub) { return `<button class="tg${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}"><span><b>${label}</b><small>${sub}</small></span><i></i></button>`; }
+  function menuHtml() {
+    const inRun = !!S && mode !== 'title' && mode !== 'over';
+    return `<div class="sheet"><h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
+      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}</div>
+      <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
+      ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
+      <div class="row2"><button class="btn pri" id="closeMenu">${inRun ? '계속하기' : '닫기'}</button></div></div>`;
   }
   function helpHtml() {
     return `<div class="sheet help"><h2>하는 법</h2>
@@ -1575,7 +1752,8 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
       <h3>적의 다음 행동</h3><p>적 머리 위에 다음 행동이 보여요. 공격이면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요. <b>봉인</b>은 다음 턴 주사위 몇 개를 얼려 못 쓰게 해요.</p>
       <h3>갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
       <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
-      <div class="row2">${mode !== 'title' ? '<button class="btn" id="quitBtn">포기하기</button>' : ''}<button class="btn pri" id="closeHelp">알겠어요</button></div></div>`;
+      <h3>저장</h3><p>진행은 자동으로 저장돼요. 창을 닫았다가 다시 열면 처음 화면에서 <b>이어하기</b>를 누르세요.</p>
+      <div class="row2"><button class="btn pri" id="closeHelp">알겠어요</button></div></div>`;
   }
 
   // ---------- effects ----------
@@ -1594,7 +1772,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     box.appendChild(f); setTimeout(() => f.remove(), 1100);
   }
   function anim(id, cls) { restart($(id), cls); }
-  function quake(n) { const st = $('stage'); if (!st || REDUCE) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
+  function quake(n) { const st = $('stage'); if (!st || REDUCE || !store.shake) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
   function hurtFlash() { const st = $('stage'); if (!st) return; st.classList.add('hurtflash'); setTimeout(() => st.classList.remove('hurtflash'), 220); }
   function slash(id, color) {
     const u = $(id); if (!u) return;
@@ -1738,20 +1916,32 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 
   // ---------- flow ----------
   function startRun(daily) {
-    clearTimers(); hideOv(); help = false;
+    clearTimers(); hideOv(); help = false; menu = false; lastEnd = null;
     const seed = daily ? DD.dailySeed() : (Math.random() * 4294967296) >>> 0;
-    S = DD.newRun(seed, { asc: daily ? 0 : store.asc, daily });
-    DD.drain(S);
+    S = DD.newRun(seed, { asc: daily ? 0 : store.asc, daily, hero: daily ? 'wanderer' : store.hero });
+    clearRun(); drain(S);
     mode = 'play'; sel = -1; picker = null;
     store.runs++; save();
     V = snap();
     buildPlay();
     enterCombat();
+    if (!store.tut && !daily) at(900, () => coachGo(0));
+  }
+  function resumeRun() {
+    const r = DD.restore(loadRun());
+    if (!r) { clearRun(); return buildTitle(); }
+    clearTimers(); hideOv(); help = false; menu = false; lastEnd = null;
+    S = r; sel = -1; picker = null; mode = modeOf();
+    V = snap();
+    buildPlay();
+    if (mode === 'play') { updateStage('enter'); banner('이어하기', `${S.floor}층 · ${S.e.name}`); }
+    else { const f = $('foe'); if (f) f.style.visibility = 'hidden'; const ip = $('intentW'); if (ip) ip.innerHTML = ''; renderOverlay(); }
   }
   function enterCombat() {
     V = snap();
     updateTop(); updateRelics(true);
     $('hero') && $('hero').classList.remove('dead');
+    $('foe') && ($('foe').style.visibility = '');
     updateStage('enter');
     buildDice(); updateDice(true); updateCards(); updateHint(); updateButtons();
     const e = S.e;
@@ -1759,7 +1949,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     banner(e.boss ? '최종 보스' : e.elite ? '정예 등장' : `${S.floor}층`, e.boss || e.elite ? e.name : `${DD.ZONES[S.floor]} · ${e.name}`, e.boss || e.elite);
   }
   function afterRoom() {
-    DD.drain(S);
+    drain(S);
     const m = modeOf();
     sel = -1; picker = null;
     if (m === 'play') { mode = 'play'; hideOv(); enterCombat(); }
@@ -1767,10 +1957,17 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   }
   function endRun() {
     const won = S.phase === 'won';
+    clearRun(); coachEnd(false);
+    const before = Object.keys(DD.HEROES).filter(unlocked);
+    const score = DD.score(S);
+    lastEnd = { score, newBest: score > store.bestScore };
+    store.bestScore = Math.max(store.bestScore, score);
+    store.heroBest[S.hero] = Math.max(store.heroBest[S.hero] || 0, won ? 10 : S.floor);
     store.best = Math.max(store.best, won ? 10 : S.floor);
     if (won) store.wins++;
     if (won && !S.daily) store.ascMax = Math.max(store.ascMax, Math.min(10, S.asc + 1));
     if (S.daily) { const k = todayKey(); const prev = store.daily[k] || { floor: 0, won: false }; store.daily[k] = { floor: Math.max(prev.floor, won ? 10 : S.floor), won: prev.won || won }; }
+    lastEnd.unlocks = Object.keys(DD.HEROES).filter(id => unlocked(id) && !before.includes(id));
     save();
     mode = 'over'; renderOverlay();
   }
@@ -1778,9 +1975,10 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     if (mode !== 'play' || busy()) return;
     const d = S.dice[i]; if (!d || d.used) return;
     if (d.seal) { SFX.bad(); restart($('dice').children[i], 'nope'); updateHint('봉인된 주사위는 이번 턴에 쓸 수 없어요.', true); return; }
-    if (sel === i) { DD.toggleLock(S, i); sel = -1; SFX.place(); }
+    if (sel === i) { DD.toggleLock(S, i); persist(); sel = -1; SFX.place(); }
     else sel = i;
     updateDice(false); updateCards(); updateButtons(); updateHint();
+    if (coach === 0 && sel >= 0) coachGo(1);
   }
   function flyDie(fromEl, toEl, v) {
     if (!fromEl || !toEl || HEADLESS || REDUCE || !document.body.animate) return;
@@ -1799,7 +1997,8 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     if (DD.place(S, di, ci)) {
       SFX.place(); buzz(10); flyDie(dieEl, cardEl, v0);
       sel = -1;
-      const evs = DD.drain(S);
+      if (coach === 1) at(500, () => coachGo(2));
+      const evs = drain(S);
       updateDice(false); updateCards(); updateButtons(); updateHint();
       const nc = document.querySelector(`[data-card="${ci}"]`); if (nc) { nc.classList.remove('used'); restart(nc, 'fire'); setTimeout(() => nc.classList.toggle('used', !!(S.cards[ci] && S.cards[ci].used)), 420); }
       const t = play(evs, HEADLESS ? 0 : 200);
@@ -1810,13 +2009,13 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   function doReroll() {
     if (mode !== 'play' || busy()) return;
     const spin = S.dice.map(d => !d.used && !d.lock && !d.seal);
-    if (DD.reroll(S)) { sel = -1; DD.drain(S); SFX.roll(); updateDice(spin); updateCards(); updateButtons(); updateHint(); }
+    if (DD.reroll(S)) { sel = -1; drain(S); SFX.roll(); updateDice(spin); updateCards(); updateButtons(); updateHint(); }
   }
   function doEnd() {
     if (mode !== 'play' || busy() || S.phase !== 'turn') return;
     sel = -1;
     DD.endTurn(S);
-    const evs = DD.drain(S);
+    const evs = drain(S);
     updateButtons(); $('endBtn').disabled = true; $('rerollBtn').disabled = true;
     hold(10000);
     const t = play(evs, 0);
@@ -1833,20 +2032,50 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   function onPick(ci) {
     const p = picker; if (!p) return;
     if (p.kind === 'replace' && p.from === 'reward') { picker = null; DD.pickReward(S, p.i, ci); return afterRoom(); }
-    if (p.kind === 'replace' || p.kind === 'upgrade' || p.kind === 'remove') { picker = null; if (DD.buy(S, p.i, ci)) { DD.drain(S); SFX.coin(); updateTop(); } return renderOverlay(); }
+    if (p.kind === 'replace' || p.kind === 'upgrade' || p.kind === 'remove') { picker = null; if (DD.buy(S, p.i, ci)) { drain(S); SFX.coin(); updateTop(); } return renderOverlay(); }
     if (p.kind === 'rest') { picker = null; DD.rest(S, 'upgrade', ci); SFX.heal(); return afterRoom(); }
   }
   function onBuy(i) {
     const it = S.shop.items[i]; if (!it || !DD.canBuy(S, i)) { SFX.bad(); return; }
     if (it.kind === 'card' && S.cards.length >= DD.MAX_SLOTS) { picker = { kind: 'replace', i, from: 'shop' }; return renderOverlay(); }
     if (it.kind === 'upgrade' || it.kind === 'remove') { picker = { kind: it.kind, i }; return renderOverlay(); }
-    if (DD.buy(S, i)) { DD.drain(S); SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); }
+    if (DD.buy(S, i)) { drain(S); SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); }
+  }
+
+  // ---------- first-run coach ----------
+  const COACH = [
+    { t: '#dice', m: '주사위를 하나 눌러 골라 보세요.' },
+    { t: '#cards', m: '빛나는 카드를 누르면 주사위가 놓이고 바로 효과가 나요.' },
+    { t: '#intent', m: '적 머리 위는 적의 다음 행동이에요. 공격이 보이면 방어 카드를 먼저 쓰세요.', next: true },
+    { t: '#dice', m: '방금 놓은 눈과 같거나 1 큰 눈을 이어 놓으면 연계가 쌓여 효과가 커져요. 주황색으로 빛나는 주사위가 이어 놓을 수 있는 거예요.', next: true },
+    { t: '.actions', m: '눈이 마음에 안 들면 다시 굴리기 (골라서 한 번 더 누르면 잠가요). 다 썼으면 턴 끝내기를 누르세요.', next: true, last: true },
+  ];
+  function coachGo(i) {
+    if (mode !== 'play' || !COACH[i]) return coachEnd(i >= COACH.length);
+    coach = i;
+    document.querySelectorAll('.coach-t').forEach(e => e.classList.remove('coach-t'));
+    const c = COACH[i], tgt = document.querySelector(c.t);
+    if (tgt) tgt.classList.add('coach-t');
+    let b = $('coach');
+    if (!b) { b = document.createElement('div'); b.id = 'coach'; document.body.appendChild(b); }
+    b.innerHTML = `<div class="cstep">${i + 1} / ${COACH.length}</div><p>${esc(c.m)}</p><div class="crow"><button id="coachSkip">건너뛰기</button>${c.next ? `<button id="coachNext" class="cn">${c.last ? '알겠어요' : '다음'}</button>` : ''}</div>`;
+    const r = tgt ? tgt.getBoundingClientRect() : null, vh = window.innerHeight || 800;
+    b.className = 'on';
+    if (r && r.bottom + 150 > vh) { b.style.top = ''; b.style.bottom = Math.max(8, vh - r.top + 8) + 'px'; }
+    else { b.style.bottom = ''; b.style.top = (r ? r.bottom + 8 : 80) + 'px'; }
+  }
+  function coachEnd(done) {
+    if (coach < 0 && !$('coach')) return;
+    coach = -1;
+    document.querySelectorAll('.coach-t').forEach(e => e.classList.remove('coach-t'));
+    const b = $('coach'); if (b) b.remove();
+    if (done !== false) { store.tut = true; save(); }
   }
 
   // ---------- input ----------
   let drag = null;
   document.addEventListener('pointerdown', ev => {
-    if (mode !== 'play' || help) return;
+    if (mode !== 'play' || help || menu) return;
     const dieEl = ev.target.closest && ev.target.closest('[data-die]');
     if (!dieEl) return;
     const i = +dieEl.dataset.die; if (!S.dice[i] || S.dice[i].used) return;
@@ -1880,11 +2109,27 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     if (tip && mode === 'play') return updateHint(tip.dataset.tip, true);
     const t = ev.target.closest ? ev.target.closest('button') : null; if (!t) return;
     const id = t.id;
+    if (id === 'coachSkip') return coachEnd(true);
+    if (id === 'coachNext') return coachGo(coach + 1);
     if (id === 'newBtn') return startRun(false);
+    if (id === 'contBtn') return resumeRun();
     if (id === 'dailyBtn') return startRun(true);
-    if (id === 'helpBtn' || id === 'menuBtn') { help = true; return renderOverlay(); }
+    if (t.dataset.hero) {
+      const h = t.dataset.hero, H = DD.HEROES[h];
+      if (!unlocked(h)) { SFX.bad(); const hi = $('hinfo'); if (hi) hi.innerHTML = `<b>${esc(H.name)}</b> · 잠겨 있어요<br><span>${esc(H.unlock.text)}. ${esc(H.perk)}</span>`; return; }
+      store.hero = h; save(); SFX.place(); return buildTitle();
+    }
+    if (id === 'helpBtn' || id === 'menuHelp') { menu = false; help = true; return renderOverlay(); }
+    if (id === 'menuBtn' || id === 'setBtn') { menu = true; quitArm = false; return renderOverlay(); }
+    if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
+    if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
+    if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake') {
+      if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
+      save(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();
+    }
+    if (id === 'shareBtn') return doShare(t);
     if (id === 'closeHelp') { help = false; return renderOverlay(); }
-    if (id === 'quitBtn') { help = false; clearTimers(); hideOv(); mode = 'title'; S = null; return buildTitle(); }
+    if (id === 'quitBtn') { if (!quitArm) { quitArm = true; return renderOverlay(); } quitArm = false; menu = false; help = false; clearTimers(); clearRun(); coachEnd(false); hideOv(); mode = 'title'; S = null; return buildTitle(); }
     if (id === 'ascUp') { store.asc = Math.min(store.ascMax, store.asc + 1); save(); return buildTitle(); }
     if (id === 'ascDown') { store.asc = Math.max(0, store.asc - 1); save(); return buildTitle(); }
     if (id === 'muteBtn' || id === 'muteBtn2') { store.muted = !store.muted; save(); if (!store.muted) SFX.place(); return mode === 'title' ? buildTitle() : updateTop(); }
@@ -1893,13 +2138,13 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
     if (id === 'skipRew') { if (mode === 'reward') { DD.skipReward(S); afterRoom(); } return; }
     if (id === 'cancelRep') { picker = null; return renderOverlay(); }
     if (id === 'leaveBtn') { if (DD.leaveRoom(S)) afterRoom(); return; }
-    if (id === 'homeBtn') { clearTimers(); hideOv(); mode = 'title'; S = null; return buildTitle(); }
+    if (id === 'homeBtn') { clearTimers(); coachEnd(false); hideOv(); mode = 'title'; S = null; return buildTitle(); }
     if (id === 'againBtn') return startRun(S.daily);
     if (t.dataset.rew != null) return pickReward(+t.dataset.rew);
     if (t.dataset.door != null) { if (DD.chooseDoor(S, +t.dataset.door)) afterRoom(); return; }
     if (t.dataset.buy != null) return onBuy(+t.dataset.buy);
     if (t.dataset.rest != null) { if (+t.dataset.rest === 0) { DD.rest(S, 'heal'); SFX.heal(); return afterRoom(); } picker = { kind: 'rest' }; return renderOverlay(); }
-    if (t.dataset.ev != null) { if (DD.eventChoose(S, +t.dataset.ev)) { const evs = DD.drain(S); if (evs.some(e => e.type === 'gold')) SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); } return; }
+    if (t.dataset.ev != null) { if (DD.eventChoose(S, +t.dataset.ev)) { const evs = drain(S); if (evs.some(e => e.type === 'gold')) SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); } return; }
     if (t.dataset.rep != null) return onPick(+t.dataset.rep);
     if (t.dataset.relic != null) { const R = DD.RELICS[t.dataset.relic]; return updateHint(`${R.name}: ${R.desc}`, true); }
     if (t.dataset.card != null && mode === 'play') return placeOn(+t.dataset.card);
@@ -1907,22 +2152,22 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
   window.addEventListener('keydown', ev => {
     const k = (ev.key || '').toLowerCase();
     if (k === 'm') { store.muted = !store.muted; save(); return mode === 'title' ? buildTitle() : updateTop(); }
-    if (help) { if (k === 'escape' || k === 'enter') { help = false; renderOverlay(); } return; }
-    if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return startRun(false); }
+    if (help || menu) { if (k === 'escape' || (help && k === 'enter')) { help = false; menu = false; quitArm = false; renderOverlay(); } return; }
+    if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return loadRun() && DD.restore(loadRun()) ? resumeRun() : startRun(false); }
     if (mode === 'over' && k === 'enter') return startRun(S.daily);
     if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(+k - 1);
     if (mode === 'map' && /^[1-2]$/.test(k)) { if (DD.chooseDoor(S, +k - 1)) afterRoom(); return; }
     if (mode !== 'play') return;
     if (/^[1-6]$/.test(k)) return selectDie(+k - 1);
     const ci = CARD_KEYS.indexOf(k); if (ci >= 0) return placeOn(ci);
-    if (k === 'l' && sel >= 0) { DD.toggleLock(S, sel); sel = -1; updateDice(false); updateCards(); return; }
+    if (k === 'l' && sel >= 0) { DD.toggleLock(S, sel); persist(); sel = -1; updateDice(false); updateCards(); return; }
     if (k === ' ') { ev.preventDefault(); return doReroll(); }
     if (k === 'enter') return doEnd();
     if (k === 'escape') { sel = -1; updateDice(false); updateCards(); updateHint(); }
   });
 
   const render = () => { if (mode === 'title') buildTitle(); else { renderPlayAll(); renderOverlay(); } };
-  window.DDUI = { state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help }), startRun, selectDie, placeOn, doReroll, doEnd, pickReward, render };
+  window.DDUI = { state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach }), startRun, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render };
   buildTitle();
 })();
 

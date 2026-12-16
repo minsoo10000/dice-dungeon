@@ -132,6 +132,30 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(DD.drain(s).some(e => e.type === 'block' && e.v === 15), 'hourglass blocks 3 per unused die');
 }
 
+// 5c. heroes, save/restore, score
+{
+  check(Object.keys(DD.HEROES).length >= 4, '4+ starting heroes');
+  for (const id of Object.keys(DD.HEROES)) {
+    const H = DD.HEROES[id], r = DD.newRun(31, { hero: id }); DD.drain(r);
+    check(r.hero === id && r.p.maxHp === H.hp && r.cards.map(c => c.id).join() === H.cards.join() && H.cards.every(c => DD.CARDS[c]), `hero ${id} starts with its HP and cards`);
+  }
+  check(DD.newRun(31, { hero: 'nobody' }).hero === 'wanderer', 'unknown hero falls back to the wanderer');
+  const g = DD.newRun(32, { hero: 'guardian' }); DD.drain(g); check(g.p.block === 5, 'guardian starts each fight with 5 block');
+  const gb = DD.newRun(33, { hero: 'gambler' }); DD.drain(gb); check(gb.rerolls === DD.newRun(33).rerolls + 1, 'gambler gets an extra reroll');
+  // save/restore mid-run reproduces the exact same future
+  const B = require('./bot.js');
+  const a1 = DD.newRun(4242); DD.drain(a1);
+  for (let i = 0; i < 25 && a1.phase !== 'lost'; i++) { if (a1.phase === 'turn') B.botTurn(DD, a1); else if (a1.phase === 'reward') B.botReward(DD, a1); else B.botRoom(DD, a1); DD.drain(a1); }
+  const json = DD.serialize(a1), a2 = DD.restore(json);
+  check(!!a2 && a2.floor === a1.floor && a2.phase === a1.phase && a2.p.hp === a1.p.hp, 'restore brings back the saved run');
+  const fin = r => { let k = 0; while (r.phase !== 'won' && r.phase !== 'lost' && k++ < 3000) { if (r.phase === 'turn') B.botTurn(DD, r); else if (r.phase === 'reward') B.botReward(DD, r); else B.botRoom(DD, r); DD.drain(r); } return r.phase + r.floor + ':' + r.p.hp + ':' + r.stats.turns; };
+  check(fin(a1) === fin(a2), 'a restored run plays out exactly like the original');
+  check(DD.restore('{"v":1}') === null && DD.restore('garbage') === null && DD.restore(null) === null, 'bad or old saves are ignored');
+  const lostRun = JSON.parse(json); lostRun.phase = 'lost'; check(DD.restore(lostRun) === null, 'a finished run is not restored');
+  const sc = DD.newRun(5); DD.drain(sc); sc.floor = 4; sc.stats.kills = 3; const s4 = DD.score(sc); sc.floor = 6; check(DD.score(sc) > s4 && s4 > 0, 'score grows with depth');
+  check(Array.isArray(a1.path) && a1.path.length >= 1 && a1.path.every(t => ['fight', 'elite', 'boss', 'shop', 'rest', 'event'].includes(t)), 'the run records its path');
+}
+
 // 5. balance sim
 {
   const res = {};
