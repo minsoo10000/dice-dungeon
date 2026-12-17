@@ -17,13 +17,22 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   check(!!d.getElementById('newBtn') && d.body.textContent.includes('주사위 던전'), 'title screen renders');
   click(d.getElementById('helpBtn')); check(d.body.textContent.includes('하는 법'), 'help opens');
   click(d.getElementById('closeHelp')); check(!!d.getElementById('newBtn'), 'help closes to title');
-  click(d.getElementById('newBtn')); await wait(400);
+  check(d.querySelectorAll('[data-hero]').length === 4 && d.querySelectorAll('.hpick.locked').length === 3, 'hero picker shows 4 heroes, 3 locked');
+  click(d.querySelector('[data-hero="gambler"]')); check(w.DDUI.state().store.hero === 'wanderer' && d.getElementById('hinfo').textContent.includes('7층'), 'a locked hero explains how to unlock it');
+  check(!d.getElementById('contBtn'), 'no continue button without a saved run');
+  click(d.getElementById('setBtn')); check(!!d.getElementById('tgSnd') && !d.getElementById('quitBtn'), 'settings open from the title');
+  click(d.getElementById('closeMenu'));
+  click(d.getElementById('newBtn')); await wait(1300);
+  check(w.DDUI.state().coach === 0 && !!d.getElementById('coach'), 'first run shows the tutorial coach');
   check(d.querySelectorAll('[data-die]').length === 5 && d.querySelectorAll('[data-card]').length === 4, 'play screen: 5 dice, 4 cards');
   check(!!d.querySelector('.intent'), 'enemy intent shown');
   // tap die via pointer events -> selected
   const UI = w.DDUI;
   ptr(d.querySelector('[data-die="0"]'), 'pointerdown'); w.dispatchEvent(new w.MouseEvent('pointerup', { clientX: 10, clientY: 10 }));
   check(UI.state().sel === 0 && d.querySelector('.die.sel'), 'tapping a die selects it');
+  check(UI.state().coach === 1 && d.getElementById('coach').textContent.includes('카드'), 'coach moves on after selecting a die');
+  click(d.getElementById('coachSkip'));
+  check(UI.state().coach === -1 && !d.getElementById('coach') && UI.state().store.tut === true, 'coach can be skipped and stays off');
   ptr(d.querySelector('[data-die="0"]'), 'pointerdown'); w.dispatchEvent(new w.MouseEvent('pointerup', { clientX: 10, clientY: 10 }));
   check(UI.state().S.dice[0].lock && d.querySelector('.die.lock'), 'second tap locks it');
   click(d.getElementById('rerollBtn')); await wait(400);
@@ -66,12 +75,29 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
     check(UI.state().mode === 'play' && UI.state().S.floor === 3, 'leaving the shop starts floor 3');
     check(d.querySelectorAll('.relic').length === UI.state().S.relics.length, 'relic strip matches relics');
     click(d.querySelector('.intent')); check(d.getElementById('hint').textContent.includes('다음 행동'), 'tapping the intent explains it');
+    const run = JSON.parse(w.localStorage.getItem('diceDungeon.run') || 'null');
+    check(run && run.floor === 3 && run.phase === 'turn', 'the run is saved to localStorage as you play');
+    var savedRun = w.localStorage.getItem('diceDungeon.run');
+    click(d.getElementById('menuBtn')); check(!!d.getElementById('quitBtn') && !!d.getElementById('tgFast'), 'menu in a run has settings and give up');
+    click(d.getElementById('tgFast')); check(UI.state().store.fast === true && d.getElementById('tgFast').classList.contains('on'), 'fast-animation toggle works');
+    click(d.getElementById('tgFast')); click(d.getElementById('closeMenu')); check(!UI.state().menu && !w.document.getElementById('ov').classList.contains('on'), 'menu closes back to the fight');
   }
   // lose quickly -> over screen
   const S = UI.state().S; S.p.hp = 1; S.p.block = 0; S.e.intent = { t: 'atk', v: 50 };
   await idle(); click(d.getElementById('endBtn')); await idle();
   check(UI.state().mode === 'over' && d.getElementById('againBtn'), 'game over screen with retry');
-  click(d.getElementById('homeBtn')); check(!!d.getElementById('newBtn'), 'home returns to title');
+  check(+d.getElementById('scoreN').textContent > 0 && d.querySelectorAll('.path .pt').length === UI.state().S.path.length + 1 && !!d.getElementById('shareBtn'), 'game over shows score, path and share');
+  check(!w.localStorage.getItem('diceDungeon.run'), 'a finished run is removed from the save');
+  if (typeof savedRun === 'string') {
+    w.localStorage.setItem('diceDungeon.run', savedRun);
+    click(d.getElementById('homeBtn'));
+    check(!!d.getElementById('contBtn') && d.getElementById('contBtn').textContent.includes('3층'), 'title offers to continue a saved run');
+    click(d.getElementById('contBtn')); await wait(300);
+    check(UI.state().mode === 'play' && UI.state().S.floor === 3 && d.querySelectorAll('[data-die]').length === 5, 'continue restores the saved fight');
+    click(d.getElementById('menuBtn')); click(d.getElementById('quitBtn')); check(!!d.getElementById('quitBtn') && d.getElementById('quitBtn').textContent.includes('한 번 더'), 'give up asks twice');
+    click(d.getElementById('quitBtn')); check(!!d.getElementById('newBtn') && !d.getElementById('contBtn') && !w.localStorage.getItem('diceDungeon.run'), 'giving up clears the save');
+  }
+  if (d.getElementById('homeBtn')) click(d.getElementById('homeBtn')); check(!!d.getElementById('newBtn'), 'home returns to title');
   const saved = JSON.parse(w.localStorage.getItem('diceDungeon.v1'));
   check(saved && saved.runs === 1 && saved.best >= 1, 'stats saved to localStorage');
   click(d.getElementById('dailyBtn')); await wait(400);
