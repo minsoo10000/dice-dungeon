@@ -154,6 +154,16 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   const lostRun = JSON.parse(json); lostRun.phase = 'lost'; check(DD.restore(lostRun) === null, 'a finished run is not restored');
   const sc = DD.newRun(5); DD.drain(sc); sc.floor = 4; sc.stats.kills = 3; const s4 = DD.score(sc); sc.floor = 6; check(DD.score(sc) > s4 && s4 > 0, 'score grows with depth');
   check(Array.isArray(a1.path) && a1.path.length >= 1 && a1.path.every(t => ['fight', 'elite', 'boss', 'shop', 'rest', 'event'].includes(t)), 'the run records its path');
+  // second wind (offered after a rewarded ad): once per run, half HP, the fight goes on
+  const rv = DD.newRun(77); DD.drain(rv);
+  check(!DD.canRevive(rv) && !DD.revive(rv), 'no second wind while alive');
+  rv.p.hp = 0; rv.p.poison = 3; rv.phase = 'lost';
+  check(DD.canRevive(rv) && DD.revive(rv) && rv.phase === 'turn' && rv.p.hp === Math.round(rv.p.maxHp / 2) && rv.p.poison === 0 && rv.dice.length >= 5, 'second wind brings you back at half HP with fresh dice');
+  check(DD.drain(rv).some(e => e.type === 'revive' && e.second), 'second wind reports itself');
+  rv.p.hp = 0; rv.phase = 'lost';
+  check(!DD.canRevive(rv) && !DD.revive(rv) && rv.phase === 'lost', 'second wind works only once per run');
+  const rv2 = DD.restore(DD.serialize(Object.assign(DD.newRun(78), { secondWind: true })));
+  check(rv2 && rv2.secondWind === true, 'a used second wind survives save and restore');
 }
 
 // 5. balance sim
