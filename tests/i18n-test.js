@@ -129,7 +129,7 @@ function step(P) {
     check(errs.length === 0, 'English: no script errors' + (errs.length ? ': ' + errs[0] : ''));
     // names stand alone right, and a label that is all number keeps its own words
     { const I = P.w.I18N, D = P.w.DD, E = P.w.DD_EN, ids = Object.keys(D.HEROES);
-      check(ids.every(id => I.t(D.HEROES[id].name) === E.heroes[id].name) && I.t('6만') === E.cond.six && I.t('1만') === E.cond.one && I.t('7') === '7', 'English: a name alone is its own English name, never a label'); }
+      check(ids.every(id => I.t(D.HEROES[id].name) === E.heroes[id].name) && I.t('6일 때') === E.cond.six && I.t('1일 때') === E.cond.one && I.t('7') === '7', 'English: a name alone is its own English name, never a label'); }
     // switching back to Korean in settings is remembered
     {
       const Q = boot('en-US', { saved: JSON.stringify({ tut: true }) });

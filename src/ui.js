@@ -521,6 +521,9 @@
   function updateCards() {
     const box = $('cards'); if (!box) return;
     box.innerHTML = S.cards.map((c, i) => cardHtml(c, i, 'data-card')).join('');
+    // 7+ cards: smaller cards and a shorter scene so both buttons still fit on a phone screen
+    const many = S.cards.length > 6;
+    if (box.classList.contains('many') !== many) { box.classList.toggle('many', many); sizeStage(); }
   }
   function updateButtons() {
     const rb = $('rerollBtn'), eb = $('endBtn'); if (!rb) return;

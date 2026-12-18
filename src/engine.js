@@ -18,8 +18,8 @@
     odd: { label: '홀수', ok: v => v % 2 === 1, faces: [1, 3, 5] },
     low: { label: '3 이하', ok: v => v <= 3, faces: [1, 2, 3] },
     high: { label: '4 이상', ok: v => v >= 4, faces: [4, 5, 6] },
-    six: { label: '6만', ok: v => v === 6, faces: [6] },
-    one: { label: '1만', ok: v => v === 1, faces: [1] },
+    six: { label: '6일 때', ok: v => v === 6, faces: [6] },
+    one: { label: '1일 때', ok: v => v === 1, faces: [1] },
   };
 
   // ---------- cards ----------
