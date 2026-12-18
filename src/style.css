@@ -208,7 +208,7 @@ svg{display:block}
 .card.ok{transform:translateY(-2px);box-shadow:inset 0 1px 0 #ffffff14,0 0 0 2px var(--k),0 0 18px color-mix(in srgb,var(--k) 50%,transparent),0 3px 0 #0008}
 .card.no{opacity:.42;filter:saturate(.5)}
 .card.used{opacity:.32;filter:grayscale(.8)}
-.card.used::after{content:"사용함";position:absolute;right:8px;top:8px;font-size:10px;font-weight:800;color:#d8cde6;border:1.5px solid #d8cde680;border-radius:6px;padding:1px 5px;transform:rotate(8deg)}
+.card.used::after{content:"사용함";position:absolute;left:4px;top:24px;width:48px;text-align:center;font-size:10px;font-weight:800;color:#f1e8fb;background:#1b1522e0;border:1.5px solid #d8cde6a0;border-radius:6px;padding:1px 0;transform:rotate(-8deg)}
 .card.hover{transform:scale(1.04)}
 .card.fire{animation:cfire .45s}
 @keyframes cfire{0%{filter:brightness(2.2)}30%{transform:scale(1.06)}100%{filter:none;transform:none}}
@@ -216,7 +216,7 @@ svg{display:block}
 @keyframes nope{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 
 /* buttons */
-.actions{display:flex;gap:8px;margin-top:10px}
+.actions{display:flex;gap:8px;margin-top:4px;padding-top:6px;position:sticky;bottom:0;z-index:6;background:linear-gradient(180deg,#0b081000,var(--bg0) 12px)}
 .btn{flex:1;min-height:50px;padding:12px 14px;border-radius:14px;font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(180deg,#352a40,#231b2b);border:1px solid #00000090;box-shadow:inset 0 1px 0 #ffffff1e,0 3px 0 #000a;color:var(--ink);transition:transform .08s,filter .15s,opacity .2s}
 .btn svg{width:18px;height:18px}
 .btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff1e,0 1px 0 #000a}
@@ -467,7 +467,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 @media (max-height:700px){.urow{padding:6px 9px}.hlv{padding:7px 10px 8px}}
 .card .lv.big{font:700 10px/1 var(--ui,inherit);color:var(--gold);margin-left:4px;letter-spacing:0}
 /* round 10: dice hands, the score reveal, relic slots and pairs */
-.handb{position:absolute;left:10px;top:-11px;z-index:3;display:flex;align-items:center;gap:5px;font-family:var(--disp);font-size:13px;color:#eaf6ff;background:linear-gradient(180deg,#3f6fd6,#284a9e);padding:2px 9px 3px;border-radius:10px;border:1.5px solid #142a5c;box-shadow:0 3px 8px #000a;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
+.handb{position:absolute;left:10px;top:-11px;z-index:3;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#eaf6ff;background:linear-gradient(180deg,#3f6fd6,#284a9e);padding:2px 9px 3px;border-radius:10px;border:1.5px solid #142a5c;box-shadow:0 3px 8px #000a;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
 .handb svg{width:14px;height:14px}
 .handb small{font:700 10px/1 var(--ui,inherit);opacity:.85}
 .handb span{font:700 11px/1 var(--ui,inherit);opacity:.95}
@@ -633,3 +633,14 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
 @keyframes gxglow{from{box-shadow:0 0 0 2px #8a5c10,0 0 8px #ffcf5a66}to{box-shadow:0 0 0 2px #8a5c10,0 0 22px #ffcf5acc}}
 @media (prefers-reduced-motion:reduce){.golddie{animation:gfade 9s linear forwards;left:calc(50% - 33px)}.golddie .gdf,.golddie::after,.gxtag{animation:none}.skinup,.skinup .skinpv{animation:none}}
 @keyframes gfade{0%{opacity:0}5%,90%{opacity:1}100%{opacity:0}}
+
+/* round 14: phone check fixes */
+#app:has(.cards.many) .stage{min-height:clamp(200px,26vh,250px);min-height:clamp(200px,26dvh,250px)}
+.cards.many{gap:6px}
+.cards.many .card{min-height:56px;padding:7px 8px 7px 7px;gap:7px}
+.cards.many .card .ci{width:32px;height:32px;border-radius:9px}
+.cards.many .card .ci svg{width:19px;height:19px}
+.cards.many .card .nm{font-size:13.5px}
+.cards.many .card .cd{margin-top:2px}
+.cards.many .card .ds{margin-top:2px;font-size:11px;line-height:1.3}
+.cards.many .card.used::after{left:0;top:18px;width:40px;font-size:9.5px}
