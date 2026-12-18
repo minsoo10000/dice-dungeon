@@ -372,6 +372,8 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 #coach button{pointer-events:auto;min-height:36px;padding:0 14px;border-radius:10px;font-weight:800;font-size:13.5px;color:#6a4a2a;background:#0000}
 #coach button.cn{background:#2a1606;color:#ffd36b}
 .coach-t{position:relative;z-index:5;border-radius:16px;animation:coachp 1.4s ease-in-out infinite}
+/* the enemy's next-action badge sits absolutely over the enemy: keep it there while it is highlighted */
+.intent.coach-t{position:absolute;z-index:6;border-radius:14px;animation:coachp 1.4s ease-in-out infinite}
 @keyframes coachp{0%,100%{box-shadow:0 0 0 2px #ffae4299,0 0 0 0 #ffae4200}50%{box-shadow:0 0 0 3px #ffd36b,0 0 22px 4px #ffae4288}}
 /* ---------- ads (off unless configured) ---------- */
 .foot a,.saveinfo a{color:inherit;text-decoration:underline}
@@ -2612,6 +2614,15 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     '턴 끝내기': 'End turn',
     '주사위를 하나 눌러 골라 보세요.': 'Tap a die to pick it.',
     '이제 카드를 눌러 놓아 보세요.': 'Now tap a card to drop it there.',
+    '{0} 카드를 누르면 주사위가 놓이고 바로 효과가 나요.': 'Tap a glowing card: the die drops in and works right away.',
+    '적 머리 위는 적의 다음 행동이에요. 공격이 보이면 방어 카드를 먼저 쓰세요.': "The badge over the enemy shows its next move. If it's an attack, play a block card first.",
+    '방금 놓은 눈과 같거나 {0} 큰 눈을 이어 놓으면 연계가 쌓여 효과가 커져요. 주황색으로 {1} 주사위가 이어 놓을 수 있는 거예요.': 'Play a die equal to the last one, or {0} higher, to build a chain and boost the effect. Dice glowing orange can continue the chain.',
+    '눈이 마음에 안 들면 다시 굴리기 (골라서 한 번 더 누르면 잠가요). 다 썼으면 턴 끝내기를 누르세요.': "Don't like a roll? Reroll it (tap a picked die again to lock it). When you're done, tap End turn.",
+    '다음': 'Next',
+    '{0} 카드에 놓을 수 있어요.': 'You can drop it on a glowing card.',
+    '같은 주사위를 한 번 더 누르면 잠가요.': 'Tap the same die again to lock it.',
+    '{0} 카드에 놓거나, 한 번 더 눌러 잠그세요': 'Drop it on a glowing card, or tap it again to lock it',
+    '방금 {0}을 놓았어요. {1}이나 {2}을 이어 놓으면 연계로 효과가 커져요.': 'You just played a {0}. Play a {1} or {2} next to build a chain and boost the effect.',
     '건너뛰기': 'Skip',
     '공격': 'Attack',
     '보조': 'Utility',
@@ -3131,9 +3142,12 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
   const KEY = SV.KEY;
   // records go through DDSAVE.migrate: old saves get missing fields, unknown fields are kept (see src/save.js)
   const store = SV.migrate((() => { try { return LS && LS.getItem(KEY); } catch (e) { return null; } })());
-  // Korean or English: the player's pick, else the browser's language (Korean only when the browser prefers it)
+  // Korean or English: the game box's pick (localStorage "gamebox:lang", shared with the hub and every game on the
+  // same site), else this game's own pick, else the browser's language (Korean only when the browser prefers it)
   const I18N = window.I18N || { set: () => 'ko', detect: () => 'ko', t: x => x, lang: 'ko' };
-  I18N.set(I18N.detect(store.lang));
+  const BOX_LANG = 'gamebox:lang';
+  const boxLang = () => { try { const v = LS && LS.getItem(BOX_LANG); return v === 'ko' || v === 'en' ? v : ''; } catch (e) { return ''; } };
+  I18N.set(I18N.detect(boxLang() || store.lang));
   const EN = () => I18N.lang === 'en';
   const HUB = /(^|\.)github\.io$/.test(location.hostname);
   // ask the browser to keep our storage (Safari may clear it after 7 days without a visit unless the game is on the home screen)
@@ -5173,7 +5187,7 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     if (id === 'menuBtn' || id === 'setBtn') { menu = true; quitArm = false; return renderOverlay(); }
     if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
     if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
-    if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
+    if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); try { LS && LS.setItem(BOX_LANG, store.lang); } catch (e) {} I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
     if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake' || id === 'tgPraise') {
       if (id === 'tgPraise') store.praise = !store.praise; if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
       save(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();

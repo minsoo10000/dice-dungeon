@@ -346,6 +346,8 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 #coach button{pointer-events:auto;min-height:36px;padding:0 14px;border-radius:10px;font-weight:800;font-size:13.5px;color:#6a4a2a;background:#0000}
 #coach button.cn{background:#2a1606;color:#ffd36b}
 .coach-t{position:relative;z-index:5;border-radius:16px;animation:coachp 1.4s ease-in-out infinite}
+/* the enemy's next-action badge sits absolutely over the enemy: keep it there while it is highlighted */
+.intent.coach-t{position:absolute;z-index:6;border-radius:14px;animation:coachp 1.4s ease-in-out infinite}
 @keyframes coachp{0%,100%{box-shadow:0 0 0 2px #ffae4299,0 0 0 0 #ffae4200}50%{box-shadow:0 0 0 3px #ffd36b,0 0 22px 4px #ffae4288}}
 /* ---------- ads (off unless configured) ---------- */
 .foot a,.saveinfo a{color:inherit;text-decoration:underline}
