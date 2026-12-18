@@ -384,6 +384,7 @@
     event: I('<path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V15"/><circle cx="12" cy="19" r=".8" fill="currentColor"/><circle cx="12" cy="12" r="10"/>'),
     elite: I('<path d="M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14z"/><circle cx="9" cy="11" r="1.6" fill="currentColor"/><circle cx="15" cy="11" r="1.6" fill="currentColor"/>'),
     upgrade: I('<path d="M12 19V5M6 11l6-6 6 6"/><path d="M5 21h14"/>'),
+    rune: I('<path d="M12 2l7 6-2 12H7L5 8z"/><path d="M12 7v9M9 10l3 2 3-2"/>'),
     boon: I('<path d="M12 2l2.2 6.8H21l-5.5 4 2.1 6.7L12 15.4l-5.6 4.1 2.1-6.7-5.5-4h6.8z"/>'),
     trophy: I('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
     remove: I('<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>'),

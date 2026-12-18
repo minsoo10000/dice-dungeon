@@ -175,11 +175,21 @@ function boot(url, saved, run, map) {
     S.p.hp = 0; S.phase = 'lost'; UI._endRun(); await wait(50);
     st = UI.state().store;
     check(d.body.textContent.includes('1-4에서 쓰러졌어요') && d.body.textContent.includes('1-1부터 다시') && st.chainBest === 3 && (st.stages['1-3'] & 1) && !st.stages['1-4'] && !w.localStorage.getItem('diceDungeon.map'), 'a fall ends the run, keeps the stars and the best record');
-    check(d.querySelector('.goal') && d.querySelector('.goal').textContent.includes('다음 도전 보너스'), 'the result shows the next start bonus');
+    check(d.querySelector('.goal') && d.querySelector('.goal').textContent.includes('시작 보너스') && st.runes > 0 && d.querySelector('.sover .stats').textContent.includes('얻은 룬'), 'the result shows the runes won and the next start bonus');
+    // spend runes on a permanent upgrade (round 9)
+    const r0 = st.runes; click(d.getElementById('upgBtn')); await wait(30);
+    check(UI.state().upgOpen && d.querySelectorAll('.supg .urow').length === 5 && d.querySelector('.supg .hlv').textContent.includes('Lv'), 'the upgrade sheet lists five upgrades and the hero level');
+    const cheap = [...d.querySelectorAll('[data-upg]')].find(b => !b.hasAttribute('aria-disabled'));
+    if (cheap) { const id = cheap.dataset.upg; click(cheap); await wait(30); check(UI.state().store.upg[id] === 1 && UI.state().store.runes < r0 && JSON.parse(w.localStorage.getItem('diceDungeon.v1')).upg[id] === 1, 'buying an upgrade spends runes and is saved'); }
+    else check(false, 'three stages give enough runes for the cheapest upgrade (' + r0 + ')');
+    const poor = [...d.querySelectorAll('[data-upg][aria-disabled]')][0]; if (poor) { const id = poor.dataset.upg, rr = UI.state().store.runes, l0 = UI.state().store.upg[id] || 0; click(poor); await wait(10); check((UI.state().store.upg[id] || 0) === l0 && UI.state().store.runes === rr, 'an upgrade that costs too much is not bought'); }
+    click(d.getElementById('upgClose')); await wait(20);
+    check(!UI.state().upgOpen && d.getElementById('againBtn'), 'closing the upgrade sheet goes back to the result');
     check(st.best === 0 && st.wins === 0 && st.bestScore === 0, 'a map run leaves the 10-floor records alone');
     click(d.getElementById('againBtn')); await wait(300);
     S = UI.state().S;
     check(S.stage.id === '1-1' && S.stage.done.length === 0 && S.p.hp === S.p.maxHp && UI.state().store.chainRuns === 2, 'try again starts a new run at 1-1');
+    check(Object.keys(S.stage.up).some(k => S.stage.up[k] === 1) && (S.pw.atk > 1 || S.pw.hp > 1 || S.pw.def > 1 || S.pw.heal > 0.15 || S.pw.rune > 1), 'the next run starts with the upgrade bought');
     S.p.hp = 0; S.phase = 'lost'; UI._endRun(); await wait(50);
     click(d.getElementById('stMap')); await wait(50);
     check(UI.state().mode === 'title' && UI.state().stageMap && !d.querySelector('[data-stage="1-3"]').classList.contains('locked') && d.querySelector('.srun').textContent.includes('최고 기록'), 'the map shows how far the best run went');
@@ -197,6 +207,33 @@ function boot(url, saved, run, map) {
     click(d.getElementById('stPlay')); await wait(200);
     check(w.DDUI.state().S.stage && w.DDUI.state().S.stage.id === '1-4' && w.DDUI.state().S.stage.done.length === 3 && w.localStorage.getItem('diceDungeon.run') === runJson, 'carry on brings the map run back and leaves the 10-floor run alone');
     check(errors.length + ten.errors.length === 0, 'map resume: no script errors' + (errors.length ? ': ' + errors[0] : ''));
+  }
+  {
+    // round 9: a veteran with runes, upgrades and a hero level who got into the endless tower
+    const rec = { schema: 6, runes: 5000, upg: { atk: 4, hp: 2 }, heroXp: { wanderer: 2000 }, chainBest: 60, stages: { '1-1': 7 } };
+    const { w, d, errors, click } = boot(null, JSON.stringify(rec));
+    const UI = w.DDUI, lv = w.DD.heroLevel(2000).lv;
+    check(d.getElementById('mapBtn').textContent.includes('최고 탑 12층'), 'the title shows a best record in the tower');
+    click(d.getElementById('mapBtn')); await wait(20);
+    check(d.querySelector('.srun').textContent.includes('끝없는 탑') && d.getElementById('stPlay').textContent.includes('Lv ' + lv) && d.querySelector('.upgbtn.can'), 'the map shows the tower record, the hero level and that an upgrade can be bought');
+    click(d.getElementById('upgBtn')); await wait(20);
+    const before = UI.state().store.runes; click(d.querySelector('[data-upg="atk"]')); await wait(20);
+    check(UI.state().store.upg.atk === 5 && UI.state().store.runes === before - w.DD.upgCost('atk', 4), 'upgrades go past any fixed top (5th attack level bought)');
+    click(d.getElementById('upgClose')); await wait(20);
+    click(d.getElementById('stPlay')); await wait(300);
+    const S = UI.state().S;
+    check(Math.abs(S.pw.atk - 1.5 * (1 + 0.04 * (lv - 1))) < 1e-9 && S.p.maxHp === Math.round((Math.max(w.DD.HEROES.wanderer.hp, 50) + UI.runBonus().hp) * 1.2 * (1 + 0.04 * (lv - 1))), 'a new run uses the upgrades and the hero level');
+    // a saved run deep in the tower comes back and shows its floor
+    const t = w.DD.newChain({ hero: 'wanderer', seed: 4, up: { atk: 90, hp: 90, def: 40, heal: 40 }, lv: 50 }); let k = 0;
+    while (w.DD.chainCleared(t) < 50 && t.phase !== 'lost' && k++ < 80000) { if (t.phase === 'turn') botTurn(w.DD, t); else if (t.phase === 'reward') botReward(w.DD, t); else botRoom(w.DD, t); w.DD.drain(t); }
+    check(t.stage.id === 'T3', 'a strong run reaches the third tower floor (' + t.stage.id + ')');
+    const b2 = boot(null, JSON.stringify(rec), null, w.DD.serialize(t));
+    check(b2.d.getElementById('mapBtn').textContent.includes('탑 3층 이어하기'), 'the title offers to carry on at 탑 3층');
+    b2.click(b2.d.getElementById('mapBtn')); await wait(20);
+    check(b2.w.DDUI.state().stageMap.ch === 6 && b2.d.querySelector('.srun').textContent.includes('탑 3층'), 'the map opens at chapter 6 for a run in the tower');
+    b2.click(b2.d.getElementById('stPlay')); await wait(300);
+    check(b2.d.getElementById('flbl').textContent.includes('탑 3층') && b2.d.getElementById('flbl').textContent.includes('끝없는 탑'), 'the top bar shows the tower floor');
+    check(errors.length + b2.errors.length === 0, 'tower and upgrades: no script errors' + (errors.length ? ': ' + errors[0] : b2.errors.length ? ': ' + b2.errors[0] : ''));
   }
   {
     // the start bonus grows with stars and chapter bosses; bosses open heroes

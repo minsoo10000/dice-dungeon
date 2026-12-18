@@ -444,3 +444,23 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .stars.mid{display:inline-flex;gap:4px}.stars.mid i{width:30px;height:30px;color:#4a3d58}.stars.mid i svg{width:100%;height:100%;fill:#211a29}
 .stars.mid i:nth-child(2){transform:translateY(-4px)}.stars.mid i.on{color:var(--gold)}.stars.mid i.on svg{fill:var(--gold);filter:drop-shadow(0 0 8px #ffb34788)}
 @media (max-height:700px){.sfield{max-width:270px}.bigstars i{width:44px;height:44px}.smap .sdet{margin-top:6px;padding:7px 10px}.srun{margin-top:6px;padding:8px 10px}.stars.mid i{width:24px;height:24px}}
+/* round 9: runes, permanent upgrades with no top level, hero levels */
+.upgbtn{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}.upgbtn svg{width:16px;height:16px;color:var(--gold)}.upgbtn span{display:inline-flex;align-items:center;gap:4px}
+.upgbtn .dot{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--heal);box-shadow:0 0 8px var(--heal)}
+.sclear p svg,.goal b svg,.rbal svg,.urow .btn svg{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:2px;color:#b9a2ff}
+.supg{text-align:left}.supg h2{text-align:center}
+.rbal{text-align:center;margin:0 0 8px;color:var(--mute);font-size:13px}.rbal b{font-family:var(--disp);font-size:20px;color:#d9c8ff;font-weight:400}
+.hlv{position:relative;padding:9px 12px 10px;border-radius:12px;background:#1d1630;border:1px solid #b993ff55;margin-bottom:8px}
+.hlv b{display:block;color:#e2d3ff;font-size:14px}.hlv span{display:block;font-size:12px;color:var(--ink);margin:2px 0 6px}
+.hlv i{display:block;height:6px;border-radius:3px;background:#0e0a16;overflow:hidden}.hlv i::after{content:'';display:block;height:100%;width:var(--p);background:linear-gradient(90deg,#8b6cff,#d9c8ff)}
+.hlv small{display:block;margin-top:5px;font-size:11px;color:var(--mute)}
+.ulist{display:flex;flex-direction:column;gap:6px}
+.urow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--stone);border:1px solid var(--line)}
+.urow .ui{flex:1;min-width:0}.urow .ui b{display:block;font-size:14px;color:var(--ink)}.urow .ui b small{color:var(--gold);font-size:12px;margin-left:2px}
+.urow .ui span{display:block;font-size:12px;color:var(--mute);line-height:1.35}.urow .ui em{font-style:normal;color:var(--heal)}
+.urow .btn{flex:none;min-width:84px;padding:9px 10px;font-size:14px}.urow .btn[aria-disabled="true"]{opacity:.5}
+.urow.bump{animation:ubump .45s}@keyframes ubump{30%{transform:scale(1.03);border-color:var(--gold);box-shadow:0 0 16px #ffd36b55}}
+.unlock.lvup{background:#1d1630;border-color:#b993ff66}.unlock.lvup svg,.unlock.lvup b{color:#d9c8ff}
+.btn.wide{width:100%;margin-top:8px}
+@media (max-height:700px){.urow{padding:6px 9px}.hlv{padding:7px 10px 8px}}
+.card .lv.big{font:700 10px/1 var(--ui,inherit);color:var(--gold);margin-left:4px;letter-spacing:0}

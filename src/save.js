@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
   var KEY = 'diceDungeon.v1', RUN_KEY = 'diceDungeon.run', MAP_KEY = 'diceDungeon.map';
-  var SCHEMA = 5;
+  var SCHEMA = 6;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
   var KEEP_DAYS = 120;
@@ -20,7 +20,7 @@
   function defaults() {
     return {
       schema: SCHEMA, best: 0, wins: 0, runs: 0, ascMax: 0, asc: 0, bestScore: 0,
-      daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {}, codex: {}, weekly: {}, stages: {}, chainBest: 0, chainRuns: 0, chainWins: 0,
+      daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {}, codex: {}, weekly: {}, stages: {}, chainBest: 0, chainRuns: 0, chainWins: 0, runes: 0, upg: {}, heroXp: {},
       hero: 'wanderer', muted: false, vib: true, shake: true, fast: false, tut: false
     };
   }
@@ -55,6 +55,14 @@
       if (typeof d.chainRuns !== 'number') d.chainRuns = 0;
       if (typeof d.chainWins !== 'number') d.chainWins = 0;
       return d;
+    },
+    // v6 (round 9): growth with no top level. runes = runes in hand, upg[atk|hp|def|heal|rune] = permanent upgrade
+    // levels, heroXp[hero] = each hero's experience. chainBest may now go past 48 (the endless tower).
+    5: function (d) {
+      if (typeof d.runes !== 'number') d.runes = 0;
+      if (!isObj(d.upg)) d.upg = {};
+      if (!isObj(d.heroXp)) d.heroXp = {};
+      return d;
     }
   };
 
@@ -78,7 +86,10 @@
     for (var k in def) if (d[k] == null || typeof d[k] !== typeof def[k] || Array.isArray(d[k]) !== Array.isArray(def[k])) d[k] = def[k];
     for (var id in d.stages) if (!/^\d+-\d+$/.test(id) || typeof d.stages[id] !== 'number' || !(d.stages[id] >= 0)) delete d.stages[id]; else d.stages[id] &= 7;
     ['chainBest', 'chainRuns', 'chainWins'].forEach(function (k) { d[k] = isFinite(d[k]) && d[k] >= 0 ? Math.floor(d[k]) : 0; });
-    d.chainBest = Math.min(d.chainBest, 48);
+    // nothing has a top (round 9): keep any finite, non-negative whole number
+    d.runes = isFinite(d.runes) && d.runes >= 0 ? Math.floor(d.runes) : 0;
+    for (var u in d.upg) if (!/^[a-z]{2,6}$/.test(u) || !isFinite(d.upg[u]) || !(d.upg[u] >= 0)) delete d.upg[u]; else d.upg[u] = Math.floor(d.upg[u]);
+    for (var h in d.heroXp) if (!/^[a-z]{2,12}$/.test(h) || !isFinite(d.heroXp[h]) || !(d.heroXp[h] >= 0)) delete d.heroXp[h]; else d.heroXp[h] = Math.floor(d.heroXp[h]);
     d.schema = Math.max(v, SCHEMA); // keep the higher number if a newer version already wrote this save
     return trimDaily(d);
   }

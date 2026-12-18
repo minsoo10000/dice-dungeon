@@ -257,7 +257,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(all.every(p => p === 'won' || p === 'lost'), 'every bot run ends (no soft-lock)');
 }
 
-// 6. the adventure map: round 7 stages, played as one run from 1-1 since round 8
+// 6. the adventure map: round 7 stages, played as one run from 1-1 since round 8, growth with no top level since round 9
 {
   const B = require('./bot.js');
   const step = r => { if (r.phase === 'turn') B.botTurn(DD, r); else if (r.phase === 'reward') B.botReward(DD, r); else B.botRoom(DD, r); return DD.drain(r); };
@@ -276,7 +276,9 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   const p0 = DD.newChain({ hero: 'guardian', seed: 9 }), p1 = DD.newChain({ hero: 'guardian', seed: 9, bonus: { hp: 7, ups: 3, relics: 2 } }), p2 = DD.newChain({ hero: 'guardian', seed: 9, bonus: { hp: 999, ups: 99, relics: 99 } });
   const lv = s => s.cards.reduce((x, c) => x + c.lv, 0);
   check(p1.p.maxHp === p0.p.maxHp + 7 + (p1.relics.includes('heart') ? 12 : 0) && p1.p.hp === p1.p.maxHp && lv(p1) === lv(p0) + 3 && p1.relics.length === 2 && !p1.relics.includes('phoenix'), 'the start bonus adds max HP, card upgrades and relics');
-  check(p2.stage.bonus.hp === DD.BONUS_MAX.hp && p2.relics.length === DD.BONUS_MAX.relics && p2.cards.every(c => c.lv <= DD.MAX_LV), 'the start bonus is capped');
+  check(p2.stage.bonus.hp === 999 && p2.p.maxHp >= p0.p.maxHp + 999 && lv(p2) === lv(p0) + 99 && p2.relics.length >= 3 && new Set(p2.relics).size === p2.relics.length && !p2.relics.includes('phoenix'), 'the start bonus has no top: every point of HP and every upgrade lands, relics stop only when there are none left');
+  const p3 = DD.newChain({ hero: 'guardian', seed: 9, bonus: { hp: 1e300, ups: 1e12, relics: 1e9 } });
+  check(isFinite(p3.p.maxHp) && p3.cards.every(c => isFinite(c.lv)) && lv(p3) >= lv(p0) + 1e12 - p3.cards.length && Object.keys(DD.RELICS).length - 1 === p3.relics.length, 'a huge start bonus stays finite and is still spread over every card');
   // within a stage: a reward between fights, no gold, no forks
   let two = null; for (let i = 0; i < 60 && !two; i++) { const s = DD.newChain({ seed: i }); DD.drain(s); let k = 0; while (s.stage.done.length < 2 && s.phase !== 'lost' && k++ < 400) step(s); if (s.phase === 'reward') step(s); if (s.phase === 'turn' && s.stage.id === '1-3') { while (s.phase === 'turn' && k++ < 600) step(s); if (s.phase === 'reward' && s.stage.i === 1) two = s; } }
   check(!!two && two.rewards.length >= 2 && two.lastGold === 0, 'after the first fight of a stage comes a reward, with no gold');
@@ -306,11 +308,10 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
     const cl = evs.filter(e => e.type === 'stageClear');
     starOk = starOk && cl.length === r.stage.done.length && cl.every((e, j) => e.id === DD.STAGES[j].id && r.stage.done[j][0] === e.id && r.stage.done[j][1] === e.v && (e.v & 1) && e.v <= 7);
     cl.forEach(e => { seenBits |= e.v; clears++; }); ends[r.phase]++;
-    if (r.phase === 'lost') starOk = starOk && DD.chainCleared(r) < 48 && r.stage.id === DD.STAGES[DD.chainCleared(r)].id;
-    else starOk = starOk && DD.chainCleared(r) === 48;
+    starOk = starOk && r.phase === 'lost' && r.stage.id === DD.stageAt(DD.chainCleared(r)).id;
   }
   check(starOk && (seenBits & 6) === 6 && clears > 100, 'every stage clear reports its stars (1 clear, 2 a third of HP left, 4 the goal) in order');
-  check(ends.won + ends.lost === 24, 'every map run ends: the hero falls or 6-8 is cleared');
+  check(ends.lost === 24, 'every map run ends when the hero falls (there is no last stage any more)');
   // save and restore in the middle of a run (after a few stages)
   const m1 = DD.newChain({ hero: 'guardian', seed: 77 }); DD.drain(m1);
   for (let i = 0; i < 400 && m1.stage.done.length < 5 && m1.phase !== 'lost'; i++) step(m1);
@@ -318,15 +319,71 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   const out = r => { play(r); return r.phase + ':' + r.p.hp + ':' + r.stats.turns + ':' + JSON.stringify(r.stage.done); };
   check(!!m2 && m2.stage && m2.stage.id === m1.stage.id && m2.stage.done.length === 5 && out(m1) === out(m2), 'a restored map run plays out exactly like the original');
   check(DD.restore(JSON.stringify(Object.assign(JSON.parse(DD.serialize(m1)), { phase: 'turn', stage: { id: '2-6', i: 0 } }))) === null, 'a single-stage try saved by round 7 is not resumed');
-  // balance: with no start bonus the bot (all four heroes) sometimes clears the whole map; a start bonus helps
-  const H = ['wanderer', 'guardian', 'gambler', 'alchemist'], NS = +(process.env.STAGE_RUNS || 160);
-  const sim = bonus => { const far = []; for (let i = 0; i < NS; i++) far.push(DD.chainCleared(play(DD.newChain({ hero: H[i % 4], seed: i * 7919 + 101, bonus })))); return far; };
-  const f0 = sim(null), f1 = sim({ hp: 15, ups: 2, relics: 1 }), f2 = sim({ hp: 30, ups: 3, relics: 3 });
-  const pct = (f, n) => f.filter(x => x >= n).length / f.length, mean = f => f.reduce((x, y) => x + y, 0) / f.length;
-  console.log(`  map bot: reach chapter 2/3/4/5/6 ${[8, 16, 24, 32, 40].map(n => Math.round(pct(f0, n) * 100) + '%').join(' ')} · full clear ${Math.round(pct(f0, 48) * 100)}% · with a mid bonus ${Math.round(pct(f1, 48) * 100)}% · big bonus ${Math.round(pct(f2, 48) * 100)}% · mean stages ${mean(f0).toFixed(1)} / ${mean(f1).toFixed(1)} / ${mean(f2).toFixed(1)}`);
-  check(pct(f0, 8) >= 0.75, 'most runs get past chapter 1');
-  check(pct(f0, 48) >= 0.02 && pct(f0, 48) <= 0.3, 'a full clear with no bonus is possible but rare');
-  check(mean(f1) > mean(f0) && mean(f2) > mean(f1) && pct(f2, 48) > pct(f0, 48), 'a bigger start bonus takes runs further');
+  // round 9: the endless tower after 6-8
+  const t1 = DD.stageAt('T1');
+  check(t1 && t1.idx === 48 && t1.tower && DD.stageAt(48) === t1 && DD.stageAt('T1') === t1 && DD.stageName('T3') === '탑 3층' && DD.stageName('2-5') === '2-5', 'after 6-8 come the tower floors T1, T2, ... (shown as 탑 1층 ...)');
+  check(DD.stageAt('T0') === null && DD.stageAt('7-1') === null && DD.stageAt('x') === null && DD.stageAt(-1) === null && DD.stageAt(2.5) === null, 'made-up stage ids are not stages');
+  const tw = [48, 49, 55, 100, 300].map(i => DD.stageAt(i));
+  check(tw.every(d => d.goal === null && d.fights.length >= 1 && d.fights.every(f => DD.ENEMIES[f.id])) && tw[3].hp > tw[0].hp && tw[4].dmg > tw[3].dmg && tw[0].hp > DD.stageAt('6-7').hp, 'tower floors have no star goal and keep getting stronger');
+  check(DD.STAGES.every((d, i) => i === 0 || d.hp / DD.STAGES[i - 1].hp > 0.5), 'stage strength has no sudden drops');
+  // permanent upgrades and hero levels: no top level, rising cost
+  check(DD.UPG_ORDER.length === 5 && DD.UPG_ORDER.every(id => { for (let L = 0; L < 400; L++) if (!(DD.upgCost(id, L + 1) > DD.upgCost(id, L)) || !isFinite(DD.upgCost(id, L + 1))) return false; return DD.UPG[id].t(7).length > 1 && DD.UPG[id].d.length > 1; }), 'every upgrade costs more each level and has no last level');
+  check(DD.heroLevel(0).lv === 1 && DD.heroLevel(DD.heroNeed(1)).lv === 2 && DD.heroLevel(1e9).lv > 100 && DD.heroLevel(1e9).into < DD.heroLevel(1e9).need, 'hero levels go on with no top level');
+  const pw = DD.power({ atk: 10, hp: 5, def: 3, heal: 0, rune: 2 }, 6);
+  check(Math.abs(pw.atk - 2 * 1.2) < 1e-9 && Math.abs(pw.hp - 1.5 * 1.2) < 1e-9 && Math.abs(pw.def - 1.3) < 1e-9 && Math.abs(pw.rune - 1.2) < 1e-9 && Math.abs(pw.heal - 0.15) < 1e-9 && DD.power({ heal: 500 }, 1).heal < 1, 'power: +10% a level, +4% damage and HP a hero level, healing never passes 100%');
+  const u0 = DD.newChain({ hero: 'guardian', seed: 9 }), u1 = DD.newChain({ hero: 'guardian', seed: 9, up: { hp: 10, atk: 'x', def: -3 }, lv: 1 });
+  check(u1.p.maxHp === Math.round(u0.p.maxHp * 2) && u1.p.hp === u1.p.maxHp && u1.stage.up.atk === 0 && u1.stage.up.def === 0 && u1.pw.atk === 1, 'upgrades raise max HP; bad levels count as 0');
+  const strong = DD.newChain({ hero: 'wanderer', seed: 11, up: { atk: 20 } }), weak = DD.newChain({ hero: 'wanderer', seed: 11 });
+  strong.e.hp = weak.e.hp = 9999; strong.e.block = weak.e.block = 0; strong.dice.forEach(d => { d.v = 6; }); weak.dice.forEach(d => { d.v = 6; });
+  const atkSlot = weak.cards.findIndex(c => DD.CARDS[c.id].kind === 'atk');
+  DD.place(weak, 0, atkSlot); DD.place(strong, 0, atkSlot);
+  const dealt = r => DD.drain(r).filter(e => e.type === 'hit').reduce((x, e) => x + e.v, 0), dw = dealt(weak), ds = dealt(strong);
+  check(dw > 0 && ds === Math.round(dw * 3) || (dw > 0 && Math.abs(ds - dw * 3) <= 1), `+20 attack levels: three times the damage (${dw} → ${ds})`);
+  // runes and XP at every stage clear; the run goes on past 6-8 into the tower
+  const st = DD.newChain({ hero: 'gambler', seed: 21, up: { atk: 60, hp: 60, def: 30, heal: 30, rune: 10 }, lv: 40 }), sev = [];
+  for (let k = 0; k < 60000 && st.phase !== 'lost' && DD.chainCleared(st) < 52; k++) sev.push(...step(st));
+  const sc = sev.filter(e => e.type === 'stageClear');
+  check(DD.chainCleared(st) >= 52 && st.phase !== 'won' && st.stage.id.startsWith('T') && sev.filter(e => e.type === 'mapClear').length === 1, `a strong run clears 6-8 and goes on into the tower (${DD.chainCleared(st)} stages)`);
+  check(sc.every(e => e.xp === DD.stageRunes(DD.stageAt(e.id).idx) && e.runes === Math.round(e.xp * 2)) && st.stage.runes === sc.reduce((x, e) => x + e.runes, 0) && sc[50].runes > sc[2].runes, 'every stage gives runes (more further in, +10% a rune level) and XP');
+  const st2 = DD.restore(DD.serialize(st));
+  check(st2 && st2.pw.atk === st.pw.atk && st2.stage.runes === st.stage.runes && st2.stage.id === st.stage.id, 'a saved tower run keeps its power and runes');
+  // no limits (round 9): push every number to extreme sizes; everything stays finite and a save still loads
+  const finite = o => JSON.stringify(o, (k, v) => { if (typeof v === 'number' && !isFinite(v)) throw new Error('not finite at ' + k); return v; }) && true;
+  const huge = DD.newChain({ hero: 'wanderer', seed: 4, up: { atk: 1e12, hp: 1e12, def: 1e12, heal: 1e12, rune: 1e12 }, lv: 1e15, bonus: { hp: 1e300, ups: 1e9, relics: 50 } });
+  check(isFinite(huge.p.maxHp) && huge.p.maxHp > 1e100 && isFinite(huge.pw.atk) && huge.pw.heal <= 1 && finite(huge), 'upgrade level 10^12 and hero level 10^15 give huge but finite power');
+  const hev = []; for (let k = 0; k < 20000 && huge.phase !== 'lost' && DD.chainCleared(huge) < 60; k++) hev.push(...step(huge));
+  check(DD.chainCleared(huge) >= 60 && hev.every(e => Object.values(e).every(v => typeof v !== 'number' || isFinite(v))) && finite(huge), `a huge run plays on with finite numbers everywhere (${DD.chainCleared(huge)} stages)`);
+  const hr = DD.restore(DD.serialize(huge)); check(hr && hr.p.maxHp === huge.p.maxHp && hr.pw.atk === huge.pw.atk && !/Infinity|NaN/.test(DD.serialize(huge)), 'a huge run saves and loads with no lost numbers');
+  const maxT = 'T' + (Number.MAX_SAFE_INTEGER - DD.STAGES.length), far = DD.stageAt(maxT);
+  check(far && isFinite(far.hp) && isFinite(far.dmg) && far.hp > 0 && DD.stageName(maxT).length > 2 && DD.stageAt('T' + (Number.MAX_SAFE_INTEGER)) === null && isFinite(DD.stageRunes(1e9)), 'the tower goes on to the largest exact floor number, with finite enemies and runes');
+  const ft = DD.newChain({ hero: 'guardian', seed: 2 }); ft.stage.id = maxT; ft.stage.i = 0; const ftr = DD.restore(DD.serialize(ft));
+  check(!ftr || isFinite(ftr.e ? ftr.e.hp : 0), 'a save from the far end of the tower never holds Infinity');
+  const t0 = Date.now(); const hl = DD.heroLevel(1.7e308), hl2 = DD.heroLevel(Infinity), hl3 = DD.heroLevel(NaN);
+  check(Date.now() - t0 < 50 && hl.lv > 1e100 && isFinite(hl.lv) && isFinite(hl2.lv) && hl3.lv === 1 && hl.into >= 0, 'hero level is found at once even from the largest XP');
+  check([1e3, 1e6, 1e100, 1e300].every(L => DD.UPG_ORDER.every(id => isFinite(DD.upgCost(id, L)) && DD.upgCost(id, L) > 0)), 'upgrade costs stay finite at any level');
+  const hit = DD.newChain({ hero: 'wanderer', seed: 11, up: { atk: 1e300 }, lv: 1e300 }); hit.e.hp = 1e300; hit.dice.forEach(d => { d.v = 6; });
+  DD.place(hit, 0, hit.cards.findIndex(c => DD.CARDS[c.id].kind === 'atk')); const hv = DD.drain(hit).filter(e => e.type === 'hit');
+  check(hv.length && hv.every(e => isFinite(e.v) && e.v > 0) && isFinite(hit.e.hp), 'damage at the very top stays a finite number');
+  // balance over many runs (tools/meta-tune.js): bot players keep runes, buy the cheapest upgrade and level up
+  const H = ['wanderer', 'guardian', 'gambler', 'alchemist'], NP = +(process.env.META_PLAYERS || 24), NJ = 12, CAP = 60;
+  const starN = b => (b & 1) + (b >> 1 & 1) + (b >> 2 & 1), table = [];
+  for (let p = 0; p < NP; p++) {
+    const pl = { hero: H[p % 4], stars: {}, runes: 0, xp: 0, up: {} }, row = [];
+    for (let j = 0; j < NJ; j++) {
+      const ns = Object.values(pl.stars).reduce((a, b) => a + starN(b), 0), nb = [1, 2, 3, 4, 5, 6].filter(c => pl.stars[c + '-8']).length;
+      const r = DD.newChain({ hero: pl.hero, seed: p * 7919 + j * 31 + 7, bonus: { hp: Math.floor(ns / 4), ups: Math.ceil(nb / 2), relics: Math.floor(nb / 2) }, up: pl.up, lv: DD.heroLevel(pl.xp).lv });
+      for (let k = 0; k < 200000 && r.phase !== 'lost' && DD.chainCleared(r) < CAP; k++) for (const e of step(r)) if (e.type === 'stageClear') { pl.stars[e.id] = (pl.stars[e.id] || 0) | e.v; pl.runes += e.runes; pl.xp += e.xp; }
+      for (;;) { const c = DD.UPG_ORDER.map(id => [id, DD.upgCost(id, pl.up[id] || 0)]).sort((x, y) => x[1] - y[1])[0]; if (c[1] > pl.runes) break; pl.runes -= c[1]; pl.up[c[0]] = (pl.up[c[0]] || 0) + 1; }
+      row.push(DD.chainCleared(r));
+    }
+    table.push(row);
+  }
+  const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)], col = j => table.map(r => r[j]);
+  const firstClear = med(table.map(r => { const i = r.findIndex(n => n >= 48); return i < 0 ? 99 : i + 1; }));
+  console.log(`  map bot over ${NJ} runs: median stages ${Array.from({ length: NJ }, (x, j) => med(col(j))).join(' ')} · first clear of all 48 at run ${firstClear}`);
+  check(med(col(0)) >= 6 && med(col(0)) <= 16, 'with no upgrades a first run falls about a quarter of the way');
+  check(med(col(2)) > med(col(0)) && med(col(5)) > med(col(2)), 'upgrades and levels take each run further');
+  check(firstClear >= 4 && firstClear <= 11, 'with upgrades the whole map falls after several runs (about 5 to 10)');
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
