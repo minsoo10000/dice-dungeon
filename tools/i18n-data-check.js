@@ -42,11 +42,14 @@ function sameKeys(where, ko, en) {
 const call = (where, f, ...a) => { try { return typeof f === 'function' ? f(...a) : bad(`${where}: not a function`); } catch (e) { bad(`${where}: threw ${e.message}`); } };
 
 // tables
-const TOP = ['cond', 'cards', 'heroes', 'relics', 'enemies', 'traits', 'zones', 'rooms', 'syn', 'hands', 'muts', 'events', 'boons', 'chapters', 'goals', 'tower', 'upg', 'misc'];
+const TOP = ['cond', 'cards', 'heroes', 'relics', 'enemies', 'traits', 'zones', 'rooms', 'syn', 'hands', 'muts', 'events', 'boons', 'chapters', 'goals', 'tower', 'upg', 'misc', 'vars', 'shine', 'seasons'];
 Object.keys(EN).filter(k => !TOP.includes(k)).forEach(k => bad(`DD_EN.${k}: unknown table`));
 TOP.filter(k => !(k in EN)).forEach(k => bad(`DD_EN.${k}: missing table`));
 
 sameKeys('hands', DD.HANDS, EN.hands).forEach(id => text(`hands.${id}`, EN.hands[id], DD.HANDS[id].name.replace(/\d/g, '')));
+sameKeys('vars', DD.VARIANTS, EN.vars).forEach(id => { sameKeys(`vars.${id}`, { name: 1, d: 1 }, EN.vars[id]); text(`vars.${id}.name`, EN.vars[id].name, DD.VARIANTS[id].name); text(`vars.${id}.d`, EN.vars[id].d, DD.VARIANTS[id].d); });
+if (sameKeys('shine', { name: 1, d: 1 }, EN.shine).length === 2) { text('shine.name', EN.shine.name, DD.SHINE.name); text('shine.d', EN.shine.d, DD.SHINE.d); }
+sameKeys('seasons', DD.SEASONS, EN.seasons).forEach(id => { sameKeys(`seasons.${id}`, { name: 1, d: 1 }, EN.seasons[id]); text(`seasons.${id}.name`, EN.seasons[id].name, DD.SEASONS[id].name); text(`seasons.${id}.d`, EN.seasons[id].d, DD.SEASONS[id].d); });
 sameKeys('cond', DD.COND, EN.cond).forEach(id => text(`cond.${id}`, EN.cond[id], DD.COND[id].label));
 
 sameKeys('cards', DD.CARDS, EN.cards).forEach(id => {

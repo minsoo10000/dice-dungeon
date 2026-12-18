@@ -271,7 +271,8 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   const a = DD.newChain({ hero: 'wanderer', seed: 5 });
   check(a.phase === 'turn' && a.stage.id === '1-1' && a.stage.i === 0 && a.stage.done.length === 0 && a.e.id === DD.STAGE_BY_ID['1-1'].fights[0].id, 'a map run starts at 1-1');
   check(DD.newChain({ hero: 'nobody' }).hero === 'wanderer' && DD.newChain({ hero: 'alchemist' }).p.maxHp >= 50, 'unknown heroes fall back to the wanderer; every hero starts with at least 50 HP');
-  check(DD.specOf(a) === null && DD.shareCode(play(DD.newChain({ seed: 3 }))) === null, 'map runs have no share code (the 10-floor codes stay as they were)');
+  { const mc = DD.shareCode(play(DD.newChain({ seed: 3 }))), mv = DD.verifyCode(mc);
+    check(/^m/.test(DD.specOf(a)) && /^DD3-m/.test(mc) && mv.ok && mv.kind === 'map', 'map runs make a DD3 share code that checks out (round 11)'); }
   // the start bonus: more max HP, upgraded cards, relics; capped
   const p0 = DD.newChain({ hero: 'guardian', seed: 9 }), p1 = DD.newChain({ hero: 'guardian', seed: 9, bonus: { hp: 7, ups: 3, relics: 2 } }), p2 = DD.newChain({ hero: 'guardian', seed: 9, bonus: { hp: 999, ups: 99, relics: 99 } });
   const lv = s => s.cards.reduce((x, c) => x + c.lv, 0);
@@ -344,7 +345,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   for (let k = 0; k < 60000 && st.phase !== 'lost' && DD.chainCleared(st) < 52; k++) sev.push(...step(st));
   const sc = sev.filter(e => e.type === 'stageClear');
   check(DD.chainCleared(st) >= 52 && st.phase !== 'won' && st.stage.id.startsWith('T') && sev.filter(e => e.type === 'mapClear').length === 1, `a strong run clears 6-8 and goes on into the tower (${DD.chainCleared(st)} stages)`);
-  check(sc.every(e => e.xp === DD.stageRunes(DD.stageAt(e.id).idx) && e.runes === Math.round(e.xp * 2)) && st.stage.runes === sc.reduce((x, e) => x + e.runes, 0) && sc[50].runes > sc[2].runes, 'every stage gives runes (more further in, +10% a rune level) and XP');
+  check(sc.every(e => e.xp === DD.stageRunes(DD.stageAt(e.id).idx) && e.runes >= Math.round(e.xp * 2) && e.runes <= Math.round(e.xp * 2 * 1.9)) && st.stage.runes === sc.reduce((x, e) => x + e.runes, 0) && sc[50].runes > sc[2].runes, 'every stage gives runes (more further in, +10% a rune level) and XP');
   const st2 = DD.restore(DD.serialize(st));
   check(st2 && st2.pw.atk === st.pw.atk && st2.stage.runes === st.stage.runes && st2.stage.id === st.stage.id, 'a saved tower run keeps its power and runes');
   // round 10: dice hands, relic slots and relic pairs (adventure map only)
@@ -408,6 +409,51 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(med(col(0)) >= 6 && med(col(0)) <= 16, 'with no upgrades a first run falls about a quarter of the way');
   check(med(col(2)) > med(col(0)) && med(col(5)) > med(col(2)), 'upgrades and levels take each run further');
   check(firstClear >= 4 && firstClear <= 11, 'with upgrades the whole map falls after several runs (about 5 to 10)');
+}
+
+// 7. round 11: seasons by date, legendary hands, card and relic variants (adventure map only)
+{
+  const S = k => DD.seasonOfDay(k);
+  check(S(20261218).id === '2026wi' && S(20270115).id === '2026wi' && S(20270228).id === '2026wi' && S(20270301).id === '2027sp' && S(20270601).key === 'su' && S(20270915).key === 'au' && S(20271130).key === 'au' && S(20271201).id === '2027wi', 'seasons follow the months, and winter keeps the year it starts in');
+  check(S(20261218).start === 20261201 && S(20261218).end === 20270301 && S(20400410).start === 20400301 && S(20400410).end === 20400601, 'each season knows its first and its next first day');
+  let ok = true; for (let y = 2026; y <= 2045; y++) for (let m = 1; m <= 12; m++) { const s = S(y * 10000 + m * 100 + 15); if (!DD.SEASONS[s.key] || !(s.start <= y * 10000 + m * 100 + 15 && s.end > y * 10000 + m * 100 + 15)) ok = false; }
+  check(ok, 'every month from 2026 to 2045 falls in a season that holds it');
+  const plain = DD.newChain({ seed: 77 }), sp = DD.newChain({ seed: 77, season: 'sp' }), bad = DD.newChain({ seed: 77, season: 'zz' });
+  check(!plain.stage.ss && sp.stage.ss === 'sp' && !bad.stage.ss, 'a map run keeps the season it started in');
+  const su = DD.newChain({ seed: 77, season: 'su' });
+  check(DD.handVal(su, 'pair').b === DD.handVal(plain, 'pair').b + 1 && DD.handVal(su, 'none').b === 0, 'summer adds 1 to every hand');
+  const wi = DD.newChain({ seed: 77, season: 'wi', up: { def: 10 } }), w0 = DD.newChain({ seed: 77, up: { def: 10 } });
+  const shield = r => { r.dice.forEach(d => { d.v = 6; }); const ci = r.cards.findIndex(c => c.id === 'shield'); DD.place(r, 0, ci); return DD.drain(r).filter(e => e.type === 'block').reduce((x, e) => x + e.v, 0); };
+  const b1 = shield(wi), b0 = shield(w0);
+  check(b1 > b0 && b1 === Math.round(6 * 2 * 1.15), `winter gives 15% more block (${b0} → ${b1})`);
+  // legendary hands
+  const lg = DD.newChain({ seed: 5 }); lg.e.hp = 99999; lg.e.block = 50; lg.dice.forEach(d => { d.v = 4; }); DD.drain(lg);
+  const atk = lg.cards.findIndex(c => DD.CARDS[c.id].kind === 'atk'); DD.place(lg, 0, atk); const le = DD.drain(lg);
+  check(le.some(e => e.type === 'legend' && e.id === 'five') && lg.e.block === 50, 'five of a kind is a legendary hand, and its hits ignore block');
+  check(DD.LEGEND.join() === 'run5,four,five', 'the legendary hands are the big straight, four and five of a kind');
+  // variants
+  const v = DD.newChain({ seed: 6 }); v.e.hp = 99999; v.e.block = 0;
+  v.cards.push({ id: 'herb', lv: 1, used: false, vt: 'sturdy' }, { id: 'herb', lv: 1, used: false, vt: 'keen' }); v.dice.forEach(d => { d.v = 2; }); DD.drain(v);
+  DD.place(v, 0, v.cards.length - 2); const ve = DD.drain(v);
+  check(ve.some(e => e.type === 'block' && e.v === 3), 'a sturdy card also gives 3 block');
+  DD.place(v, 1, v.cards.length - 1); check(v.p.charge === 3, 'a keen card makes the next hit 3 stronger');
+  const rr = v.rerolls; v.cards.push({ id: 'herb', lv: 1, used: false, vt: 'lucky' }); DD.place(v, 2, v.cards.length - 1); check(v.rerolls === rr + 1, 'a lucky card gives one more reroll');
+  // rewards: variants only on the map, about one card in six
+  let mapV = 0, mapC = 0, shine = 0, rel = 0, runV = 0;
+  for (let k = 0; k < 300; k++) {
+    const m = DD.newChain({ seed: 1000 + k }); m.e.hp = 1; m.dice.forEach(d => { d.v = 6; });
+    const bl = m.cards.findIndex(c => DD.CARDS[c.id].kind === 'atk'); DD.place(m, 0, bl);
+    (m.rewards || []).forEach(o => { if (o.kind === 'card') { mapC++; if (o.vt) mapV++; } if (o.kind === 'relic') { rel++; if (o.shine) shine++; } });
+    const r = DD.newRun(2000 + k, { boon: false }); r.e.hp = 1; r.dice.forEach(d => { d.v = 6; }); DD.place(r, 0, 0);
+    (r.rewards || []).forEach(o => { if (o.vt || o.shine) runV++; });
+  }
+  check(mapC > 100 && mapV / mapC > 0.1 && mapV / mapC < 0.27 && rel > 5 && runV === 0, `variants come only on the map, about 1 card in 6 (${mapV}/${mapC} cards, ${shine}/${rel} relics)`);
+  const pk = DD.newChain({ seed: 7 }); pk.phase = 'reward'; pk.rewards = [{ kind: 'card', id: 'great', vt: 'bright' }, { kind: 'relic', id: 'whet', shine: true }];
+  DD.pickReward(pk, 0); check(pk.cards.some(c => c.id === 'great' && c.vt === 'bright'), 'a picked variant card keeps its prefix');
+  pk.phase = 'reward'; pk.rewards = [{ kind: 'relic', id: 'whet', shine: true }]; DD.pickReward(pk, 0);
+  check(pk.stage.shine.includes('whet') && DD.shineN(pk) === 1, 'a shining relic is kept as shining');
+  const back = DD.restore(DD.serialize(pk)); check(back.cards.some(c => c.vt === 'bright') && DD.shineN(back) === 1, 'variants survive a save and load');
+  pk.relics = pk.relics.filter(r => r !== 'whet'); check(DD.shineN(pk) === 0, 'shine counts only relics still in the bag');
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');

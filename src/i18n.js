@@ -35,6 +35,7 @@
     for (const id in D.MUTS) addName(m, D.MUTS[id].name, E.muts[id] && E.muts[id].name);
     for (const id in D.EVENTS) addName(m, D.EVENTS[id].name, E.events[id] && E.events[id].name);
     if (D.HANDS) for (const id in D.HANDS) addName(m, D.HANDS[id].name, E.hands && E.hands[id]);
+    if (D.VARIANTS && E.vars) { for (const id in D.VARIANTS) addName(m, D.VARIANTS[id].name, E.vars[id] && E.vars[id].name); if (E.shine) addName(m, D.SHINE.name, E.shine.name); }
     // upgrade names (공격력, 방어, 회복 …) are everyday words, so they are translated as text, not lifted out as names
     (D.CHAPTERS || []).forEach((c, i) => addName(m, c.name, E.chapters[i] && E.chapters[i].name));
     (D.ZONES || []).forEach((z, i) => addName(m, z, E.zones[i]));
@@ -79,6 +80,9 @@
       for (const id in D.SYN) put(D.SYN[id].desc, E.syn[id].desc);
       for (const id in D.MUTS) put(D.MUTS[id].desc, E.muts[id].desc);
       for (const id in D.BOONS) put(D.BOONS[id].t, E.boons[id].t);
+      if (D.VARIANTS && E.vars) { for (const id in D.VARIANTS) put(D.VARIANTS[id].d, E.vars[id].d); if (E.shine) put(D.SHINE.d, E.shine.d); }
+      // season names are one syllable (봄), so they are looked up as whole text, not lifted out as names
+      if (D.SEASONS && E.seasons) for (const id in D.SEASONS) { put(D.SEASONS[id].name, E.seasons[id].name); put(D.SEASONS[id].d, E.seasons[id].d); }
       if (D.GOALS) for (const id in D.GOALS) for (let v = 1; v <= 40; v++) put(D.GOALS[id].t(v), E.goals[id].t(v));
       if (D.UPG) for (const id in D.UPG) { put(D.UPG[id].d, E.upg[id].d); for (let L = 0; L <= 60; L++) put(D.UPG[id].t(L), E.upg[id].t(L)); }
       const S = D.newRun ? D.newRun(1) : null;

@@ -51,7 +51,7 @@ const SKIP = /lang="ko"|한국어/;
 // texts whose ${...} parts are words, a date or a particle: each value they take has its own English (checked by hand
 // and by the crawl in tests/i18n-test.js), or the line has an English branch of its own
 const KNOWN = new Set(['{0}의 다음 행동: {1} {2}', '{0} 고를 수 있어요.', '{0}까지 이 규칙이에요.', '{0}장 보스를 처음 쓰러뜨리면 {1} 하나 더',
-  '{0} 스테이지{1}', '{0}룬 +{1} ·', '{0} 다음 도전부터 고를 수 있어요.', '{0}에서 쓰러졌어요', '업적 「{0}」: 이번 판 {1} {2} / {3}', '{0}부터 한 주 도전']); // the language picker shows each language in its own words
+  '{0} 스테이지{1}', '{0}룬 +{1} ·', '{0} 다음 도전부터 고를 수 있어요.', '{0}에서 쓰러졌어요', '업적 「{0}」: 이번 판 {1} {2} / {3}', '{0}부터 한 주 도전', '{0}까지']); // the language picker shows each language in its own words
 const miss = new Map();
 for (const f of (process.env.SCAN || 'src/ui.js,src/ads.js').split(',')) {
   for (const lit of literals(fs.readFileSync(path.join(ROOT, f), 'utf8'))) {

@@ -109,7 +109,8 @@ function boot(url, saved, run, map) {
     check(UI.state().weekOpen && d.body.textContent.includes(M.name) && d.getElementById('weekPlay'), 'the weekly sheet names this week\'s rule');
     key('Escape'); check(!UI.state().weekOpen, 'Escape closes the weekly sheet');
     click(d.getElementById('codexBtn'));
-    check(UI.state().codexOpen && d.querySelectorAll('.achr').length === Object.keys(DD.SYN).length && d.body.textContent.includes('???'), 'the codex lists every combo, unknown ones hidden');
+    check(UI.state().codexOpen && d.querySelector('.achs').querySelectorAll('.achr').length === Object.keys(DD.SYN).length && d.body.textContent.includes('???'), 'the codex lists every combo, unknown ones hidden');
+    check(d.body.textContent.includes('족보 도감 0 / 8') && d.body.textContent.includes('특별한 발견 0 / 6') && d.body.textContent.includes('계절 배지') && d.querySelectorAll('.achs').length === 4, 'the codex also has the hand codex, the special finds and the season badges');
     click(d.getElementById('closeCodex'));
     click(d.getElementById('weekBtn')); click(d.getElementById('weekPlay')); await wait(300);
     let S = UI.state().S;

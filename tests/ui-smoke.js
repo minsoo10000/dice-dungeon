@@ -25,8 +25,8 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   check(!d.getElementById('contBtn'), 'no continue button without a saved run');
   click(d.getElementById('setBtn')); check(!!d.getElementById('tgSnd') && !d.getElementById('quitBtn'), 'settings open from the title');
   click(d.getElementById('closeMenu'));
-  check(!!d.getElementById('achBtn') && d.getElementById('achBtn').textContent.includes('0/14') && !!d.getElementById('codexBtn') && !!d.getElementById('weekBtn'), 'title shows achievements 0/14, the combo codex and this week');
-  click(d.getElementById('achBtn')); check(d.querySelectorAll('.achr').length === 14 && !d.querySelector('.achr.on') && d.body.textContent.includes('보상: 카드'), 'achievement list opens with 14 locked entries and card rewards');
+  check(!!d.getElementById('achBtn') && d.getElementById('achBtn').textContent.includes('0/19') && !!d.getElementById('codexBtn') && !!d.getElementById('weekBtn'), 'title shows achievements 0/19, the combo codex and this week');
+  click(d.getElementById('achBtn')); check(d.querySelectorAll('.achr').length === 19 && !d.querySelector('.achr.on') && d.body.textContent.includes('보상: 카드'), 'achievement list opens with 19 locked entries and card rewards');
   click(d.getElementById('closeAch')); check(!!d.getElementById('newBtn') && !w.DDUI.state().achOpen, 'achievement list closes to title');
   click(d.getElementById('newBtn')); await wait(300);
   check(w.DDUI.state().mode === 'boon' && d.querySelectorAll('[data-boon]').length === 3 && d.body.textContent.includes('출발 전 축복'), 'a new run starts with a choice of 3 blessings');
