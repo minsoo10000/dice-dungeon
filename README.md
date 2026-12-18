@@ -187,3 +187,9 @@ npm install --no-save puppeteer-core@23 && CHROME_PATH=/path/to/chrome npm run t
 - 광고는 기본으로 꺼져 있습니다. 켜는 법은 [ADS.md](ADS.md). 주소 끝에 `?adsdemo=1`을 붙이면 광고 자리를 회색 상자로 미리 볼 수 있습니다.
 - 진행 중인 판은 `diceDungeon.run`, 기록과 설정은 `diceDungeon.v1`에 저장됩니다. 이 이름은 앞으로도 바꾸지 않습니다.
 - 효과음은 Web Audio로 합성합니다. 아이폰에서 전화나 앱 전환 뒤 소리가 멈추면 화면을 한 번 누르면 다시 켜집니다. 진동은 지원하는 브라우저(주로 안드로이드)에서만 됩니다.
+
+## 2026-12-19 map balance revision
+
+New adventure-map starts mark their rules with `.b1` in a DD3 start spec. The second chapter boss has 15% lower HP and attack scaling, followed by 10% lower scaling on stage 3-1 only. This reduces an isolated early wall rather than flattening the campaign; stage 3-2 onward, rewards, upgrades, dice and the 10-floor/daily/weekly modes are unchanged. Historical map saves/specs without this mark retain their original numbers and replay exactly; ongoing runs are not silently retuned. No saved progress or earned upgrades are removed.
+
+A deterministic 320-seed wanderer bot check (no permanent upgrades, first-run pair enabled) reached chapter 2's boss on 163 seeds. Previously 84 cleared it; the revision clears 125, while preserving all 304 first-chapter clears. These are regression scenarios, not player win-rate forecasts. See `tests/map-balance.test.js`.

@@ -746,6 +746,7 @@
       if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
       if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk)) return null; // a single-stage try from round 7
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
+      if (s.stage && s.stage.balance !== undefined && s.stage.balance !== 1) return null;
       if (s.stage) { s.stage.hl = s.stage.hl || {}; s.stage.hc = s.stage.hc || {}; } // runs saved before round 10
       s.events = []; s.rng = rng(s.seed); s.rng.setState(o.rngState);
       if (!HEROES[s.hero]) s.hero = 'wanderer';
@@ -861,7 +862,13 @@
   // enemy strength in a stage: the chapter's level, a little more for each stage and for each tier
   // HAND_HP (round 10): dice hands make every hit bigger, so map enemies have this much more HP to match
   const HAND_HP = 1.4;
-  function stageMul(s) { const D = stageDef(s), t = s.floor - 1; return { hp: fin(D.hp * HAND_HP * (1 + 0.05 * t)), dmg: fin(D.dmg * (1 + 0.035 * t)) }; }
+  function stageMul(s) {
+    const D = stageDef(s), t = s.floor - 1;
+    // Balance revision 1 is opt-in at a fresh map start. Old saves/specs keep every original number.
+    // The second boss previously jumped to a floor-10 attack; soften that wall and its immediate transition.
+    const k = s.stage.balance === 1 ? (D.id === '2-8' ? 0.85 : D.id === '3-1' ? 0.9 : 1) : 1;
+    return { hp: fin(D.hp * HAND_HP * (1 + 0.05 * t) * k), dmg: fin(D.dmg * (1 + 0.035 * t) * k) };
+  }
   function stageGoalText(g) { return g ? GOALS[g.k].t(g.v) : ''; }
   function stageGoalNow(s) { const g = stageDef(s).goal; return g ? GOALS[g.k].of(s) : 0; }
   // stars for the stage just won (called when its last fight ends). The tower has no goal, so at most two.
@@ -1024,6 +1031,7 @@
     s.stage = { id: STAGES[0].id, i: 0, run: 1, done: [], bonus, up, lv, runes: 0, xp: 0, hl: {}, hc: {}, shine: [] };
     if (SEASONS[opts.season]) s.stage.ss = opts.season;
     if (opts.first) s.stage.nb = 1;
+    if (opts.balance === 1) s.stage.balance = 1;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -1042,18 +1050,18 @@
   const MAP_NUMS = ['hp', 'ups', 'relics'];
   function mapSpecOf(s) {
     const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
-    if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0) return null;
+    if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0 || (st.balance !== undefined && st.balance !== 1)) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '');
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (st.balance === 1 ? '.b1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(\.b1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3] });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? 1 : undefined });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {
