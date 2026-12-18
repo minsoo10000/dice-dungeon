@@ -371,7 +371,7 @@
     if (s.phase !== 'turn' || !d || !c || d.used || d.seal || c.used) return false;
     return COND[CARDS[c.id].cond].ok(d.v);
   }
-  function place(s, di, ci) {
+  function place(s, di, ci, previewOnly) {
     if (!canPlace(s, di, ci)) return false;
     const d = s.dice[di], c = s.cards[ci];
     const raw = d.v;
@@ -388,8 +388,29 @@
     ev(s, 'place', v, { card: c.id, ci, di, chain: s.chain, raw });
     if (s.stage && c.vt) varFx(s, c.vt);
     CARDS[c.id].fx(s, v, c.lv, raw);
-    if (s.e.hp <= 0) win(s);
+    if (s.e.hp <= 0 && !previewOnly) win(s);
     return true;
+  }
+  // Isolated immediate effects only: never run victory/loot or consume hidden randomness.
+  function previewPlacement(s, di, ci) {
+    if (!s || !Number.isInteger(di) || !Number.isInteger(ci)) return null;
+    try {
+      if (!canPlace(s, di, ci)) return null;
+      const copy = restore(serialize(s));
+      if (!copy) return null;
+      const forbid = () => { throw new Error('conditional preview'); };
+      copy.rng = Object.assign(forbid, { int: forbid, pick: forbid, state: forbid });
+      try { place(copy, di, ci, true); }
+      catch (e) { return { conditional: true }; }
+      return {
+        conditional: false, chain: copy.chain,
+        damage: Math.max(0, s.e.hp - copy.e.hp), block: Math.max(0, copy.p.block - s.p.block),
+        heal: Math.max(0, copy.p.hp - s.p.hp), selfDamage: Math.max(0, s.p.hp - copy.p.hp),
+        poison: Math.max(0, copy.e.poison - s.e.poison), str: Math.max(0, copy.p.str - s.p.str),
+        charge: Math.max(0, copy.p.charge - s.p.charge), rerolls: Math.max(0, copy.rerolls - s.rerolls),
+        lethal: copy.e.hp <= 0
+      };
+    } catch (e) { return null; }
   }
   function endTurn(s) {
     if (s.phase !== 'turn') return false;
@@ -1147,7 +1168,7 @@
 
   G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
     serialize, restore, score, canRevive, LOCKED_CARDS, BOONS,
-    newRun, canPlace, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
+    newRun, canPlace, previewPlacement, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
     act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,

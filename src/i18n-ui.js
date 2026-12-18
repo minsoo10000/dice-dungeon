@@ -4,6 +4,9 @@
 (function (G) {
   'use strict';
   G.DD_EN_UI = {
+    '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.': 'No dice can be placed. Reroll or end your turn.',
+    '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.': 'No dice can be placed now. End your turn.',
+    '이 주사위는 놓을 곳이 없어요. 다른 주사위를 골라 보세요.': 'This die has no valid card. Try another die.',
     // ---------- title ----------
     '주사위 던전': 'Dice Dungeon',
     '굴리고': 'Roll',
@@ -536,6 +539,16 @@
     '반격 −{0}': 'Thorns −{0}',
     '봉인 {0}': 'Seal {0}',
     '+{0} 골드': '+{0} gold',
+    '조합 완성': 'Combo complete',
+    '같은 눈이나 다음 눈을 이어 놓으면 연계 효과가 커져요.': 'Use the same face or the next face to grow your chain.',
+    '조건부 효과 · 미리보기 없음': 'Conditional effect · no preview',
+    '피해 {0}': 'Damage {0}',
+    '자해 {0}': 'Self damage {0}',
+    '회복 +{0}': 'Heal +{0}',
+    '다시 굴리기 +{0}': 'Rerolls +{0}',
+    '연계 {0}': 'Chain {0}',
+    '처치 가능': 'Can defeat',
+    '효과 적용': 'Apply effect',
     '연계 {0}!': 'Chain {0}!',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -247,15 +247,29 @@
   function miniHtml(v) { return `<span class="mini">${Array.from({ length: 9 }, (_, k) => `<i${PIPS[v].includes(k) ? ' class="on"' : ''}></i>`).join('')}</span>`; }
   function condHtml(cond) { const c = DD.COND[cond]; return cond === 'any' ? `<em style="margin:0">아무 눈</em>` : c.faces.map(miniHtml).join('') + (c.faces.length === 1 ? `<em>${esc(c.label)}</em>` : ''); }
   function lvHtml(lv) { return lv > 3 ? `<span class="lv big" aria-label="Lv.${lv}">${lvText(lv)}</span>` : `<span class="lv" aria-label="Lv.${lv}">${[1, 2, 3].map(k => `<i${k <= lv ? ' class="on"' : ''}></i>`).join('')}</span>`; }
+  function placementHtml(i) {
+    if (sel < 0 || !S || S.phase !== 'turn') return '';
+    const p = DD.previewPlacement(S, sel, i);
+    if (!p) return '';
+    const text = p.conditional ? '조건부 효과 · 미리보기 없음' : [
+      p.damage ? '피해 ' + fmt(p.damage) : '', p.block ? '방어 +' + fmt(p.block) : '',
+      p.heal ? '회복 +' + fmt(p.heal) : '', p.selfDamage ? '자해 ' + fmt(p.selfDamage) : '',
+      p.poison ? '독 +' + fmt(p.poison) : '', p.str ? '힘 +' + fmt(p.str) : '',
+      p.charge ? '집중 +' + fmt(p.charge) : '', p.rerolls ? '다시 굴리기 +' + fmt(p.rerolls) : '',
+      p.chain ? '연계 ' + p.chain : '', p.lethal ? '처치 가능' : ''
+    ].filter(Boolean).join(' · ') || '효과 적용';
+    return '<span class="placement-preview" id="placement-preview-' + i + '">' + esc(text) + '</span>';
+  }
   function cardHtml(c, i, attr) {
     const C = DD.CARDS[c.id];
     let cls = 'card ' + C.kind;
+    const preview = attr === 'data-card' && mode === 'play' ? placementHtml(i) : '';
     if (attr === 'data-card' && mode === 'play') {
       if (c.used) cls += ' used';
       else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
     }
     const V = c.vt && DD.VARIANTS[c.vt]; if (V) cls += ' var';
-    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${esc(V.d)}</span>` : ''}</span></button>`;
+    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${esc(V.d)}</span>` : ''}${preview}</span></button>`;
   }
   function goldHtml(n) { return `<span class="goldc">${UIC.gold}${n}</span>`; }
 
@@ -547,9 +561,14 @@
     h.classList.remove('hot');
     let t = '';
     if (S.phase === 'turn') {
-      if (S.floor === 1 && S.turn <= 2) t = sel < 0 ? '주사위를 눌러 고른 뒤 카드를 누르세요. 끌어다 놓아도 돼요.' : '빛나는 카드에 놓을 수 있어요. 같은 주사위를 한 번 더 누르면 잠가요.';
+      if (S.lastV != null && S.dice.some((d, di) => DD.chainFor(S, d.v) && S.cards.some((c, ci) => DD.canPlace(S, di, ci)))) t = '같은 눈이나 다음 눈을 이어 놓으면 연계 효과가 커져요.';
+      else if (S.floor === 1 && S.turn <= 2) t = sel < 0 ? '주사위를 눌러 고른 뒤 카드를 누르세요. 끌어다 놓아도 돼요.' : '빛나는 카드에 놓을 수 있어요. 같은 주사위를 한 번 더 누르면 잠가요.';
       else if (sel >= 0) t = '빛나는 카드에 놓거나, 한 번 더 눌러 잠그세요';
       else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = `방금 ${S.lastV}을 놓았어요. ${S.lastV}이나 ${Math.min(6, S.lastV + 1)}을 이어 놓으면 연계로 효과가 커져요.`;
+      const playable = S.dice.some((d, di) => S.cards.some((c, ci) => DD.canPlace(S, di, ci)));
+      const canRoll = S.cards.some(c => !c.used) && S.rerolls > 0 && S.dice.some(d => !d.used && !d.lock && !d.seal);
+      if (!playable) t = canRoll ? '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.' : '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.';
+      else if (sel >= 0 && !S.cards.some((c, ci) => DD.canPlace(S, sel, ci))) t = '이 주사위는 놓을 곳이 없어요. 다른 주사위를 골라 보세요.';
       if (S.dice.some(d => d.seal) && !t) t = '파랗게 언 주사위는 이번 턴에 봉인돼 쓸 수 없어요.';
     }
     h.textContent = t;
@@ -1732,7 +1751,7 @@
     if (id === 'stPlay') return stageMap && (savedMap() ? resumeRun(true) : startRun('stage'));
     if (id === 'stMap') { const ch = DD.stageAt(S.stage.id).ch; clearTimers(); coachEnd(false); hideOv(); mode = 'title'; S = null; buildTitle(); return openMap(ch); }
     if (id === 'contBtn') return resumeRun();
-    if (id === 'playBtn') return savedMap() ? resumeRun(true) : startRun('stage');
+    if (id === 'playBtn') return primaryStart();
     if (id === 'dailyBtn') { if (verify) { verify = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } return startRun(true); }
     if (t.dataset.hero) {
       const h = t.dataset.hero, H = DD.HEROES[h];
@@ -1793,9 +1812,12 @@
     if (t.dataset.relic != null) { const R = DD.RELICS[t.dataset.relic]; return updateHint(`${R.name}: ${R.desc}${shiny(t.dataset.relic) ? ` · ${DD.SHINE.name}: ${DD.SHINE.d}` : ''}`, true); }
     if (t.dataset.card != null && mode === 'play') return placeOn(+t.dataset.card);
   });
+  function primaryStart() { return savedMap() ? resumeRun(true) : startRun('stage'); }
   window.addEventListener('keydown', ev => {
     const k = (ev.key || '').toLowerCase();
     const tag = ev.target && ev.target.tagName;
+    if (ev.defaultPrevented || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || (ev.target && ev.target.closest && ev.target.closest('[contenteditable=true],select'))) return;
+    if ((k === 'enter' || k === ' ') && ev.target && ev.target.closest && ev.target.closest('button,a[href],summary')) return;
     if (tag === 'TEXTAREA' || tag === 'INPUT') { if (k === 'escape' && backup) { backup = { view: 'menu' }; renderOverlay(); } return; }
     if (verify) { if (k === 'escape' || k === 'enter') closeVerify(); return; }
     if (backup) { if (k === 'escape') { backup = backup.view === 'menu' ? null : { view: 'menu' }; if (!backup) menu = true; renderOverlay(); } return; }
@@ -1810,7 +1832,7 @@
     }
     if (help || menu || achOpen || codexOpen || weekOpen) { if (k === 'escape' || ((help || achOpen || codexOpen) && k === 'enter')) { help = false; menu = false; achOpen = false; codexOpen = false; weekOpen = false; quitArm = false; renderOverlay(); } return; }
     if (mode === 'boon' && /^[1-3]$/.test(k)) return pickBoon(+k - 1);
-    if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return loadRun() && DD.restore(loadRun()) ? resumeRun() : startRun(false); }
+    if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return primaryStart(); }
     if (mode === 'over' && (k === 'enter' || k === 'r')) return again();
     if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(+k - 1);
     if (mode === 'map' && /^[1-2]$/.test(k)) { if (DD.chooseDoor(S, +k - 1)) afterRoom(); return; }
