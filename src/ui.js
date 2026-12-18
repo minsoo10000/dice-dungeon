@@ -10,9 +10,12 @@
   const KEY = SV.KEY;
   // records go through DDSAVE.migrate: old saves get missing fields, unknown fields are kept (see src/save.js)
   const store = SV.migrate((() => { try { return LS && LS.getItem(KEY); } catch (e) { return null; } })());
-  // Korean or English: the player's pick, else the browser's language (Korean only when the browser prefers it)
+  // Korean or English: the game box's pick (localStorage "gamebox:lang", shared with the hub and every game on the
+  // same site), else this game's own pick, else the browser's language (Korean only when the browser prefers it)
   const I18N = window.I18N || { set: () => 'ko', detect: () => 'ko', t: x => x, lang: 'ko' };
-  I18N.set(I18N.detect(store.lang));
+  const BOX_LANG = 'gamebox:lang';
+  const boxLang = () => { try { const v = LS && LS.getItem(BOX_LANG); return v === 'ko' || v === 'en' ? v : ''; } catch (e) { return ''; } };
+  I18N.set(I18N.detect(boxLang() || store.lang));
   const EN = () => I18N.lang === 'en';
   const HUB = /(^|\.)github\.io$/.test(location.hostname);
   // ask the browser to keep our storage (Safari may clear it after 7 days without a visit unless the game is on the home screen)
@@ -1651,7 +1654,7 @@
     if (id === 'menuBtn' || id === 'setBtn') { menu = true; quitArm = false; return renderOverlay(); }
     if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
     if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
-    if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
+    if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); try { LS && LS.setItem(BOX_LANG, store.lang); } catch (e) {} I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
     if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake' || id === 'tgPraise') {
       if (id === 'tgPraise') store.praise = !store.praise; if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
       save(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();

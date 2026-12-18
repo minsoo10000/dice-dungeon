@@ -20,6 +20,7 @@ function boot(lang, opts = {}) {
     Object.defineProperty(w.navigator, 'language', { value: lang, configurable: true });
     w.onerror = m => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' '));
     if (opts.saved) w.localStorage.setItem('diceDungeon.v1', opts.saved);
+    if (opts.box) w.localStorage.setItem('gamebox:lang', opts.box);
   } });
   const w = dom.window;
   return { w, d: w.document, errors, click: el => el && el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })), key: k => w.dispatchEvent(new w.KeyboardEvent('keydown', { key: k })) };
@@ -137,6 +138,32 @@ function step(P) {
       check(Q.w.I18N.lang === 'ko' && Q.d.documentElement.lang === 'ko' && JSON.parse(saved).lang === 'ko' && shown(Q.d).includes('설정') && Q.d.title === '주사위 던전', 'settings switch the game to Korean and remember it');
       const again = boot('en-US', { saved });
       check(again.w.I18N.lang === 'ko' && again.d.getElementById('playBtn').textContent.includes('시작'), 'the picked language wins over the browser next time');
+    }
+    // the game box's language (picked in the hub, shared by every game on the site) wins over the browser and this game's own pick
+    {
+      const H = boot('en-US', { box: 'ko', saved: JSON.stringify({ tut: true, lang: 'en' }) });
+      check(H.w.I18N.lang === 'ko' && H.d.getElementById('playBtn').textContent.includes('시작'), 'the hub\'s Korean wins over an English browser');
+      const H2 = boot('ko-KR', { box: 'en' }); await wait(50);
+      check(H2.w.I18N.lang === 'en' && !koreanLeft(H2.d).length, 'the hub\'s English wins over a Korean browser');
+      H2.click(H2.d.getElementById('setBtn')); H2.click(H2.d.querySelector('[data-lang="ko"]')); await wait(0);
+      check(H2.w.localStorage.getItem('gamebox:lang') === 'ko', 'switching language in settings tells the hub too');
+    }
+    // the first-run walkthrough is all English too, every step
+    {
+      const F = boot('en-US');
+      F.click(F.d.getElementById('playBtn')); await wait(1400);
+      const msgs = [];
+      const U = F.w.DDUI, D = F.w.DD; let steps = 0;
+      for (let i = 0; i < 8 && F.d.getElementById('coach'); i++) {
+        steps++; msgs.push(...koreanLeft(F.d));
+        const nx = F.d.getElementById('coachNext');
+        if (nx) F.click(nx);
+        else if (U.state().sel < 0) U.selectDie(0);
+        else U.placeOn(U.state().S.cards.findIndex(c => D.CARDS[c.id].kind === 'atk'));
+        await wait(700);
+      }
+      check(steps === 5, 'the first-run walkthrough shows all 5 steps (' + steps + ')');
+      check(!msgs.length, 'English: the first-run walkthrough has no Korean' + (msgs.length ? ': ' + msgs[0] : ''));
     }
   }
   // ---------- Korean ----------
