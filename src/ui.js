@@ -98,14 +98,17 @@
     } catch (e) {}
   }
   const SFX = {
-    roll: () => { for (let i = 0; i < 5; i++) tone(260 + Math.random() * 500, 0.035, 'triangle', 0.035, 0, i * 0.05); noise(0.12, 0.03, 2000); },
-    hit: big => { noise(0.12, big ? 0.14 : 0.09, 600); tone(big ? 120 : 170, 0.16, 'sawtooth', 0.06, 50); },
+    // a rattle while the dice spin, then one click per die as it lands
+    roll: n => { for (let i = 0; i < 6; i++) tone(240 + Math.random() * 520, 0.03, 'triangle', 0.03, 0, i * 0.045); noise(0.14, 0.03, 2200); for (let i = 0; i < (n || 5); i++) tone(950 + Math.random() * 600, 0.03, 'square', 0.022, 500, 0.27 + i * 0.028 + Math.random() * 0.015); },
+    hit: big => { noise(0.12, big ? 0.14 : 0.09, 600); tone(big ? 120 : 170, 0.16, 'sawtooth', 0.06, 50); if (big) tone(62, 0.24, 'sine', 0.13, 34); },
+    // a rising note per chain step, with a chord from chain 3
+    discover: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, 'triangle', 0.045, 0, i * 0.07)),
     block: () => tone(620, 0.12, 'triangle', 0.05, 420),
     heal: () => { tone(523, 0.1, 'sine', 0.05); tone(784, 0.14, 'sine', 0.045, 0, 0.08); },
     hurt: () => { tone(110, 0.25, 'square', 0.07, 45); noise(0.15, 0.08, 300); },
     swing: () => noise(0.09, 0.05, 2500),
     place: () => tone(700, 0.05, 'triangle', 0.05, 900),
-    chain: n => tone(500 + n * 120, 0.09, 'square', 0.04, 800 + n * 150),
+    chain: n => { const f = [523, 587, 659, 784, 880, 1046, 1175, 1318][Math.min(7, n - 1)]; tone(f, 0.1, 'square', 0.04, f * 1.5); if (n >= 3) tone(f * 1.26, 0.15, 'triangle', 0.035, 0, 0.05); if (n >= 4) tone(f * 1.5, 0.2, 'triangle', 0.03, 0, 0.1); },
     coin: () => { tone(1320, 0.06, 'square', 0.03); tone(1760, 0.1, 'square', 0.03, 0, 0.06); },
     seal: () => tone(1200, 0.25, 'sine', 0.04, 300),
     kill: () => { noise(0.4, 0.1, 200); [392, 523, 659].forEach((f, i) => tone(f, 0.16, 'triangle', 0.05, 0, 0.08 + i * 0.08)); },
@@ -122,7 +125,7 @@
   let help = false;
   let sel = -1;            // selected die
   let picker = null;
-  let menu = false, achOpen = false, quitArm = false, lastEnd = null, verify = null, backup = null; // picker: { kind: 'replace'|'upgrade'|'remove'|'rest', i }
+  let menu = false, achOpen = false, quitArm = false, lastEnd = null, verify = null, backup = null, codexOpen = false, weekOpen = false; // picker: { kind: 'replace'|'upgrade'|'remove'|'rest', i }
   let V = null;            // what the stage currently shows (lags the engine while animations play)
   let busyUntil = 0;
   let timers = [];
@@ -133,7 +136,7 @@
   const busy = () => adWait || Date.now() < busyUntil;
   const SPD = () => store.fast ? 0.55 : 1;
   const hold = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms * SPD()); };
-  const drain = s => { const e = DD.drain(s); persist(); return e; };
+  const drain = s => { const e = DD.drain(s); noteSyn(e); persist(); return e; };
   const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { LS && LS.setItem(RUN_KEY, DD.serialize(S)); } catch (e) {} };
   let coach = -1; // first-run tutorial step, -1 when off
   const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
@@ -214,7 +217,7 @@
   function buildTitle() {
     clearTimers(); fx.clear();
     app.className = 'z1';
-    const dk = todayKey(); const dd = store.daily[dk];
+    const dk = todayKey(); const dd = store.daily[dk], wr = store.weekly[DD.weekKey()];
     const saved = DD.restore(loadRun());
     const H = DD.HEROES[store.hero];
     const heroes = Object.keys(DD.HEROES).map(id => {
@@ -232,10 +235,10 @@
         <div class="stats"><div><b>${store.best}</b><span>최고 층</span></div><div><b>${store.wins}</b><span>클리어</span></div><div><b>${store.bestScore}</b><span>최고 점수</span></div></div>
         <div class="heroes">${heroes}</div>
         <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> · 체력 ${H.hp} · ${esc(H.perk)}<br><span>시작 카드: ${H.cards.map(c => esc(DD.CARDS[c].name)).join(', ')}</span></div>
-        ${saved ? `<button class="btn pri" id="contBtn">이어하기 · ${esc(DD.HEROES[saved.hero].name)} ${saved.floor}층${saved.daily ? ' · 오늘의 판' : ''}</button>` : ''}
+        ${saved ? `<button class="btn pri" id="contBtn">이어하기 · ${esc(DD.HEROES[saved.hero].name)} ${saved.floor}층${saved.challenge ? ' · 친구 도전' : saved.weekly ? ' · 이번 주 도전' : saved.daily ? ' · 오늘의 판' : ''}</button>` : ''}
         <button class="btn${saved ? '' : ' pri'}" id="newBtn">${saved ? '새로 시작' : '새 모험'}${store.asc ? ' · 승천 ' + store.asc : ''}</button>
-        <div class="row2"><button class="btn" id="achBtn">${UIC.trophy}업적 ${achCount()} / ${ACH.length}</button></div>
-        <div class="row2"><button class="btn" id="dailyBtn">오늘의 판${dd ? (dd.s ? ' · ' + dd.s + '점' : dd.won ? ' · 클리어' : ' · ' + dd.floor + '층') : ''}</button><button class="btn" id="helpBtn">하는 법</button></div>
+        <div class="row2"><button class="btn" id="dailyBtn">오늘의 판${dd ? (dd.s ? ' · ' + dd.s + '점' : dd.won ? ' · 클리어' : ' · ' + dd.floor + '층') : ''}</button><button class="btn" id="weekBtn">이번 주 도전${wr && wr.s ? ' · ' + wr.s + '점' : ''}</button></div>
+        <div class="row2 r3"><button class="btn" id="achBtn">${UIC.trophy}업적 ${achCount()}/${ACH.length}</button><button class="btn" id="codexBtn">${UIC.chain}도감 ${codexCount()}/${Object.keys(DD.SYN).length}</button><button class="btn" id="helpBtn">하는 법</button></div>
         ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>승천 단계 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
         <div class="foot">${HUB ? '<a href="/games/" id="hubLink">작은 게임 상자</a> · ' : ''}<button id="setBtn" style="text-decoration:underline">설정</button> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>${saved ? '<br>새로 시작하면 진행 중인 판은 사라져요' : ''}</div>
       </div></div>`;
@@ -348,8 +351,10 @@
   }
   function updateRelics(fresh) {
     const el = $('relics'); if (!el) return;
-    el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('');
-    el.style.display = S.relics.length ? '' : 'none';
+    const syn = S.syn || [];
+    el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('')
+      + syn.map(k => `<button class="syn" data-syn="${k}">${UIC.chain}${esc(DD.SYN[k].name)}</button>`).join('');
+    el.style.display = S.relics.length || syn.length ? '' : 'none';
     relicCount = S.relics.length;
   }
   function buildDice() {
@@ -446,6 +451,8 @@
     if (backup) return showOv(backupHtml());
     if (help) return showOv(helpHtml());
     if (achOpen) return showOv(achHtml());
+    if (codexOpen) return showOv(codexHtml());
+    if (weekOpen) return showOv(weekHtml());
     if (menu) return showOv(menuHtml());
     if (mode === 'play' || mode === 'title') return hideOv();
     if (picker) return showOv(pickerSheet());
@@ -511,30 +518,34 @@
     if (mode === 'over') {
       const won = S.phase === 'won', R = lastEnd || {};
       const H = DD.HEROES[S.hero];
-      return showOv(`<div class="sheet" style="text-align:center"><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
+      const sub = S.challenge ? '친구 도전' : S.weekly ? '이번 주 도전 · ' + DD.MUTS[S.mut].name : S.daily ? '오늘의 판' : '';
+      return showOv(`<div class="sheet over" style="text-align:center"><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
         <h2>${won ? '던전을 정복했어요!' : S.floor + '층에서 쓰러졌어요'}</h2>
-        <p>${esc(H.name)} · ${won ? (S.daily ? '오늘의 판을 깼어요.' : (store.ascMax > S.asc ? '승천 ' + store.ascMax + '단계가 열렸어요.' : '')) : esc(S.e.name) + '에게 졌어요.'}</p>
+        <p>${esc(H.name)}${sub ? ' · ' + esc(sub) : ''} · ${won ? (S.daily || S.weekly || S.challenge ? '끝까지 깼어요.' : (store.ascMax > S.asc ? '승천 ' + store.ascMax + '단계가 열렸어요.' : '끝까지 깼어요.')) : esc(S.e.name) + '에게 졌어요.'}</p>
         <div class="score"><b id="scoreN">${R.score || 0}</b><span>점${R.newBest ? ' · 최고 기록!' : ' · 최고 ' + store.bestScore}</span></div>
+        ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
+        ${R.goal ? `<div class="goal"><b>다음 목표</b><span>${esc(R.goal)}</span></div>` : ''}
+        <div class="row2"><button class="btn" id="homeBtn">처음으로</button><button class="btn pri" id="againBtn">${S.challenge ? '다시 도전' : '한 번 더'}</button></div>
+        <button class="btn" id="shareBtn">${SHARE_IC}${R.code ? '친구에게 도전장 보내기' : '기록 공유하기'}</button>
         <div class="path">${S.path.map(t => `<i class="pt ${t}" title="${esc(DD.ROOM_NAMES[t] || t)}">${UIC[t] || UIC.fight}</i>`).join('')}<i class="pt ${won ? 'win' : 'lose'}">${won ? UIC.crown : UIC.skull}</i></div>
         <div class="stats"><div><b>${S.stats.kills}</b><span>처치</span></div><div><b>${S.stats.dmg}</b><span>준 피해</span></div><div><b>${S.stats.bestChain}</b><span>최고 연계</span></div></div>
         ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
         ${(R.ach || []).map(a => `<div class="unlock ach">${UIC.trophy}<span><b>업적 · ${esc(a.t)}</b>${a.card ? ` 새 카드 「${esc(DD.CARDS[a.card].name)}」${josa(DD.CARDS[a.card].name) === '을' ? '이' : '가'} 보상과 상점에 나와요.` : ' ' + esc(a.d)}</span></div>`).join('')}
-        ${S.daily && R.dayBest ? `<p class="saveinfo">${R.newDayBest ? '오늘의 판 새 최고 기록이에요. ' : '오늘의 판 최고 ' + R.dayBest + '점. '}${R.code ? '공유 링크를 받은 사람은 같은 판을 다시 돌려 진짜 기록인지 확인할 수 있어요.' : ''}</p>` : ''}
-        <button class="btn" id="shareBtn">${SHARE_IC}기록 공유하기</button>
-        <div class="row2"><button class="btn" id="homeBtn">처음으로</button><button class="btn pri" id="againBtn">${S.daily ? '다시 하기' : '한 번 더'}</button></div></div>`);
+        ${R.code ? `<p class="saveinfo">${R.dayBest ? (R.newDayBest ? '오늘의 판 새 최고 기록이에요. ' : '오늘의 판 최고 ' + R.dayBest + '점. ') : ''}${R.weekBest ? (R.newWeekBest ? '이번 주 새 최고 기록이에요. ' : '이번 주 최고 ' + R.weekBest + '점. ') : ''}링크를 받은 친구는 같은 판을 그대로 해 볼 수 있고, 이 점수가 진짜인지도 확인할 수 있어요.</p>` : ''}
+        </div>`);
     }
   }
   function shareText() {
     const won = S.phase === 'won';
     const EM = { fight: '⚔️', elite: '👹', boss: '👑', shop: '🛒', rest: '🔥', event: '❓' };
     const lines = [
-      `🎲 주사위 던전${S.daily ? ' · 오늘의 판 ' + (S.dayKey ? fmtDay(S.dayKey) : todayKey()) : S.asc ? ' · 승천 ' + S.asc : ''}`,
+      `🎲 주사위 던전${S.weekly ? ' · 이번 주 도전 (' + DD.MUTS[S.mut].name + ')' : S.daily ? ' · 오늘의 판 ' + (S.dayKey ? fmtDay(S.dayKey) : todayKey()) : S.asc ? ' · 승천 ' + S.asc : ''}`,
       `${DD.HEROES[S.hero].name} · ${won ? '🏆 클리어' : '☠️ ' + S.floor + '층'} · ${(lastEnd && lastEnd.score) || DD.score(S)}점`,
       S.path.map(t => EM[t] || '⚔️').join('') + (won ? '🏆' : '☠️'),
       `처치 ${S.stats.kills} · 최고 연계 ${S.stats.bestChain}`,
     ];
     const code = lastEnd && lastEnd.code;
-    if (code && /^https?:$/.test(location.protocol)) lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code);
+    if (code && /^https?:$/.test(location.protocol)) { lines.push('같은 판으로 나한테 도전해 봐요!'); lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code); }
     else if (HUB) lines.push(location.origin + location.pathname);
     return lines.join('\n');
   }
@@ -559,6 +570,79 @@
     return `<div class="sheet"><h2>업적 ${achCount()} / ${ACH.length}</h2><p>판이 끝날 때 확인해요. 카드가 붙은 업적을 이루면 그 카드가 보상과 상점에 나오기 시작해요.</p>
       <div class="achs">${ACH.map(a => { const on = !!store.ach[a.id]; return `<div class="achr${on ? ' on' : ''}"><i>${on ? UIC.trophy : UIC.lock}</i><span><b>${esc(a.t)}</b><small>${esc(a.d)}${a.card ? ` · 보상: 카드 「${esc(DD.CARDS[a.card].name)}」` : ''}</small></span></div>`; }).join('')}</div>
       <div class="row2"><button class="btn pri" id="closeAch">닫기</button></div></div>`;
+  }
+  // ---------- combo codex ----------
+  const codexCount = () => Object.keys(DD.SYN).filter(k => store.codex[k]).length;
+  const itemName = x => DD.CARDS[x] ? DD.CARDS[x].name : DD.RELICS[x] ? DD.RELICS[x].name : x;
+  function codexHtml() {
+    const ids = Object.keys(DD.SYN);
+    return `<div class="sheet"><h2>조합 도감 ${codexCount()} / ${ids.length}</h2><p>카드와 유물을 함께 모으면 작은 보너스가 켜져요. 처음 켜지면 여기에 적혀요. 못 찾은 조합은 재료 하나만 보여요.</p>
+      <div class="achs">${ids.map(k => { const C = DD.SYN[k], on = !!store.codex[k], need = (C.cards || []).concat(C.relics || []);
+        return on ? `<div class="achr on"><i>${UIC.chain}</i><span><b>${esc(C.name)}</b><small>${need.map(x => '「' + esc(itemName(x)) + '」').join(' + ')} · ${esc(C.desc)}</small></span></div>`
+          : `<div class="achr"><i>${UIC.lock}</i><span><b>???</b><small>「${esc(itemName(need[0]))}」 + ?</small></span></div>`; }).join('')}</div>
+      <div class="row2"><button class="btn pri" id="closeCodex">닫기</button></div></div>`;
+  }
+  // combos: the first time one turns on it joins the codex. A note shows for new ones, and for known ones that turn on mid-run.
+  let synQuiet = false;
+  function noteSyn(evs) {
+    let fresh = false, any = false;
+    evs.forEach(e => {
+      if (e.type !== 'syn' || !DD.SYN[e.id]) return;
+      const C = DD.SYN[e.id], isNew = !store.codex[e.id]; any = true;
+      if (isNew) { store.codex[e.id] = todayKey(); fresh = true; }
+      if (isNew || !synQuiet) toast(isNew ? '새 조합 발견!' : '조합 완성', C.name + ' · ' + C.desc, isNew);
+    });
+    if (fresh) save();
+    if (any && S && $('relics')) updateRelics();
+  }
+  const toastQ = []; let toastOn = false;
+  function toast(t1, t2, hot) {
+    toastQ.push({ t1, t2, hot }); if (!toastOn) nextToast();
+  }
+  function nextToast() {
+    const q = toastQ.shift(); let b = $('toast');
+    if (!q) { toastOn = false; if (b) b.className = ''; return; }
+    toastOn = true;
+    if (!b) { b = document.createElement('div'); b.id = 'toast'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+    b.innerHTML = `<b>${UIC.chain}${esc(q.t1)}</b><span>${esc(q.t2)}</span>`; b.className = 'on' + (q.hot ? ' hot' : '');
+    if (q.hot) SFX.discover();
+    setTimeout(nextToast, 2600);
+  }
+  // ---------- this week's challenge ----------
+  function weekEnd(wk) { const d = new Date(Math.floor(wk / 10000), Math.floor(wk / 100) % 100 - 1, wk % 100 + 6); return DD.dayKey(d); }
+  function weekHtml() {
+    const wk = DD.weekKey(), M = DD.MUTS[DD.weekMut(wk)], rec = store.weekly[wk];
+    return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>이번 주 도전</h2>
+      <p>이번 주에는 모두가 같은 던전을 같은 규칙으로 돌아요. 모험가로 시작하고, 몇 번이든 다시 할 수 있어요.</p>
+      <div class="mut"><b>${esc(M.name)}</b><span>${esc(M.desc)}</span></div>
+      <p class="saveinfo">${rec && rec.s ? `이번 주 최고 ${rec.s}점 · ${rec.won ? '클리어' : rec.floor + '층'}. ` : ''}${dayLabel(weekEnd(wk))}까지 이 규칙이에요. 월요일에 새 규칙으로 바뀌고, 놓쳐도 잃는 건 없어요.</p>
+      <div class="row2"><button class="btn" id="weekClose">닫기</button><button class="btn pri" id="weekPlay">시작하기</button></div></div>`;
+  }
+  // ---------- what to aim for next (shown when a run ends) ----------
+  function nearMiss(won, score, prevBest) {
+    const out = [];
+    if (S.challenge) {
+      const d = score - S.challenge.score;
+      out.push(d > 0 ? { t: `친구 기록 ${S.challenge.score}점을 ${d}점 넘었어요!`, hot: true } : d === 0 ? { t: `친구와 똑같이 ${score}점이에요.`, hot: true } : { t: `친구 기록 ${S.challenge.score}점까지 ${-d}점 모자라요.` });
+    }
+    if (!won && S.e && S.e.hp > 0) {
+      const r = S.e.hp / S.e.maxHp;
+      out.push(r <= 0.25 ? { t: `${S.e.name}의 체력이 ${S.e.hp}밖에 안 남았었어요. 정말 아까웠어요.`, hot: true } : { t: `${S.e.name}의 체력이 ${S.e.hp} / ${S.e.maxHp} 남았었어요.` });
+    }
+    if (score <= prevBest && prevBest > 0) out.push({ t: `최고 기록 ${prevBest}점까지 ${prevBest - score + 1}점 더 필요해요.` });
+    return out;
+  }
+  function nextGoal() {
+    const lk = Object.keys(DD.HEROES).filter(id => !unlocked(id));
+    for (const id of lk) { const u = DD.HEROES[id].unlock; if (u.best) return `${DD.HEROES[id].name} 해금까지 ${u.best - store.best}층 더 (${u.best}층에 들어가면 열려요)`; }
+    if (lk.length) return `${DD.HEROES[lk[0]].name}: 한 번 클리어하면 열려요`;
+    const P = [['chain4', S.stats.bestChain, 4, '최고 연계'], ['big30', S.stats.bigHit, 30, '한 방 피해'], ['poison', S.stats.poisonDmg, 50, '독 피해'], ['elite2', S.stats.elites, 2, '정예 처치'], ['rich', S.stats.gold, 200, '전투 골드'], ['flawless', S.stats.flawless, 4, '무결점 전투']]
+      .filter(p => !store.ach[p[0]] && p[1] > 0).sort((a, b) => b[1] / b[2] - a[1] / a[2]);
+    if (P.length) { const p = P[0], A = ACH.find(a => a.id === p[0]); return `업적 「${A.t}」: 이번 판 ${p[3]} ${p[1]} / ${p[2]}${A.card ? ' · 이루면 새 카드' : ''}`; }
+    const left = Object.keys(DD.SYN).length - codexCount();
+    if (left) return `조합 도감: 아직 못 찾은 조합이 ${left}개 있어요`;
+    if (store.ascMax < 10) return store.ascMax ? `승천 ${store.ascMax}단계를 클리어하면 ${store.ascMax + 1}단계가 열려요` : '한 번 클리어하면 승천 1단계가 열려요';
+    return null;
   }
   // ---------- backup: the same JSON format as the games box backup ----------
   function backupText() { return SV.makeBackup(k => { try { return LS && LS.getItem(k); } catch (e) { return null; } }); }
@@ -633,7 +717,7 @@
     version: '이 게임보다 새 규칙의 코드예요. 새로고침한 뒤 다시 열어 보세요.',
     check: '코드 글자 일부가 바뀌었어요. 링크를 처음부터 끝까지 다시 복사해 주세요.',
     date: '날짜가 올바르지 않아요.',
-    replay: '이 날짜의 판에서 그대로 둘 수 없는 수가 들어 있어요.',
+    replay: '이 판에서 그대로 둘 수 없는 수가 들어 있어요.',
     unfinished: '끝나지 않은 판이에요.',
   };
   function checkHash() {
@@ -644,15 +728,20 @@
     renderOverlay();
     return true;
   }
+  function codeLabel(r) {
+    if (r.kind === 'weekly') return `${dayLabel(r.week)}부터 한 주 도전 · ${DD.MUTS[r.mut] ? DD.MUTS[r.mut].name : ''}`;
+    if (r.kind === 'free') return `자유 모험 · ${DD.HEROES[r.hero].name}${r.asc ? ' · 승천 ' + r.asc : ''}`;
+    return `${dayLabel(r.day)} 오늘의 판`;
+  }
   function verifyHtml() {
     const r = verify;
-    const todays = r.day && r.day === DD.dayKey();
     if (r.ok) return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.trophy}</div><h2>진짜 기록이에요</h2>
-      <p>${dayLabel(r.day)} 오늘의 판 · ${r.won ? '클리어' : r.floor + '층'}</p>
+      <p>${esc(codeLabel(r))} · ${r.won ? '클리어' : r.floor + '층'}</p>
       <div class="score"><b>${r.score}</b><span>점</span></div>
       <div class="path">${r.path.map(t => `<i class="pt ${t}">${UIC[t] || UIC.fight}</i>`).join('')}<i class="pt ${r.won ? 'win' : 'lose'}">${r.won ? UIC.crown : UIC.skull}</i></div>
-      <p class="saveinfo">같은 날짜의 판을 같은 입력으로 처음부터 다시 돌려 봤더니 점수가 똑같이 나왔어요. 처치 ${r.kills} · 최고 연계 ${r.bestChain}</p>
-      <div class="row2"><button class="btn" id="vClose">닫기</button>${todays ? '<button class="btn pri" id="dailyBtn">오늘의 판 하기</button>' : ''}</div></div>`;
+      <p class="saveinfo">같은 판을 같은 입력으로 처음부터 다시 돌려 봤더니 점수가 똑같이 나왔어요. 처치 ${r.kills} · 최고 연계 ${r.bestChain}</p>
+      <p class="saveinfo">같은 판을 해서 이 점수를 넘어 보세요.${loadRun() ? ' 진행 중인 판은 사라져요.' : ''}</p>
+      <div class="row2"><button class="btn" id="vClose">닫기</button><button class="btn pri" id="vPlay">이 판 도전하기</button></div></div>`;
     const why = r.err === 'score' ? `적힌 점수는 ${r.claimed}점인데, 다시 돌려 보니 ${r.score}점이 나와요.` : (V_ERR[r.err] || V_ERR.form);
     return `<div class="sheet" style="text-align:center"><div class="over-ic lost">${UIC.skull}</div><h2>확인하지 못했어요</h2>
       <p>${why}</p>${r.day ? `<p class="saveinfo">${dayLabel(r.day)} 오늘의 판</p>` : ''}
@@ -672,6 +761,8 @@
       <h3>적의 다음 행동</h3><p>적 머리 위에 다음 행동이 보여요. 공격이면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요. <b>봉인</b>은 다음 턴 주사위 몇 개를 얼려 못 쓰게 해요.</p>
       <h3>갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
       <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
+      <h3>조합</h3><p>어떤 카드와 유물을 함께 가지면 작은 보너스가 켜져요. 켜진 조합은 유물 줄에 보이고, 처음 찾은 조합은 <b>도감</b>에 남아요.</p>
+      <h3>오늘의 판, 이번 주 도전, 친구 도전</h3><p>오늘의 판과 이번 주 도전은 모두가 같은 던전을 돌아요. 이번 주 도전에는 그 주만의 규칙이 하나 붙어요. 판이 끝나면 <b>친구에게 도전장 보내기</b>로 링크를 보내 보세요. 받은 사람은 같은 판을 그대로 하고 점수를 견줄 수 있어요.</p>
       <h3>저장</h3><p>진행은 자동으로 저장돼요. 창을 닫았다가 다시 열면 처음 화면에서 <b>이어하기</b>를 누르세요.</p>
       <div class="row2"><button class="btn pri" id="closeHelp">알겠어요</button></div></div>`;
   }
@@ -692,6 +783,13 @@
     box.appendChild(f); setTimeout(() => f.remove(), 1100);
   }
   function anim(id, cls) { restart($(id), cls); }
+  // hit-stop: everything freezes for a moment on a big hit, then the stage pops back; longer for bigger hits
+  function hitStop(v) {
+    const st = $('stage'), foe = $('foe'); if (!st) return;
+    const ms = v >= 25 ? 130 : 80;
+    st.classList.add('hitstop'); if (foe) foe.classList.add('flash');
+    setTimeout(() => { st.classList.remove('hitstop'); if (foe) foe.classList.remove('flash'); if (!REDUCE && store.shake) restart(foe, 'smack'); }, ms);
+  }
   function quake(n) { const st = $('stage'); if (!st || REDUCE || !store.shake) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
   function hurtFlash() { const st = $('stage'); if (!st) return; st.classList.add('hurtflash'); setTimeout(() => st.classList.remove('hurtflash'), 220); }
   function slash(id, color) {
@@ -759,7 +857,7 @@
     for (const e of evs) {
       switch (e.type) {
         case 'place':
-          if (e.chain > 0) { const n = e.chain; at(t, () => { SFX.chain(n); float('hero', `연계 ${n}`, '#ffb347', 'sm'); }); }
+          if (e.chain > 0) { const n = e.chain; at(t, () => { SFX.chain(n); float('hero', `연계 ${n}${n >= 4 ? '!' : ''}`, n >= 4 ? '#ffd36b' : '#ffb347', n >= 3 ? '' : 'sm'); if (n >= 3) burst('hero', ['#ffb347', '#ffd36b'], 8 + n * 3, { up: true, speed: 3 + n * 0.5, grav: 0.05 }); }); }
           break;
         case 'hit': {
           if (!lunged) { lunged = true; at(t, () => { anim('hero', 'lunge'); SFX.swing(); }); t += 130; }
@@ -767,10 +865,10 @@
           at(t, () => {
             V.e.hp = Math.max(0, V.e.hp - v); V.e.block = Math.max(0, V.e.block - blocked);
             stage(); anim('foe', 'hurt'); slash('foe', v >= 15 ? '#ffd36b' : '#ffffff');
-            if (v > 0) { float('foe', '-' + v, v >= 15 ? '#ffd36b' : '#ff7b6b', v >= 15 ? 'big' : ''); burst('foe', ['#fff', '#ffcf8a', '#ff6a4a'], Math.min(30, 8 + v), { speed: 6 }); SFX.hit(v >= 15); if (v >= 12) quake(v / 2); buzz(12); }
+            if (v > 0) { float('foe', '-' + v, v >= 15 ? '#ffd36b' : '#ff7b6b', v >= 15 ? 'big' : ''); burst('foe', ['#fff', '#ffcf8a', '#ff6a4a'], Math.min(40, 8 + v), { speed: v >= 15 ? 8 : 6 }); SFX.hit(v >= 15); if (v >= 12) quake(v * 0.45); buzz(v >= 15 ? [18, 30, 28] : 12); if (v >= 15) hitStop(v); if (v >= 22) float('foe', '강타!', '#fff1b0', 'sm'); }
             if (blocked > 0) { float('foe', blocked >= e.raw ? '막힘' : '방어 −' + blocked, '#8fd4ff', 'sm'); burst('foe', '#8fd4ff', 8, { speed: 4, sq: true }); }
           });
-          t += 170; break;
+          t += 170 + (v >= 15 ? (v >= 25 ? 150 : 100) : 0); break;
         }
         case 'spikes': at(t, () => { V.p.hp -= e.v; stage(); float('hero', '-' + e.v, '#9fe6ff', 'sm'); }); t += 60; break;
         case 'break': at(t, () => { V.e.block = 0; stage(); float('foe', '방어 파괴', '#ffd36b', 'sm'); burst('foe', '#8fd4ff', 16, { speed: 6, sq: true }); }); t += 140; break;
@@ -808,7 +906,7 @@
         case 'charm': at(t, () => float('hero', '봉인 막음', '#ffd36b', 'sm')); break;
         case 'kill': {
           const boss = V.e && V.e.boss;
-          at(t, () => { V.e.hp = 0; stage(); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
+          at(t, () => { V.e.hp = 0; stage(); hitStop(30); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
           t += 950; break;
         }
         case 'lost': at(t, () => { $('hero') && $('hero').classList.add('dead'); SFX.lose(); }); t += 1200; break;
@@ -835,11 +933,19 @@
   }
 
   // ---------- flow ----------
-  function startRun(daily) {
-    clearTimers(); hideOv(); help = false; menu = false; lastEnd = null;
-    // a daily run follows fixed rules (DD.newDaily) so its share code can be replayed and checked anywhere
-    S = daily ? DD.newDaily(DD.dayKey()) : DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
-    clearRun(); drain(S);
+  // kind: 'free' (or false), 'daily' (or true), 'weekly', or 'challenge' with { ver, spec, score } from a friend's link.
+  // Every run can be rebuilt from its spec, so every finished run gets a share code that a friend can replay and beat.
+  function startRun(kind, ch) {
+    if (kind === true) kind = 'daily'; else if (!kind) kind = 'free';
+    let s = null;
+    if (kind === 'daily') s = DD.newDaily(DD.dayKey(), 2);
+    else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
+    else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
+    else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
+    if (!s) return;
+    clearTimers(); hideOv(); help = false; menu = false; codexOpen = false; weekOpen = false; lastEnd = null;
+    S = s;
+    clearRun(); synQuiet = true; drain(S); synQuiet = false;
     sel = -1; picker = null;
     store.runs++; save();
     if (S.phase === 'boon') { mode = 'boon'; SFX.door(); return renderOverlay(); }
@@ -850,7 +956,7 @@
     V = snap();
     buildPlay();
     enterCombat();
-    if (!store.tut && !S.daily) at(900, () => coachGo(0));
+    if (!store.tut && !S.daily && !S.weekly && !S.challenge) at(900, () => coachGo(0));
   }
   function pickBoon(i) {
     if (mode !== 'boon' || !DD.chooseBoon(S, i)) return;
@@ -908,27 +1014,43 @@
     const won = S.phase === 'won';
     clearRun(); coachEnd(false);
     const before = Object.keys(DD.HEROES).filter(unlocked);
-    const score = DD.score(S);
+    const score = DD.score(S), prevBest = store.bestScore;
     lastEnd = { score, newBest: score > store.bestScore };
     store.bestScore = Math.max(store.bestScore, score);
     store.heroBest[S.hero] = Math.max(store.heroBest[S.hero] || 0, won ? 10 : S.floor);
     store.best = Math.max(store.best, won ? 10 : S.floor);
     if (won) store.wins++;
-    if (won && !S.daily) store.ascMax = Math.max(store.ascMax, Math.min(10, S.asc + 1));
+    if (won && !S.daily && !S.weekly && !S.challenge) store.ascMax = Math.max(store.ascMax, Math.min(10, S.asc + 1));
     store.heroScore[S.hero] = Math.max(store.heroScore[S.hero] || 0, score);
     lastEnd.code = DD.shareCode(S);
-    if (S.daily) {
+    // a friend's challenge counts as today's run or this week's run only when it is today's or this week's
+    if (S.daily && (!S.challenge || S.dayKey === DD.dayKey())) {
       const k = S.dayKey ? fmtDay(S.dayKey) : todayKey(); const prev = store.daily[k] || { floor: 0, won: false };
       const rec = Object.assign({}, prev, { floor: Math.max(prev.floor, won ? 10 : S.floor), won: !!prev.won || won });
       if (score > (prev.s || 0)) { rec.s = score; if (lastEnd.code) rec.c = lastEnd.code; else delete rec.c; lastEnd.newDayBest = !!prev.s; }
       store.daily[k] = rec; lastEnd.dayBest = rec.s || score;
       SV.trimDaily(store);
     }
+    if (S.weekly && (!S.challenge || S.weekKey === DD.weekKey())) {
+      const k = S.weekKey, prev = store.weekly[k] || { floor: 0, won: false };
+      const rec = Object.assign({}, prev, { floor: Math.max(prev.floor, won ? 10 : S.floor), won: !!prev.won || won });
+      if (score > (prev.s || 0)) { rec.s = score; if (lastEnd.code) rec.c = lastEnd.code; else delete rec.c; lastEnd.newWeekBest = !!prev.s; }
+      store.weekly[k] = rec; lastEnd.weekBest = rec.s || score;
+      SV.trimDaily(store);
+    }
     askPersist();
     lastEnd.unlocks = Object.keys(DD.HEROES).filter(id => unlocked(id) && !before.includes(id));
     lastEnd.ach = checkAch(S);
+    lastEnd.near = nearMiss(won, score, prevBest);
+    lastEnd.goal = nextGoal();
     save();
     mode = 'over'; renderOverlay();
+  }
+  // instant restart: the same kind of run again (a friend's challenge replays the same run)
+  function again() {
+    if (!S) return;
+    if (S.challenge) return startRun('challenge', S.challenge);
+    return startRun(S.weekly ? 'weekly' : S.daily ? 'daily' : 'free');
   }
   function selectDie(i) {
     if (mode !== 'play' || busy()) return;
@@ -968,7 +1090,7 @@
   function doReroll() {
     if (mode !== 'play' || busy()) return;
     const spin = S.dice.map(d => !d.used && !d.lock && !d.seal);
-    if (DD.reroll(S)) { sel = -1; drain(S); SFX.roll(); updateDice(spin); updateCards(); updateButtons(); updateHint(); }
+    if (DD.reroll(S)) { sel = -1; drain(S); SFX.roll(spin.filter(Boolean).length); updateDice(spin); updateCards(); updateButtons(); updateHint(); }
   }
   function doEnd() {
     if (mode !== 'play' || busy() || S.phase !== 'turn') return;
@@ -1101,6 +1223,13 @@
     if (id === 'giveUpBtn') { if (mode === 'revive') { cancelRevive(); endRun(); } return; }
     if (id === 'closeHelp') { help = false; return renderOverlay(); }
     if (id === 'achBtn') { achOpen = true; return renderOverlay(); }
+    if (id === 'codexBtn') { codexOpen = true; return renderOverlay(); }
+    if (id === 'closeCodex') { codexOpen = false; return renderOverlay(); }
+    if (id === 'weekBtn') { weekOpen = true; return renderOverlay(); }
+    if (id === 'weekClose') { weekOpen = false; return renderOverlay(); }
+    if (id === 'weekPlay') { weekOpen = false; return startRun('weekly'); }
+    if (id === 'vPlay') { const r = verify; if (!r || !r.ok) return; verify = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return startRun('challenge', { ver: r.ver, spec: r.spec, score: r.score }); }
+    if (t.dataset.syn != null) { const C = DD.SYN[t.dataset.syn]; return updateHint(`조합 「${C.name}」: ${C.desc}`, true); }
     if (id === 'closeAch') { achOpen = false; return renderOverlay(); }
     if (t.dataset.boon != null) return pickBoon(+t.dataset.boon);
     if (id === 'quitBtn') { if (!quitArm) { quitArm = true; return renderOverlay(); } quitArm = false; menu = false; help = false; clearTimers(); clearRun(); coachEnd(false); hideOv(); mode = 'title'; S = null; return buildTitle(); }
@@ -1113,7 +1242,7 @@
     if (id === 'cancelRep') { picker = null; return renderOverlay(); }
     if (id === 'leaveBtn') { if (DD.leaveRoom(S)) afterRoom(); return; }
     if (id === 'homeBtn') { clearTimers(); coachEnd(false); hideOv(); mode = 'title'; S = null; return buildTitle(); }
-    if (id === 'againBtn') return startRun(S.daily);
+    if (id === 'againBtn') return again();
     if (t.dataset.rew != null) return pickReward(+t.dataset.rew);
     if (t.dataset.door != null) { if (DD.chooseDoor(S, +t.dataset.door)) afterRoom(); return; }
     if (t.dataset.buy != null) return onBuy(+t.dataset.buy);
@@ -1130,10 +1259,11 @@
     if (verify) { if (k === 'escape' || k === 'enter') closeVerify(); return; }
     if (backup) { if (k === 'escape') { backup = backup.view === 'menu' ? null : { view: 'menu' }; if (!backup) menu = true; renderOverlay(); } return; }
     if (k === 'm') { store.muted = !store.muted; save(); return mode === 'title' ? buildTitle() : updateTop(); }
-    if (help || menu || achOpen) { if (k === 'escape' || ((help || achOpen) && k === 'enter')) { help = false; menu = false; achOpen = false; quitArm = false; renderOverlay(); } return; }
+    if (weekOpen && k === 'enter') { weekOpen = false; return startRun('weekly'); }
+    if (help || menu || achOpen || codexOpen || weekOpen) { if (k === 'escape' || ((help || achOpen || codexOpen) && k === 'enter')) { help = false; menu = false; achOpen = false; codexOpen = false; weekOpen = false; quitArm = false; renderOverlay(); } return; }
     if (mode === 'boon' && /^[1-3]$/.test(k)) return pickBoon(+k - 1);
     if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return loadRun() && DD.restore(loadRun()) ? resumeRun() : startRun(false); }
-    if (mode === 'over' && k === 'enter') return startRun(S.daily);
+    if (mode === 'over' && (k === 'enter' || k === 'r')) return again();
     if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(+k - 1);
     if (mode === 'map' && /^[1-2]$/.test(k)) { if (DD.chooseDoor(S, +k - 1)) afterRoom(); return; }
     if (mode !== 'play') return;
@@ -1146,7 +1276,7 @@
   });
 
   const render = () => { if (mode === 'title') buildTitle(); else if (mode === 'boon') renderOverlay(); else { renderPlayAll(); renderOverlay(); } };
-  window.DDUI = { state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup }), startRun, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun() };
+  window.DDUI = { state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, lastEnd }), startRun, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun() };
   buildTitle();
   checkHash();
   window.addEventListener('hashchange', checkHash);

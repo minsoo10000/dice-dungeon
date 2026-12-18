@@ -365,3 +365,31 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .achr i{flex:none;width:22px;height:22px;color:var(--mute,#9a92b0)}.achr.on i{color:var(--gold)}.achr i svg{width:22px;height:22px}
 .achr b{display:block;font-size:14px;color:var(--ink)}.achr small{display:block;font-size:12px;color:#b9b2cc;line-height:1.35}
 #achBtn svg{width:18px;height:18px;margin-right:6px;vertical-align:-3px;color:var(--gold)}
+
+/* round 6: combos, toast, hit-stop, result goals, weekly rule */
+.syn{flex:none;height:30px;padding:0 10px 0 7px;border-radius:15px;display:flex;align-items:center;gap:4px;font-size:12px;font-weight:800;white-space:nowrap;color:#f1e2ff;background:linear-gradient(180deg,#43305a,#261b33);border:1.5px solid #9a78d0;box-shadow:0 2px 0 #0008,0 0 10px #9a78d044}
+.syn svg{width:15px;height:15px;color:#d9c2ff}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 60px);z-index:70;max-width:min(92vw,420px);padding:9px 16px 10px;border-radius:14px;text-align:center;pointer-events:none;background:linear-gradient(180deg,#2c2038f5,#1a1322f5);border:1.5px solid #9a78d0;box-shadow:0 10px 28px #000b;opacity:0;transform:translate(-50%,-16px);transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.hot{border-color:var(--gold);box-shadow:0 0 26px #ffb34766,0 10px 28px #000b}
+#toast b{display:flex;align-items:center;justify-content:center;gap:6px;font-family:var(--disp);font-weight:400;font-size:18px;color:var(--gold)}
+#toast b svg{width:18px;height:18px}
+#toast span{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--ink)}
+.stage.hitstop .act,.stage.hitstop .fl,.stage.hitstop .slash{animation-play-state:paused!important}
+.unit.flash .spr{filter:brightness(2.4) saturate(.2)}
+.foe.smack .spr{animation:smack .24s cubic-bezier(.3,1.7,.5,1)}
+@keyframes smack{0%{transform:scale(1.14,.86)}55%{transform:scale(.94,1.07)}100%{transform:none}}
+.over .row2{margin-top:12px}
+.over #shareBtn{width:100%;margin-top:8px}
+.near{margin:8px auto 0;max-width:340px;padding:7px 12px;border-radius:12px;font-size:13px;line-height:1.4;color:#d8cde6;background:#0e0a12;border:1px solid #ffffff14}
+.near.hot{color:#ffe7b0;border-color:#c9984a88;background:linear-gradient(180deg,#2a1d10,#140d08)}
+.goal{display:flex;flex-direction:column;gap:2px;margin:8px auto 0;max-width:340px;padding:8px 12px;border-radius:12px;background:linear-gradient(180deg,#241a30,#17111f);border:1px solid #9a78d066}
+.goal b{font-size:11px;letter-spacing:.5px;color:#cbb3f0}
+.goal span{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.4}
+.mut{display:flex;flex-direction:column;gap:3px;margin:10px auto 4px;max-width:340px;padding:12px 14px;border-radius:14px;background:linear-gradient(180deg,#3a2a18,#1a1208);border:1.5px solid var(--gold);box-shadow:0 0 18px #ffae4233}
+.mut b{font-family:var(--disp);font-weight:400;font-size:22px;color:var(--gold)}
+.mut span{font-size:13px;color:var(--ink);line-height:1.45}
+.title .row2.r3 .btn{font-size:13px;padding-left:6px;padding-right:6px;gap:4px}
+.title .row2.r3 .btn svg{width:16px;height:16px;flex:none}
+/* short phones: keep "한 번 더" on the first screen of the result */
+@media (max-height:700px){.over .over-ic{width:52px;height:52px;margin-bottom:2px}.over h2{margin:2px 0}.over .near{margin-top:5px;padding:5px 10px;font-size:12.5px}.over .goal{margin-top:5px;padding:6px 10px}.over .goal span{font-size:12.5px}}

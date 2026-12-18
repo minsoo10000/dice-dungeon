@@ -10,15 +10,16 @@
 (function (root) {
   'use strict';
   var KEY = 'diceDungeon.v1', RUN_KEY = 'diceDungeon.run';
-  var SCHEMA = 2;
+  var SCHEMA = 3;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
   var KEEP_DAYS = 120;
+  var KEEP_WEEKS = 60;
 
   function defaults() {
     return {
       schema: SCHEMA, best: 0, wins: 0, runs: 0, ascMax: 0, asc: 0, bestScore: 0,
-      daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {},
+      daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {}, codex: {}, weekly: {},
       hero: 'wanderer', muted: false, vib: true, shake: true, fast: false, tut: false
     };
   }
@@ -32,12 +33,21 @@
       if (!isObj(d.heroScore)) d.heroScore = {};
       if (isObj(d.daily)) for (var k in d.daily) if (!isObj(d.daily[k])) delete d.daily[k];
       return d;
+    },
+    // v3 (round 6) adds the combo codex (codex[id] = YYYY-MM-DD found) and this week's challenge records
+    // (weekly[YYYYMMDD of Monday] = { floor, won, s, c }). Nothing old changes.
+    2: function (d) {
+      if (!isObj(d.codex)) d.codex = {};
+      if (!isObj(d.weekly)) d.weekly = {};
+      return d;
     }
   };
 
   function trimDaily(d, keep) {
     var ks = Object.keys(d.daily || {}).sort();
     while (ks.length > (keep || KEEP_DAYS)) delete d.daily[ks.shift()];
+    var ws = Object.keys(d.weekly || {}).sort();
+    while (ws.length > KEEP_WEEKS) delete d.weekly[ws.shift()];
     return d;
   }
 

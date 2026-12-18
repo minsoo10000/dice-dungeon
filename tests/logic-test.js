@@ -144,7 +144,8 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   }
   check(DD.newRun(31, { hero: 'nobody' }).hero === 'wanderer', 'unknown hero falls back to the wanderer');
   const g = DD.newRun(32, { hero: 'guardian' }); DD.drain(g); check(g.p.block === 5, 'guardian starts each fight with 5 block');
-  const gb = DD.newRun(33, { hero: 'gambler' }); DD.drain(gb); check(gb.rerolls === DD.newRun(33).rerolls + 1, 'gambler gets an extra reroll');
+  const gb = DD.newRun(33, { hero: 'gambler', rv: 1 }); DD.drain(gb); check(gb.rerolls === DD.newRun(33, { rv: 1 }).rerolls + 1, 'gambler gets an extra reroll');
+  const gb2 = DD.newRun(33, { hero: 'gambler' }); check(gb2.syn.includes('lucky') && gb2.rerolls === gb.rerolls + 2, 'rv 2: the gambler starts with the lucky-hand combo (+2 rerolls on the first turn of a fight)');
   // save/restore mid-run reproduces the exact same future
   const B = require('./bot.js');
   const a1 = DD.newRun(4242); DD.drain(a1);
@@ -203,6 +204,40 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   r = fresh(69); r.e.hp = 5; r.e.poison = 6; r.e.intent = { t: 'buff', v: 1 }; r.e.elite = true; DD.endTurn(r);
   check(r.phase === 'reward' && r.stats.poisonDmg === 6 && r.stats.elites === 1 && r.stats.flawless === 1, 'the run counts poison damage, elites and fights won without losing HP');
   r = fresh(70); put(r, 'blade', 6); check(r.stats.bigHit === 6, 'the run remembers its biggest hit');
+}
+
+// 4b. round 6 (rules v2): combos and weekly twists
+{
+  const fresh = (seed, o) => { const r = DD.newRun(seed, o); DD.drain(r); r.e.block = 0; r.e.hp = r.e.maxHp = 999; return r; };
+  // poison edge: blade hits a poisoned enemy for +2
+  let r = fresh(80); r.cards = [{ id: 'blade', lv: 1, used: false }]; r.syn = ['poison']; r.e.poison = 3; r.dice[0].v = 4; r.dice[0].seal = false; r.chain = 0; r.lastV = null; DD.place(r, 0, 0);
+  check(r.e.hp === 999 - 6, 'poison edge combo: +2 damage to a poisoned enemy');
+  r = fresh(81, { rv: 1 }); r.cards = [{ id: 'blade', lv: 1, used: false }]; r.syn = ['poison']; r.e.poison = 3; r.dice[0].v = 4; r.dice[0].seal = false; r.chain = 0; r.lastV = null; DD.place(r, 0, 0);
+  check(r.e.hp === 999 - 4, 'rules v1 ignore combos (old codes replay the same)');
+  // combos turn on from the deck and relics, and send one event when they do
+  r = DD.newRun(82, { hero: 'wanderer', boon: false }); DD.drain(r);
+  check(r.syn.length === 0, 'the starting wanderer deck has no combo');
+  const s2 = DD.newRun(83, { boon: false }); DD.drain(s2); s2.phase = 'reward'; s2.rewards = [{ kind: 'card', id: 'rampart' }];
+  DD.pickReward(s2, 0, 3); const evs = DD.drain(s2);
+  check(s2.syn.includes('iron') && evs.some(e => e.type === 'syn' && e.id === 'iron'), 'taking a rampart next to a shield turns on the iron wall combo, with one event');
+  const b0 = s2.p.block; s2.phase = 'turn'; s2.cards.forEach(c => c.used = false); const si = s2.cards.findIndex(c => c.id === 'shield'); s2.dice[0].v = 3; s2.dice[0].used = false; s2.dice[0].seal = false; s2.chain = 0; s2.lastV = null; DD.place(s2, 0, si);
+  check(s2.p.block === b0 + 4, 'iron wall: every block gain +1');
+  const alc = DD.newRun(84, { hero: 'alchemist', boon: false }); check(alc.syn.includes('poison'), 'the alchemist starts with the poison edge combo');
+  // weekly twists
+  const W = id => DD.newRun(90, { mut: id, boon: false });
+  check(W('glass').p.maxHp === Math.round(50 * 0.6) && DD.newRun(90, { mut: 'glass', rv: 1, boon: false }).p.maxHp === 50, 'glass cannon: 60% max HP (and only under rules v2)');
+  check(W('rich').gold === 120, 'rich start: 120 gold');
+  check(W('relic').relics.length === 2 && W('relic').p.maxHp === 35, 'relic hunt: two relics, 15 less max HP');
+  check(W('swift').rerolls === DD.newRun(90, { boon: false }).rerolls + 1, 'swift hands: one more reroll');
+  const hv = W('heavy'); let low = 0; for (let i = 0; i < 200; i++) { hv.rerolls = 1; hv.dice.forEach(d => { d.used = false; d.lock = false; d.seal = false; }); DD.reroll(hv); hv.dice.forEach(d => { if (d.v <= 2) low++; }); }
+  check(low === 0, 'heavy dice: no 1 or 2 is ever rolled');
+  const ch = W('chain'); ch.cards = [{ id: 'blade', lv: 1, used: false }, { id: 'blade', lv: 1, used: false }]; ch.e.block = 0; ch.dice[0].v = 3; ch.dice[1].v = 3; ch.dice.forEach(d => d.seal = false); DD.place(ch, 0, 0); const h1 = ch.e.hp; DD.place(ch, 1, 1);
+  check(h1 - ch.e.hp === 3 + 1 + 1, 'chain festival: chain bonus +1');
+  for (const m of DD.MUT_ORDER) {
+    let w = 0, end = 0; const n = 300;
+    for (let i = 0; i < n; i++) { const s = playRun(Object.assign({}, DD, { newRun: (seed, o) => newRunRaw(seed, Object.assign({}, o, { mut: m })) }), 500000 + i * 31, {}); if (s.phase === 'won') w++; if (s.phase === 'won' || s.phase === 'lost') end++; }
+    check(end === n && w / n >= 0.2 && w / n <= 0.6, `weekly twist ${m}: every run ends, bot wins ${(w / n * 100).toFixed(0)}% (20-60%)`);
+  }
 }
 
 // 5. balance sim
