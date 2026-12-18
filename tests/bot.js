@@ -32,7 +32,7 @@ function botTurn(DD, s) {
 }
 function lowestCard(s) { return s.cards.reduce((m, c, k) => c.lv < s.cards[m].lv ? k : m, 0); }
 function upgradeTarget(DD, s) {
-  const up = s.cards.map((c, i) => i).filter(i => s.cards[i].lv < DD.MAX_LV);
+  const up = s.cards.map((c, i) => i).filter(i => s.cards[i].lv < (DD.capLv ? DD.capLv(s) : DD.MAX_LV));
   if (!up.length) return -1;
   const atk = up.filter(i => DD.CARDS[s.cards[i].id].kind === 'atk');
   return (atk.length ? atk : up)[0];

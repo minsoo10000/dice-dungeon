@@ -1,4 +1,5 @@
 // Balance pass for the adventure map (round 8: one run from 1-1 to 6-8, HP and deck carry over).
+// Round 9 multiplies every stage by DEPTH on top of this table and adds permanent upgrades; see tools/meta-tune.js.
 // Finds each stage's strength factor and star goal with the test bot, then prints the STAGE_TUNE table
 // to paste into src/engine.js. Run after `node tools/build.js`.
 //   node tools/stage-tune.js [runs=400]

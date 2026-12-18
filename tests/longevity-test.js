@@ -43,8 +43,16 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(st['1-1'] === 7 && st['1-2'] === 5 && !('2-1' in st) && !('x-1' in st) && !('2-2' in st), 'stage stars keep only the three star bits, broken entries are dropped');
   const s4 = SV.migrate({ schema: 4, best: 3, stages: { '1-1': 3, '2-8': 1 } });
   check(SV.SCHEMA >= 5 && s4.schema === SV.SCHEMA && s4.best === 3 && s4.stages['2-8'] === 1 && s4.chainBest === 0 && s4.chainRuns === 0 && s4.chainWins === 0, 'schema 4 saves (round 7) keep their stars and start the map record at zero');
-  const s5 = SV.migrate({ schema: 5, chainBest: 99, chainRuns: -3, chainWins: 'x' });
-  check(s5.chainBest === 48 && s5.chainRuns === 0 && s5.chainWins === 0, 'map records are clamped to sane numbers');
+  const s5 = SV.migrate({ schema: 5, chainBest: 99.7, chainRuns: -3, chainWins: 'x', stages: { '1-1': 3 } });
+  check(s5.chainBest === 99 && s5.chainRuns === 0 && s5.chainWins === 0, 'map records are clamped to sane numbers (the tower lets the best record pass 48)');
+  check(SV.SCHEMA >= 6 && s5.schema === SV.SCHEMA && s5.runes === 0 && !Object.keys(s5.upg).length && !Object.keys(s5.heroXp).length && s5.stages['1-1'] === 3, 'schema 5 saves (round 8) keep their stars and start with no runes, upgrades or hero XP');
+  const s6 = SV.migrate({ schema: 6, runes: 1234.9, upg: { atk: 7, hp: 2.5, def: -1, heal: 'x', '__proto__x': 3, rune: 1e9 }, heroXp: { guardian: 500, gambler: -4, 'bad key!': 3 } });
+  check(s6.runes === 1234 && s6.upg.atk === 7 && s6.upg.hp === 2 && !('def' in s6.upg) && !('heal' in s6.upg) && s6.upg.rune === 1e9 && s6.heroXp.guardian === 500 && !('gambler' in s6.heroXp) && Object.keys(s6.heroXp).length === 1, 'runes, upgrade levels and hero XP are cleaned up');
+  const big = SV.migrate({ schema: 6, chainBest: 9e15, runes: 1e300, upg: { atk: 1e200 }, heroXp: { guardian: 1.7e308 } });
+  check(big.chainBest === 9e15 && big.runes === 1e300 && big.upg.atk === 1e200 && big.heroXp.guardian === 1.7e308, 'no top on records, runes, upgrade levels or hero XP');
+  const inf = SV.migrate(JSON.stringify({ schema: 6, runes: 1e999, upg: { atk: 'Infinity' } }));
+  check(inf.runes === 0 && !('atk' in inf.upg) && JSON.stringify(inf).indexOf('null') < 0, 'Infinity and NaN never get into a save');
+  check(SV.migrate({ schema: 6, runes: -5, upg: [1], heroXp: 'x' }).runes === 0 && !Array.isArray(SV.migrate({ schema: 6, upg: [1] }).upg), 'broken growth records give clean ones');
   const w = { schema: 2, weekly: {} }; for (let i = 0; i < 90; i++) w.weekly[String(20270104 + i * 100)] = { floor: 1, won: false };
   check(Object.keys(SV.migrate(w).weekly).length === 60, 'weekly records are trimmed to the last 60 weeks');
   const twice = SV.migrate(JSON.stringify(SV.migrate(fx('save-v1-round4.json'))));
