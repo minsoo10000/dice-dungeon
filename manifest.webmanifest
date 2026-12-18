@@ -1,7 +1,7 @@
 {
-  "name": "주사위 던전",
+  "name": "주사위 던전 · Dice Dungeon",
   "short_name": "주사위 던전",
-  "description": "주사위를 굴려 카드에 놓고 10층 아래의 군주를 쓰러뜨리는 로그라이트. 한 번 열면 인터넷 없이도 돼요.",
+  "description": "주사위를 굴려 카드에 놓고 몬스터를 쓰러뜨리는 로그라이트. Roll dice, drop them on cards and knock the monsters down. Works offline once opened.",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

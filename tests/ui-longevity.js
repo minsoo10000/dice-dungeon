@@ -9,7 +9,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function boot(url, saved, run, map) {
   const errors = [];
-  const dom = new JSDOM(html, { url: url || 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
+  const dom = new JSDOM(html, { url: url || 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) { Object.defineProperty(w.navigator, 'languages', { value: ['ko-KR'], configurable: true }); Object.defineProperty(w.navigator, 'language', { value: 'ko-KR', configurable: true }); 
     w.onerror = m => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' '));
     if (saved) w.localStorage.setItem('diceDungeon.v1', saved);
     if (run) w.localStorage.setItem('diceDungeon.run', run);
@@ -24,7 +24,7 @@ function boot(url, saved, run, map) {
   {
     const { w, d, errors, click } = boot(null, fx('save-v1-launch.json'));
     const st = w.DDUI.state().store;
-    check(st.schema === w.DDSAVE.SCHEMA && st.schema >= 3 && st.best === 4 && st.muted === true && d.querySelector('.stats b').textContent === '4', 'a first-release save opens with its best floor');
+    check(st.schema === w.DDSAVE.SCHEMA && st.schema >= 3 && st.best === 4 && st.muted === true && d.getElementById('newBtn').textContent.includes('4층'), 'a first-release save opens with its best floor');
     click(d.getElementById('setBtn')); click(d.getElementById('tgVib'));
     const back = JSON.parse(w.localStorage.getItem('diceDungeon.v1'));
     check(back.schema === w.DDSAVE.SCHEMA && back.best === 4 && back.daily['2026-12-16'].floor === 4 && back.codex && back.weekly, 'the next save writes the new schema and keeps the old days');
@@ -53,7 +53,7 @@ function boot(url, saved, run, map) {
     check(d.getElementById('bkApply') && d.querySelector('.sheet .stats b').textContent === '7', 'a games box backup shows what it holds before replacing');
     click(d.getElementById('bkApply'));
     check(w.DDUI.state().store.best === 7 && JSON.parse(w.localStorage.getItem('diceDungeon.v1')).best === 7 && JSON.parse(w.localStorage.getItem('diceDungeon.v1')).schema === w.DDSAVE.SCHEMA, 'confirming replaces the records');
-    check(!w.DDUI.state().backup && d.querySelector('.stats b').textContent === '7' && d.body.textContent.includes('기록을 불러왔어요'), 'the title shows the loaded records');
+    check(!w.DDUI.state().backup && d.getElementById('newBtn').textContent.includes('7층') && d.body.textContent.includes('기록을 불러왔어요'), 'the title shows the loaded records');
     click(d.getElementById('setBtn')); click(d.getElementById('bkBtn')); key('Escape');
     check(!w.DDUI.state().backup && w.DDUI.state().menu, 'Escape leaves the backup sheet');
     check(errors.length === 0, 'backup: no script errors' + (errors.length ? ': ' + errors[0] : ''));
@@ -76,7 +76,7 @@ function boot(url, saved, run, map) {
     code = rec.c;
     check(w.DD.verifyCode(code).ok, 'that code verifies');
     click(d.getElementById('homeBtn'));
-    check(d.getElementById('dailyBtn').textContent.includes(' · ' + rec.s + '점'), 'the title shows today\'s best score');
+    check(d.getElementById('dailyBtn').textContent.includes(rec.s + '점'), 'the title shows today\'s best score');
     check(errors.length === 0, 'daily: no script errors' + (errors.length ? ': ' + errors[0] : ''));
   }
   // 4. opening a #v= link
@@ -144,10 +144,17 @@ function boot(url, saved, run, map) {
   // 6. the adventure map: one run from 1-1, carried on until the hero falls (round 8)
   let mapJson = null, recJson = null;
   {
+    const t = boot(); t.click(t.d.getElementById('playBtn')); await wait(1200);
+    const st = t.w.DDUI.state();
+    check(st.mode === 'play' && st.S.stage && st.S.stage.id === '1-1' && t.d.getElementById('coach'), 'one tap starts the adventure at 1-1 with the short guide');
+    check(t.errors.length === 0, 'one-tap start: no script errors');
+  }
+  {
     const { w, d, errors, click, key } = boot();
     const UI = w.DDUI, DD = w.DD;
     const mb = d.getElementById('mapBtn');
-    check(mb && mb.classList.contains('pri') && mb.textContent.includes('1-1부터'), 'a new player sees the adventure map first, starting at 1-1');
+    const pb = d.getElementById('playBtn');
+    check(mb && pb && pb.textContent.includes('시작하기') && !d.getElementById('contBtn'), 'a new player sees one big start button and a map button');
     click(mb);
     check(UI.state().stageMap && UI.state().stageMap.ch === 1 && d.querySelectorAll('.snode').length === 8 && d.querySelectorAll('.snode.locked').length === 7 && d.querySelector('.snode.next').dataset.stage === '1-1', 'the map shows chapter 1 with 1-1 as the place to start');
     check(d.getElementById('stPlay').textContent.includes('1-1부터') && d.querySelector('.srun').textContent.includes('아직 없어요'), 'the start button always starts at 1-1; no start bonus yet');
@@ -178,7 +185,7 @@ function boot(url, saved, run, map) {
     check(d.querySelector('.goal') && d.querySelector('.goal').textContent.includes('시작 보너스') && st.runes > 0 && d.querySelector('.sover .stats').textContent.includes('얻은 룬'), 'the result shows the runes won and the next start bonus');
     // spend runes on a permanent upgrade (round 9)
     const r0 = st.runes; click(d.getElementById('upgBtn')); await wait(30);
-    check(UI.state().upgOpen && d.querySelectorAll('.supg .urow').length === 5 && d.querySelector('.supg .hlv').textContent.includes('Lv'), 'the upgrade sheet lists five upgrades and the hero level');
+    check(UI.state().upgOpen && d.querySelectorAll('.supg .urow').length === 6 && d.querySelector('.supg .hlv').textContent.includes('Lv'), 'the upgrade sheet lists six upgrades (relic slots too) and the hero level');
     const cheap = [...d.querySelectorAll('[data-upg]')].find(b => !b.hasAttribute('aria-disabled'));
     if (cheap) { const id = cheap.dataset.upg; click(cheap); await wait(30); check(UI.state().store.upg[id] === 1 && UI.state().store.runes < r0 && JSON.parse(w.localStorage.getItem('diceDungeon.v1')).upg[id] === 1, 'buying an upgrade spends runes and is saved'); }
     else check(false, 'three stages give enough runes for the cheapest upgrade (' + r0 + ')');
@@ -201,7 +208,7 @@ function boot(url, saved, run, map) {
     const runJson = ten.w.localStorage.getItem('diceDungeon.run');
     const { w, d, errors, click } = boot(null, recJson, runJson, mapJson);
     const mb = d.getElementById('mapBtn');
-    check(d.getElementById('contBtn') && mb.textContent.includes('1-4 이어하기'), 'the 10-floor run and the map run are both kept');
+    check(d.getElementById('contBtn') && d.getElementById('playBtn').textContent.includes('이어하기') && d.getElementById('playBtn').textContent.includes('1-4'), 'the 10-floor run and the map run are both kept');
     click(mb);
     check(d.getElementById('stPlay').textContent.includes('이어하기') && d.querySelector('.srun').textContent.includes('1-4'), 'the map offers to carry on the run in progress');
     click(d.getElementById('stPlay')); await wait(200);
@@ -213,7 +220,7 @@ function boot(url, saved, run, map) {
     const rec = { schema: 6, runes: 5000, upg: { atk: 4, hp: 2 }, heroXp: { wanderer: 2000 }, chainBest: 60, stages: { '1-1': 7 } };
     const { w, d, errors, click } = boot(null, JSON.stringify(rec));
     const UI = w.DDUI, lv = w.DD.heroLevel(2000).lv;
-    check(d.getElementById('mapBtn').textContent.includes('최고 탑 12층'), 'the title shows a best record in the tower');
+    check(d.getElementById('bestChip').textContent.includes('최고 탑 12층'), 'the title shows a best record in the tower');
     click(d.getElementById('mapBtn')); await wait(20);
     check(d.querySelector('.srun').textContent.includes('끝없는 탑') && d.getElementById('stPlay').textContent.includes('Lv ' + lv) && d.querySelector('.upgbtn.can'), 'the map shows the tower record, the hero level and that an upgrade can be bought');
     click(d.getElementById('upgBtn')); await wait(20);
@@ -228,7 +235,7 @@ function boot(url, saved, run, map) {
     while (w.DD.chainCleared(t) < 50 && t.phase !== 'lost' && k++ < 80000) { if (t.phase === 'turn') botTurn(w.DD, t); else if (t.phase === 'reward') botReward(w.DD, t); else botRoom(w.DD, t); w.DD.drain(t); }
     check(t.stage.id === 'T3', 'a strong run reaches the third tower floor (' + t.stage.id + ')');
     const b2 = boot(null, JSON.stringify(rec), null, w.DD.serialize(t));
-    check(b2.d.getElementById('mapBtn').textContent.includes('탑 3층 이어하기'), 'the title offers to carry on at 탑 3층');
+    check(b2.d.getElementById('playBtn').textContent.includes('이어하기') && b2.d.getElementById('playBtn').textContent.includes('탑 3층'), 'the title offers to carry on at 탑 3층');
     b2.click(b2.d.getElementById('mapBtn')); await wait(20);
     check(b2.w.DDUI.state().stageMap.ch === 6 && b2.d.querySelector('.srun').textContent.includes('탑 3층'), 'the map opens at chapter 6 for a run in the tower');
     b2.click(b2.d.getElementById('stPlay')); await wait(300);

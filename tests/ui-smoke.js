@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const { JSDOM } = require(process.env.JSDOM_PATH || 'jsdom');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const errors = [];
-const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) { w.onerror = (m) => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' ')); } });
+const dom = new JSDOM(html, { url: 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) { Object.defineProperty(w.navigator, 'languages', { value: ['ko-KR'], configurable: true }); Object.defineProperty(w.navigator, 'language', { value: 'ko-KR', configurable: true });  w.onerror = (m) => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' ')); } });
 const w = dom.window, d = w.document;
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures++; };
