@@ -48,6 +48,11 @@ function botReward(DD, s) {
 }
 function botRoom(DD, s) {
   const hpr = s.p.hp / s.p.maxHp;
+  if (s.phase === 'boon') {
+    const pref = ['relic', 'maxhp', 'forge', 'card', 'gold', 'dice', 'pact'];
+    const i = s.boons.reduce((m, k, j) => pref.indexOf(k) < pref.indexOf(s.boons[m]) ? j : m, 0);
+    return DD.chooseBoon(s, i);
+  }
   if (s.phase === 'map') {
     const score = d => ({ fight: 2, elite: hpr > 0.75 ? 3 : 0, rest: hpr < 0.5 ? 5 : 1, shop: s.gold >= 80 ? 4 : 0.5, event: 2.5 }[d.t]);
     const i = score(s.doors[0]) >= score(s.doors[1]) ? 0 : 1;
@@ -81,6 +86,8 @@ function botRoom(DD, s) {
       let i = opts[0].ok ? 0 : 1;
       if (s.event.id === 'spring') i = hpr < 0.7 ? 0 : 1;
       if (s.event.id === 'altar' && hpr < 0.5) i = 1;
+      if (s.event.id === 'smith') i = opts[0].ok ? 0 : opts[1].ok && hpr > 0.6 ? 1 : 2;
+      if (s.event.id === 'chest') i = hpr > 0.5 ? 0 : 1;
       DD.eventChoose(s, i);
     }
     return DD.leaveRoom(s);
