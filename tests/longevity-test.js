@@ -37,6 +37,10 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
     check(d.schema === SV.SCHEMA && d.best === 0 && typeof d.daily === 'object', `garbage in storage (${JSON.stringify(g)}) gives clean records`);
   }
   check(typeof b.codex === 'object' && typeof b.weekly === 'object' && (c2 => typeof c2 === 'object' && !Array.isArray(c2) && !Object.keys(c2).length)(SV.migrate({ schema: 2, best: 5, codex: [1] }).codex), 'schema 2 saves get an empty codex and weekly records');
+  const s3 = SV.migrate({ schema: 3, best: 6, wins: 1, codex: { echo: '2026-12-18' }, weekly: {} });
+  check(s3.schema === SV.SCHEMA && SV.SCHEMA >= 4 && s3.best === 6 && s3.wins === 1 && s3.codex.echo && typeof s3.stages === 'object' && !Object.keys(s3.stages).length, 'schema 3 saves (round 6) keep their records and get an empty stage map');
+  const st = SV.migrate({ schema: 4, stages: { '1-1': 7, '1-2': 13, '2-1': 'x', 'x-1': 3, '2-2': -1 } }).stages;
+  check(st['1-1'] === 7 && st['1-2'] === 5 && !('2-1' in st) && !('x-1' in st) && !('2-2' in st), 'stage stars keep only the three star bits, broken entries are dropped');
   const w = { schema: 2, weekly: {} }; for (let i = 0; i < 90; i++) w.weekly[String(20270104 + i * 100)] = { floor: 1, won: false };
   check(Object.keys(SV.migrate(w).weekly).length === 60, 'weekly records are trimmed to the last 60 weeks');
   const twice = SV.migrate(JSON.stringify(SV.migrate(fx('save-v1-round4.json'))));
