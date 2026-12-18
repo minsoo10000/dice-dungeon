@@ -15,6 +15,9 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
 
 (async () => {
   check(!!d.getElementById('newBtn') && d.body.textContent.includes('주사위 던전'), 'title screen renders');
+  check(!d.querySelector('script[src], link[href^="http"]') && !w.adsbygoogle && !w.adBreak, 'with no publisher ID set, nothing loads from outside (no ads, no web font)');
+  check(/@font-face\{font-family:'Black Han Sans';src:url\(data:font\/woff2/.test(html), 'the title font is built into the page');
+  check(!!d.querySelector('a[href="privacy.html"]') && !d.querySelector('.adunit'), 'title links the privacy page and shows no ad slot');
   click(d.getElementById('helpBtn')); check(d.body.textContent.includes('하는 법'), 'help opens');
   click(d.getElementById('closeHelp')); check(!!d.getElementById('newBtn'), 'help closes to title');
   check(d.querySelectorAll('[data-hero]').length === 4 && d.querySelectorAll('.hpick.locked').length === 3, 'hero picker shows 4 heroes, 3 locked');

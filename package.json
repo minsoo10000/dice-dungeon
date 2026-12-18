@@ -6,7 +6,7 @@
   "scripts": {
     "start": "npx --yes serve -l 5173 .",
     "test": "node tests/logic-test.js",
-    "test:ui": "node tests/ui-smoke.js"
+    "test:ui": "node tests/ui-smoke.js && node tests/ads-smoke.js"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"

@@ -48,7 +48,7 @@
 - 캐릭터 4종·몬스터 17종, 카드·유물·상태 아이콘, 던전 배경은 모두 이 저장소에서 코드(SVG)로 직접 그린 것입니다. 외부 이미지 파일은 없습니다.
 - 지역 4곳(이끼 동굴, 잊힌 지하묘지, 불타는 심연, 군주의 왕좌)마다 배경 색과 불씨가 바뀝니다.
 - 3D로 굴러가는 주사위, 타격·피해 숫자·화면 흔들림·입자 효과, 적 행동 연출, 처치·보스 배너.
-- 제목 글꼴: [Black Han Sans](https://fonts.google.com/specimen/Black+Han+Sans) (SIL Open Font License), Google Fonts에서 불러오고 실패하면 시스템 글꼴을 씁니다.
+- 제목 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans) (SIL Open Font License 1.1, `fonts/OFL.txt`). 게임에 쓰는 글자만 남긴 41KB 파일을 `index.html` 안에 넣어서 외부에서 아무것도 불러오지 않습니다.
 - `prefers-reduced-motion`을 켜 두면 흔들림과 입자 효과가 꺼집니다.
 
 ## 실행
@@ -66,7 +66,7 @@ GitHub Pages: Settings > Pages에서 `main` 브랜치 `/ (root)`를 고르면 �
 
 ```bash
 npm test             # 규칙 테스트 + 봇 3,000판 밸런스 검사 (의존성 없음)
-npm install && npm run test:ui   # jsdom으로 실제 화면을 클릭해 보는 테스트
+npm install && npm run test:ui   # jsdom으로 실제 화면을 클릭해 보는 테스트 + 광고 테스트
 ```
 
 밸런스 측정값(봇 판수 기준, 2026-12-16, 모험가):
@@ -84,9 +84,13 @@ npm install && npm run test:ui   # jsdom으로 실제 화면을 클릭해 보는
 - `tests/logic-test.js`: 규칙·결정성·밸런스 테스트
 - `tests/bot.js`: 자동 플레이 봇
 - `tests/ui-smoke.js`: 화면 클릭 테스트
+- `tests/ads-smoke.js`: 광고가 기본으로 꺼져 있는지, 미리보기와 부활 흐름 테스트
+- `privacy.html`: 개인정보 처리방침 (한국어·영어)
+- `ADS.md`: 광고 설정과 AdSense 신청 순서
 
 ## 메모
 
-- 서버, 광고, 추적 없음. 기록은 이 브라우저의 localStorage에만 저장됩니다.
+- 서버와 추적 없음. 기록은 이 브라우저의 localStorage에만 저장됩니다.
+- 광고는 기본으로 꺼져 있습니다. 켜는 법은 [ADS.md](ADS.md). 주소 끝에 `?adsdemo=1`을 붙이면 광고 자리를 회색 상자로 미리 볼 수 있습니다.
 - 진행 중인 판은 `diceDungeon.run`, 기록과 설정은 `diceDungeon.v1`에 저장됩니다.
-- 효과음은 Web Audio로 합성합니다. 진동은 지원하는 브라우저(주로 안드로이드)에서만 됩니다.
+- 효과음은 Web Audio로 합성합니다. 아이폰에서 전화나 앱 전환 뒤 소리가 멈추면 화면을 한 번 누르면 다시 켜집니다. 진동은 지원하는 브라우저(주로 안드로이드)에서만 됩니다.
