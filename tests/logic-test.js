@@ -278,7 +278,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(p1.p.maxHp === p0.p.maxHp + 7 + (p1.relics.includes('heart') ? 12 : 0) && p1.p.hp === p1.p.maxHp && lv(p1) === lv(p0) + 3 && p1.relics.length === 2 && !p1.relics.includes('phoenix'), 'the start bonus adds max HP, card upgrades and relics');
   check(p2.stage.bonus.hp === 999 && p2.p.maxHp >= p0.p.maxHp + 999 && lv(p2) === lv(p0) + 99 && p2.relics.length >= 3 && new Set(p2.relics).size === p2.relics.length && !p2.relics.includes('phoenix'), 'the start bonus has no top: every point of HP and every upgrade lands, relics stop only when there are none left');
   const p3 = DD.newChain({ hero: 'guardian', seed: 9, bonus: { hp: 1e300, ups: 1e12, relics: 1e9 } });
-  check(isFinite(p3.p.maxHp) && p3.cards.every(c => isFinite(c.lv)) && lv(p3) >= lv(p0) + 1e12 - p3.cards.length && Object.keys(DD.RELICS).length - 1 === p3.relics.length, 'a huge start bonus stays finite and is still spread over every card');
+  check(isFinite(p3.p.maxHp) && p3.cards.every(c => isFinite(c.lv)) && lv(p3) >= lv(p0) + 1e12 - p3.cards.length && p3.relics.length === DD.relicSlots(p3), 'a huge start bonus stays finite, is spread over every card, and fills the relic slots');
   // within a stage: a reward between fights, no gold, no forks
   let two = null; for (let i = 0; i < 60 && !two; i++) { const s = DD.newChain({ seed: i }); DD.drain(s); let k = 0; while (s.stage.done.length < 2 && s.phase !== 'lost' && k++ < 400) step(s); if (s.phase === 'reward') step(s); if (s.phase === 'turn' && s.stage.id === '1-3') { while (s.phase === 'turn' && k++ < 600) step(s); if (s.phase === 'reward' && s.stage.i === 1) two = s; } }
   check(!!two && two.rewards.length >= 2 && two.lastGold === 0, 'after the first fight of a stage comes a reward, with no gold');
@@ -327,7 +327,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(tw.every(d => d.goal === null && d.fights.length >= 1 && d.fights.every(f => DD.ENEMIES[f.id])) && tw[3].hp > tw[0].hp && tw[4].dmg > tw[3].dmg && tw[0].hp > DD.stageAt('6-7').hp, 'tower floors have no star goal and keep getting stronger');
   check(DD.STAGES.every((d, i) => i === 0 || d.hp / DD.STAGES[i - 1].hp > 0.5), 'stage strength has no sudden drops');
   // permanent upgrades and hero levels: no top level, rising cost
-  check(DD.UPG_ORDER.length === 5 && DD.UPG_ORDER.every(id => { for (let L = 0; L < 400; L++) if (!(DD.upgCost(id, L + 1) > DD.upgCost(id, L)) || !isFinite(DD.upgCost(id, L + 1))) return false; return DD.UPG[id].t(7).length > 1 && DD.UPG[id].d.length > 1; }), 'every upgrade costs more each level and has no last level');
+  check(DD.UPG_ORDER.length === 6 && DD.UPG_ORDER.every(id => { for (let L = 0; L < 400; L++) if (!(DD.upgCost(id, L + 1) > DD.upgCost(id, L)) || !isFinite(DD.upgCost(id, L + 1))) return false; return DD.UPG[id].t(7).length > 1 && DD.UPG[id].d.length > 1; }), 'every upgrade costs more each level and has no last level');
   check(DD.heroLevel(0).lv === 1 && DD.heroLevel(DD.heroNeed(1)).lv === 2 && DD.heroLevel(1e9).lv > 100 && DD.heroLevel(1e9).into < DD.heroLevel(1e9).need, 'hero levels go on with no top level');
   const pw = DD.power({ atk: 10, hp: 5, def: 3, heal: 0, rune: 2 }, 6);
   check(Math.abs(pw.atk - 2 * 1.2) < 1e-9 && Math.abs(pw.hp - 1.5 * 1.2) < 1e-9 && Math.abs(pw.def - 1.3) < 1e-9 && Math.abs(pw.rune - 1.2) < 1e-9 && Math.abs(pw.heal - 0.15) < 1e-9 && DD.power({ heal: 500 }, 1).heal < 1, 'power: +10% a level, +4% damage and HP a hero level, healing never passes 100%');
@@ -347,6 +347,30 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(sc.every(e => e.xp === DD.stageRunes(DD.stageAt(e.id).idx) && e.runes === Math.round(e.xp * 2)) && st.stage.runes === sc.reduce((x, e) => x + e.runes, 0) && sc[50].runes > sc[2].runes, 'every stage gives runes (more further in, +10% a rune level) and XP');
   const st2 = DD.restore(DD.serialize(st));
   check(st2 && st2.pw.atk === st.pw.atk && st2.stage.runes === st.stage.runes && st2.stage.id === st.stage.id, 'a saved tower run keeps its power and runes');
+  // round 10: dice hands, relic slots and relic pairs (adventure map only)
+  const HO = DD.handOf;
+  check(HO([1, 2, 3, 5, 5]) === 'pair' && HO([2, 2, 4, 4, 6]) === 'two' && HO([3, 3, 3, 1, 6]) === 'three' && HO([1, 2, 3, 4, 6]) === 'run4' && HO([2, 2, 5, 5, 5]) === 'full' && HO([2, 3, 4, 5, 6]) === 'run5' && HO([6, 6, 6, 6, 1]) === 'four' && HO([4, 4, 4, 4, 4]) === 'five' && HO([1, 2, 4, 5, 6]) === 'none' && HO([1, 1, 2, 3, 4, 5]) === 'run5', 'dice hands are read from the dice');
+  check(DD.HAND_ORDER.every((id, k) => k === 0 || DD.HANDS[id].m > DD.HANDS[DD.HAND_ORDER[k - 1]].m - 0.25), 'better hands multiply more');
+  const hs = DD.newChain({ hero: 'wanderer', seed: 11 }); hs.e.hp = 9999; hs.e.block = 0; hs.dice.forEach((d, k) => { d.v = [5, 5, 5, 2, 2][k]; });
+  check(DD.handNow(hs) === 'full', 'before a die is placed the hand follows the dice');
+  const hci = hs.cards.findIndex(c => c.id === 'blade'); DD.place(hs, 0, hci); const he = DD.drain(hs), hh = he.find(e => e.type === 'hit');
+  check(hs.hand && hs.hand.id === 'full' && he.some(e => e.type === 'hand' && e.id === 'full') && hh && hh.calc && hh.calc.hm === 2 && hh.calc.hb === 4 && hh.v === Math.round((5 + 4) * 2), `a full house adds 4 and doubles a blade hit (${hh && hh.v})`);
+  hs.dice[3].v = 6; check(DD.handNow(hs) === 'full', 'the hand stays set for the rest of the turn');
+  hs.stage.hl.full = 3; check(DD.handVal(hs, 'full').m === 2.5 && DD.handVal(hs, 'full').b === 8 && DD.handLv(hs, 'pair') === 1, 'hand levels raise base and multiplier, with no top');
+  check(DD.handVal(Object.assign({}, hs, { stage: Object.assign({}, hs.stage, { hl: { five: 1e300 } }) }), 'five').m > 1e299, 'hand levels stay finite at any size');
+  const ten = DD.newRun(5, { hero: 'wanderer', boon: false }); ten.e.hp = 9999; ten.e.block = 0; ten.dice.forEach((d, k) => { d.v = [5, 5, 5, 2, 2][k]; });
+  DD.place(ten, 0, ten.cards.findIndex(c => c.id === 'blade')); const th = DD.drain(ten).find(e => e.type === 'hit');
+  check(th && th.v === 5 && !th.calc && !ten.hand, 'the 10-floor run has no dice hands (its share codes replay as before)');
+  let handR = 0; for (let i = 0; i < 40; i++) { const r = DD.newChain({ seed: 100 + i }); r.e.hp = 1; r.dice[0].v = 6; DD.place(r, 0, r.cards.findIndex(c => DD.CARDS[c.id].kind === 'atk' && DD.COND[DD.CARDS[c.id].cond].ok(6))); DD.drain(r); if (r.phase === 'reward' && r.rewards.some(o => o.kind === 'hand')) { handR++; const k = r.rewards.findIndex(o => o.kind === 'hand'), id = r.rewards[k].id; DD.pickReward(r, k); if (handR === 1) check(r.stage.hl[id] === 2, 'a hand reward levels that hand up for the run'); } }
+  check(handR > 5, `dice hand rewards show up between fights (${handR} of 40)`);
+  const rs = DD.newChain({ hero: 'wanderer', seed: 3, bonus: { relics: 9 } });
+  check(DD.relicSlots(rs) === 5 && rs.relics.length === 5 && DD.relicsFull(rs) && DD.relicSlots(DD.newChain({ seed: 3, up: { slot: 2 } })) === 7 && !rs.relics.includes('purse') && !rs.relics.includes('coupon'), 'the map has 5 relic slots, more with the slot upgrade, and no gold relics');
+  rs.phase = 'reward'; rs.rewards = [{ kind: 'relic', id: 'phoenix' }]; const old = rs.relics[1];
+  check(!DD.pickReward(rs, 0) && rs.relics.length === 5, 'a relic with every slot full needs one to give up');
+  rs.phase = 'reward'; check(DD.pickReward(rs, 0, 1) && rs.relics.includes('phoenix') && !rs.relics.includes(old) && rs.relics.length === 5, 'a new relic takes the place of the one given up');
+  const rp1 = DD.newChain({ seed: 6, bonus: { relics: 0 } }); rp1.phase = 'reward'; rp1.relics = ['heart']; rp1.rewards = [{ kind: 'relic', id: 'shell' }]; DD.pickReward(rp1, 0);
+  const rp2 = DD.newRun(6, { hero: 'wanderer', boon: false }); rp2.phase = 'reward'; rp2.relics = ['heart']; rp2.rewards = [{ kind: 'relic', id: 'shell' }]; DD.pickReward(rp2, 0);
+  check(rp1.syn.includes('ironheart') && !rp2.syn.includes('ironheart'), 'relic pairs light up in the map and not in the 10-floor run');
   // no limits (round 9): push every number to extreme sizes; everything stays finite and a save still loads
   const finite = o => JSON.stringify(o, (k, v) => { if (typeof v === 'number' && !isFinite(v)) throw new Error('not finite at ' + k); return v; }) && true;
   const huge = DD.newChain({ hero: 'wanderer', seed: 4, up: { atk: 1e12, hp: 1e12, def: 1e12, heal: 1e12, rune: 1e12 }, lv: 1e15, bonus: { hp: 1e300, ups: 1e9, relics: 50 } });

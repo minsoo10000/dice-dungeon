@@ -38,13 +38,15 @@ function upgradeTarget(DD, s) {
   return (atk.length ? atk : up)[0];
 }
 function botReward(DD, s) {
-  const o = s.rewards;
+  const o = s.rewards, at = k => o.findIndex(x => x.kind === k);
   let i = -1;
-  if (s.p.hp < s.p.maxHp * 0.4) i = o.findIndex(x => x.kind === 'heal');
-  if (i < 0) i = o.findIndex(x => x.kind === 'relic');
-  if (i < 0) i = o.findIndex(x => x.kind === 'card');
+  if (s.p.hp < s.p.maxHp * 0.4) i = at('heal');
+  if (i < 0) i = at('relic');
+  if (i < 0 && s.cards.length >= 5) i = at('hand'); // the adventure map: a fuller deck levels its dice hands
+  if (i < 0) i = at('card');
+  if (i < 0) i = at('hand');
   if (i < 0) i = 0;
-  const rep = o[i].kind === 'card' && s.cards.length >= DD.MAX_SLOTS ? lowestCard(s) : undefined;
+  const rep = o[i].kind === 'card' && s.cards.length >= DD.MAX_SLOTS ? lowestCard(s) : o[i].kind === 'relic' && DD.relicsFull && DD.relicsFull(s) ? 0 : undefined;
   DD.pickReward(s, i, rep);
 }
 function botRoom(DD, s) {

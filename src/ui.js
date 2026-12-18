@@ -232,24 +232,33 @@
       const ok = unlocked(id), h = DD.HEROES[id];
       return `<button class="hpick${id === store.hero ? ' on' : ''}${ok ? '' : ' locked'}" data-hero="${id}" aria-label="${esc(h.name)}${ok ? '' : ', 잠김'}"><span class="hs">${heroSpr(id)}</span><span class="hn">${ok ? esc(h.name) : UIC.lock}</span></button>`;
     }).join('');
-    app.innerHTML = `<div class="title">
-      <div class="scene"><div class="bg">${bgSvg()}</div>
+    const tile = (id, icon, label, badge, extra) => `<button class="tic${extra || ''}" id="${id}"><span class="ti">${icon}${badge ? `<em>${badge}</em>` : ''}</span><span class="tl">${label}</span></button>`;
+    const hl = heroLv(store.hero).lv;
+    const playSub = sm ? `${DD.stageName(sm.stage.id)} · ${esc(DD.HEROES[sm.hero].name)}` : store.chainBest ? `1-1부터 · ${esc(H.name)} Lv ${fmt(hl)}` : '한 번 누르면 바로 시작해요';
+    app.innerHTML = `<div class="title t2">
+      <div class="scene"><div class="bg">${bgSvg()}</div><div class="glow"></div>
         <div class="heroT"><div class="spr">${heroSpr(store.hero)}</div></div>
-        <div class="foeT"><div class="spr">${SPRITES.lord()}</div></div>
-        <div class="bigdie"><div class="cube">${[1, 2, 3, 4, 5, 6].map(v => faceHtml(v)).join('')}</div></div>
-        <div class="logo"><h1>주사위 던전</h1><div class="tag">주사위를 굴려 카드에 놓고, 10층 아래의 군주를 쓰러뜨리세요</div></div>
+        <div class="foeT"><div class="spr">${SPRITES.slime()}</div></div>
+        <div class="bigdie"><div class="hop"><div class="cube">${[1, 2, 3, 4, 5, 6].map(v => faceHtml(v)).join('')}</div></div></div>
+        <div class="logo"><h1>주사위 던전</h1><div class="tag">굴리고, 놓고, 쓰러뜨려요!</div></div>
       </div>
       <div class="menu">
-        <div class="stats"><div><b>${store.best}</b><span>최고 층</span></div><div><b>${store.wins}</b><span>클리어</span></div><div><b>${store.bestScore}</b><span>최고 점수</span></div></div>
+        <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${fmt(store.runes)}</b></span></div>
+        <button class="btn pri play" id="playBtn">${UIC.play}<span><b>${sm ? '이어하기' : store.chainBest ? '다시 모험' : '시작하기'}</b><small>${playSub}</small></span></button>
         <div class="heroes">${heroes}</div>
-        <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> · 체력 ${H.hp} · ${esc(H.perk)}<br><span>시작 카드: ${H.cards.map(c => esc(DD.CARDS[c].name)).join(', ')}</span></div>
-        ${saved ? `<button class="btn pri" id="contBtn">이어하기 · ${esc(DD.HEROES[saved.hero].name)} ${saved.floor + '층'}${saved.challenge ? ' · 친구 도전' : saved.weekly ? ' · 이번 주 도전' : saved.daily ? ' · 오늘의 판' : ''}</button>` : ''}
-        <button class="btn${saved ? '' : ' pri'} mapbtn" id="mapBtn">${UIC.stageMap}<span>모험 지도 · ${sm ? DD.stageName(sm.stage.id) + ' 이어하기' : store.chainBest ? '최고 ' + bestId() : '1-1부터 도전'}</span><span class="cnt">${UIC.star}${totalStars()}</span></button>
-        <button class="btn" id="newBtn">${saved ? '새로 시작 · 10층 던전' : '10층 던전 모험'}${store.asc ? ' · 승천 ' + store.asc : ''}</button>
-        <div class="row2"><button class="btn" id="dailyBtn">오늘의 판${dd ? (dd.s ? ' · ' + dd.s + '점' : dd.won ? ' · 클리어' : ' · ' + dd.floor + '층') : ''}</button><button class="btn" id="weekBtn">이번 주 도전${wr && wr.s ? ' · ' + wr.s + '점' : ''}</button></div>
-        <div class="row2 r3"><button class="btn" id="achBtn">${UIC.trophy}업적 ${achCount()}/${ACH.length}</button><button class="btn" id="codexBtn">${UIC.chain}도감 ${codexCount()}/${Object.keys(DD.SYN).length}</button><button class="btn" id="helpBtn">하는 법</button></div>
-        ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>승천 단계 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
-        <div class="foot">${HUB ? '<a href="/games/" id="hubLink">작은 게임 상자</a> · ' : ''}<button id="setBtn" style="text-decoration:underline">설정</button> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>${saved ? '<br>새로 시작하면 진행 중인 판은 사라져요' : ''}</div>
+        <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> Lv ${fmt(hl)} · ${esc(H.perk)}</div>
+        <div class="tgrid">
+          ${tile('mapBtn', UIC.stageMap, '지도', '', canUpg() ? ' can' : '')}
+          ${saved ? tile('contBtn', UIC.tower, '10층 이어하기', saved.floor + '층', ' on') : tile('newBtn', UIC.tower, '10층 던전', store.best ? store.best + '층' : '')}
+          ${tile('dailyBtn', UIC.sun, '오늘의 판', dd ? (dd.s ? dd.s + '점' : dd.won ? '깼어요' : dd.floor + '층') : '')}
+          ${tile('weekBtn', UIC.cal, '이번 주', wr && wr.s ? wr.s + '점' : '')}
+          ${tile('achBtn', UIC.trophy, '업적', achCount() + '/' + ACH.length)}
+          ${tile('codexBtn', UIC.chain, '도감', codexCount() + '/' + Object.keys(DD.SYN).length)}
+          ${tile('helpBtn', UIC.help, '하는 법', '')}
+          ${tile('setBtn', UIC.gear, '설정', '')}
+        </div>
+        ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>10층 던전 승천 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
+        <div class="foot">${HUB ? '<a href="/games/" id="hubLink">작은 게임 상자</a> · ' : ''}<a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1);
     ADS.home(true);
@@ -272,7 +281,7 @@
         <div id="floats"></div><div class="banner" id="banner"></div>
       </section>
       <div class="relics" id="relics"></div>
-      <section class="tray"><div class="chainb" id="chainb"></div><div class="dice" id="dice"></div></section>
+      <section class="tray"><div class="chainb" id="chainb"></div><div class="handb" id="handb"></div><div class="score" id="score"><span class="sb"></span><i>×</i><span class="sm"></span><b class="st"></b></div><div class="dice" id="dice"></div></section>
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
@@ -379,9 +388,12 @@
   function updateRelics(fresh) {
     const el = $('relics'); if (!el) return;
     const syn = S.syn || [];
-    el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('')
+    const paired = {}; syn.forEach(k => (DD.SYN[k].relics || []).forEach(r => { paired[r] = paired[r] || k; }));
+    const free = S.stage ? Math.max(0, Math.min(8, DD.relicSlots(S) - S.relics.length)) : 0; // empty relic slots (only a few are drawn)
+    el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}${paired[r] ? ' paired' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('')
+      + '<i class="rslot"></i>'.repeat(free)
       + syn.map(k => `<button class="syn" data-syn="${k}">${UIC.chain}${esc(DD.SYN[k].name)}</button>`).join('');
-    el.style.display = S.relics.length || syn.length ? '' : 'none';
+    el.style.display = S.relics.length || syn.length || free ? '' : 'none';
     relicCount = S.relics.length;
   }
   function buildDice() {
@@ -406,6 +418,29 @@
       cb.classList.toggle('on', S.chain > 0 && S.phase === 'turn');
       if (S.chain > 0 && was) restart(cb, 'bump');
     }
+    updateHand();
+  }
+  // the adventure map's dice hand: what the dice make now (set once a die is placed), its level, base and multiplier
+  let lastHand = '';
+  function updateHand() {
+    const hb = $('handb'); if (!hb) return;
+    if (!S.stage || S.phase !== 'turn') { hb.className = 'handb'; lastHand = ''; return; }
+    const id = DD.handNow(S), H = DD.HANDS[id], v = DD.handVal(S, id), key = id + (S.hand ? '!' : '') + v.lv;
+    hb.innerHTML = `${UIC.hand}<b>${esc(H.name)}</b>${v.lv > 1 ? `<small>Lv ${fmt(v.lv)}</small>` : ''}${id === 'none' ? '' : `<span><em>+${fmt(v.b)}</em> ×${mulTxt(v.m)}</span>`}`;
+    hb.className = 'handb on h-' + id + (S.hand ? ' set' : '');
+    if (key !== lastHand && lastHand && id !== 'none') { restart(hb, 'bump'); if (!S.hand) SFX.chain(Math.min(8, DD.HAND_ORDER.indexOf(id) + 1)); }
+    lastHand = key;
+  }
+  // the score reveal: base, then what adds to it, then the multiplier, then the total that hits (Balatro style)
+  function scoreShow(c, total, t) {
+    const el = $('score'); if (!el || REDUCE) return t;
+    const base = c.base, sum = c.base + c.add + c.hb, mul = c.hm * c.pw, big = total >= 1000;
+    at(t, () => { el.querySelector('.sb').textContent = fmt(base); el.querySelector('.sm').textContent = ''; el.querySelector('.st').textContent = ''; el.className = 'score on'; restart(el.querySelector('.sb'), 'pop'); SFX.place(); });
+    if (sum !== base) { t += 110; at(t, () => { const b = el.querySelector('.sb'); b.textContent = fmt(sum); restart(b, 'pop'); SFX.chain(2); }); }
+    t += 110; at(t, () => { const m = el.querySelector('.sm'); m.textContent = mulTxt(mul); el.classList.add('m'); restart(m, 'pop'); SFX.chain(4); });
+    t += 120; at(t, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(total); el.classList.add('t'); el.classList.toggle('huge', big); el.style.setProperty('--sz', Math.min(2.2, 1 + Math.log10(Math.max(1, total)) * 0.18)); restart(s2, 'slam'); SFX.chain(Math.min(8, 4 + Math.floor(Math.log10(Math.max(1, total))))); });
+    at(t + 520, () => { el.classList.remove('on'); });
+    return t + 60;
   }
   function setCube(el, i, v, spin) {
     const cube = el.querySelector('.cube'); if (!cube) return;
@@ -458,11 +493,19 @@
   }
   function rewardOpt(o) {
     if (o.kind === 'card') { const C = DD.CARDS[o.id]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}` }; }
-    if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: '유물', t: R.name, d: R.desc }; }
+    if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: R.desc + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : '') }; }
+    if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = { b: DD.HANDS[o.id].b + DD.HANDS[o.id].db * L, m: DD.HANDS[o.id].m + DD.HANDS[o.id].dm * L }; return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `이 족보가 나오면 피해 +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: C.desc(c.lv + 1) }; }
     return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(o.v)} 회복`, d: `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` };
   }
+  function relicPickSheet() {
+    const R = DD.RELICS[S.rewards[picker.i].id];
+    return `<div class="sheet"><h2>바꿀 유물을 고르세요</h2><p>유물 칸 ${fmt(DD.relicSlots(S))}개가 다 찼어요. <b>${esc(R.name)}</b>와 바꿀 유물을 누르세요. 강화에서 칸을 늘릴 수 있어요.</p>
+      <div class="opts">${S.relics.map((r, j) => optHtml('data-relrep', j, { k: 'relic', icon: RICONS[r], kl: '내 유물', t: DD.RELICS[r].name, d: DD.RELICS[r].desc })).join('')}</div>
+      <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
+  }
   function pickerSheet() {
+    if (picker.kind === 'relic') return relicPickSheet();
     const titles = { replace: '바꿀 카드를 고르세요', upgrade: '강화할 카드를 고르세요', remove: '버릴 카드를 고르세요', rest: '단련할 카드를 고르세요' };
     let note = '';
     if (picker.kind === 'replace') { const id = picker.from === 'shop' ? S.shop.items[picker.i].id : S.rewards[picker.i].id; note = `카드 칸이 다 찼어요. <b>${esc(DD.CARDS[id].name)}</b>와 바꿀 카드를 누르세요.`; }
@@ -784,6 +827,7 @@
   const lvText = lv => lv > 3 ? 'Lv ' + fmt(lv) : '';
   const numTxt = t => String(t).replace(/\d{5,}(e\+?\d+)?/g, m => fmt(+m));
   const mulTxt = v => v < 1000 ? v.toFixed(2) : fmt(v);
+  function canUpg() { const c = cheapestUpg(); return !!(c && store.runes >= c[2]); }
   function upgBtnHtml() { const c = cheapestUpg(), can = c && store.runes >= c[2]; return `<button class="btn upgbtn${can ? ' can' : ''}" id="upgBtn">${UIC.upgrade}<span>강화 · ${UIC.rune}${fmt(store.runes)}</span>${can ? '<i class="dot"></i>' : ''}</button>`; }
   function upgHtml() {
     const H = DD.HEROES[store.hero], L = heroLv(store.hero), P = DD.power(store.upg, L.lv);
@@ -1051,6 +1095,7 @@
         case 'hit': {
           if (!lunged) { lunged = true; at(t, () => { anim('hero', 'lunge'); SFX.swing(); }); t += 130; }
           const v = e.v, blocked = e.raw - e.v;
+          if (e.calc) t = scoreShow(e.calc, e.raw, t);
           at(t, () => {
             V.e.hp = Math.max(0, V.e.hp - v); V.e.block = Math.max(0, V.e.block - blocked);
             stage(); anim('foe', 'hurt'); slash('foe', v >= 15 ? '#ffd36b' : '#ffffff');
@@ -1308,6 +1353,8 @@
     if (mode !== 'reward') return;
     const o = S.rewards[i]; if (!o) return;
     if (o.kind === 'card' && S.cards.length >= DD.MAX_SLOTS) { picker = { kind: 'replace', i, from: 'reward' }; return renderOverlay(); }
+    if (o.kind === 'relic' && S.stage && DD.relicsFull(S)) { picker = { kind: 'relic', i }; return renderOverlay(); }
+    if (o.kind === 'hand') SFX.discover();
     DD.pickReward(S, i); afterRoom();
   }
   function onPick(ci) {
@@ -1403,10 +1450,11 @@
     if (id === 'stPlay') return stageMap && (savedMap() ? resumeRun(true) : startRun('stage'));
     if (id === 'stMap') { const ch = DD.stageAt(S.stage.id).ch; clearTimers(); coachEnd(false); hideOv(); mode = 'title'; S = null; buildTitle(); return openMap(ch); }
     if (id === 'contBtn') return resumeRun();
+    if (id === 'playBtn') return savedMap() ? resumeRun(true) : startRun('stage');
     if (id === 'dailyBtn') { if (verify) { verify = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } return startRun(true); }
     if (t.dataset.hero) {
       const h = t.dataset.hero, H = DD.HEROES[h];
-      if (!unlocked(h)) { SFX.bad(); const hi = $('hinfo'); if (hi) hi.innerHTML = `<b>${esc(H.name)}</b> · 잠겨 있어요<br><span>${esc(H.unlock.text)}. ${esc(H.perk)}</span>`; return; }
+      if (!unlocked(h)) { SFX.bad(); const hi = $('hinfo'); if (hi) hi.innerHTML = `<b>${esc(H.name)}</b> · ${esc(H.unlock.text)}`; return; }
       store.hero = h; save(); SFX.place(); return buildTitle();
     }
     if (id === 'helpBtn' || id === 'menuHelp') { menu = false; help = true; return renderOverlay(); }
@@ -1458,6 +1506,7 @@
     if (t.dataset.rest != null) { if (+t.dataset.rest === 0) { DD.rest(S, 'heal'); SFX.heal(); return afterRoom(); } picker = { kind: 'rest' }; return renderOverlay(); }
     if (t.dataset.ev != null) { if (DD.eventChoose(S, +t.dataset.ev)) { const evs = drain(S); if (evs.some(e => e.type === 'gold')) SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); } return; }
     if (t.dataset.rep != null) return onPick(+t.dataset.rep);
+    if (t.dataset.relrep != null && picker && picker.kind === 'relic') { const p = picker; picker = null; DD.pickReward(S, p.i, +t.dataset.relrep); SFX.place(); return afterRoom(); }
     if (t.dataset.relic != null) { const R = DD.RELICS[t.dataset.relic]; return updateHint(`${R.name}: ${R.desc}`, true); }
     if (t.dataset.card != null && mode === 'play') return placeOn(+t.dataset.card);
   });
