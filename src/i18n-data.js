@@ -145,6 +145,22 @@
       full: 'Full House', run5: 'Big Straight', four: 'Four of a Kind', five: 'Five Dice',
     },
 
+    // engine VARIANTS / SHINE / SEASONS (round 11): card prefixes, the shining relic, and the four seasons
+    vars: {
+      keen: { name: 'Keen', d: 'On use, next attack +3' },
+      sturdy: { name: 'Sturdy', d: 'On use, block 3' },
+      fresh: { name: 'Fresh', d: 'On use, heal 2 HP' },
+      lucky: { name: 'Lucky', d: 'On use, +1 reroll' },
+      bright: { name: 'Bright', d: 'Clear a stage: runes +15%' },
+    },
+    shine: { name: 'Shining', d: 'Damage +8%' },
+    seasons: {
+      sp: { name: 'Spring', d: 'Clear a stage: heal 5% more HP' },
+      su: { name: 'Summer', d: 'Every hand: damage +1' },
+      au: { name: 'Autumn', d: 'Runes earned +15%' },
+      wi: { name: 'Winter', d: 'Block gained +15%' },
+    },
+
     // engine MUTS[id].name / .desc (weekly twists)
     muts: {
       swift: { name: 'Quick Hands', desc: '+1 reroll each turn, but enemies +8% HP' },

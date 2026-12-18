@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
   var KEY = 'diceDungeon.v1', RUN_KEY = 'diceDungeon.run', MAP_KEY = 'diceDungeon.map';
-  var SCHEMA = 6;
+  var SCHEMA = 7;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
   var KEEP_DAYS = 120;
@@ -20,8 +20,8 @@
   function defaults() {
     return {
       schema: SCHEMA, best: 0, wins: 0, runs: 0, ascMax: 0, asc: 0, bestScore: 0,
-      daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {}, codex: {}, weekly: {}, stages: {}, chainBest: 0, chainRuns: 0, chainWins: 0, runes: 0, upg: {}, heroXp: {},
-      hero: 'wanderer', muted: false, vib: true, shake: true, fast: false, tut: false, lang: ''
+      daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {}, codex: {}, weekly: {}, stages: {}, chainBest: 0, chainRuns: 0, chainWins: 0, runes: 0, upg: {}, heroXp: {}, hands: {}, handBest: {}, vars: {}, seasons: {}, mapBest: 0, mapCode: '',
+      hero: 'wanderer', muted: false, vib: true, shake: true, fast: false, praise: true, tut: false, lang: ''
     };
   }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -63,6 +63,15 @@
       if (!isObj(d.upg)) d.upg = {};
       if (!isObj(d.heroXp)) d.heroXp = {};
       return d;
+    },
+    // v7 (round 11): hands[id] = YYYY-MM-DD a dice hand was first made, handBest[id] = its highest level, vars[id] = the day a
+    // card variant (or 'shine' for a shining relic) was first found, seasons['2026wi'] = most stages cleared in one run
+    // that started in that season, mapBest / mapCode = the best map score and its share code (DD3).
+    6: function (d) {
+      ['hands', 'handBest', 'vars', 'seasons'].forEach(function (k) { if (!isObj(d[k])) d[k] = {}; });
+      if (typeof d.mapBest !== 'number') d.mapBest = 0;
+      if (typeof d.mapCode !== 'string') d.mapCode = '';
+      return d;
     }
   };
 
@@ -90,6 +99,10 @@
     d.runes = isFinite(d.runes) && d.runes >= 0 ? Math.floor(d.runes) : 0;
     for (var u in d.upg) if (!/^[a-z]{2,6}$/.test(u) || !isFinite(d.upg[u]) || !(d.upg[u] >= 0)) delete d.upg[u]; else d.upg[u] = Math.floor(d.upg[u]);
     for (var h in d.heroXp) if (!/^[a-z]{2,12}$/.test(h) || !isFinite(d.heroXp[h]) || !(d.heroXp[h] >= 0)) delete d.heroXp[h]; else d.heroXp[h] = Math.floor(d.heroXp[h]);
+    for (var hk in d.handBest) if (!/^[a-z0-9]{2,8}$/.test(hk) || !isFinite(d.handBest[hk]) || !(d.handBest[hk] >= 0)) delete d.handBest[hk];
+    for (var sk in d.seasons) if (!/^\d{4}[a-z]{2}$/.test(sk) || !isFinite(d.seasons[sk]) || !(d.seasons[sk] >= 0)) delete d.seasons[sk]; else d.seasons[sk] = Math.floor(d.seasons[sk]);
+    d.mapBest = isFinite(d.mapBest) && d.mapBest >= 0 ? Math.floor(d.mapBest) : 0;
+    if (d.mapCode.length > 400300) d.mapCode = '';
     d.schema = Math.max(v, SCHEMA); // keep the higher number if a newer version already wrote this save
     return trimDaily(d);
   }

@@ -187,6 +187,40 @@
   // big value is kept finite (the largest number JavaScript holds) and saves never hold Infinity or NaN.
   const BIG = Number.MAX_VALUE;
   function fin(x) { return x > BIG ? BIG : x < -BIG ? -BIG : x === x ? x : 0; }
+  // ---------- math that gives the same bits in every browser (round 11) ----------
+  // Math.pow, Math.exp and Math.log may round the last bit differently in Safari, Chrome, Firefox or a browser of 2040.
+  // A share code is checked by playing the run again, so everything that can change a result uses only + - * / and
+  // Math.round / Math.floor, which every browser must round the same way (IEEE 754). Never use Math.pow, exp, log,
+  // sin, cos, tan, atan, hypot or cbrt in this file: tests/golden-test.js looks for them.
+  function ipow(x, n) { // x to a whole power n >= 0, by squaring
+    n = Math.floor(n); if (!(n > 0)) return 1;
+    let r = 1, b = x;
+    while (n > 0) { if (n % 2 === 1) { r *= b; if (!(r < Infinity) || r === 0) return r; } n = Math.floor(n / 2); if (n > 0) b *= b; }
+    return r;
+  }
+  const LN2 = 0.6931471805599453, TWO64 = 18446744073709551616, INV64 = 5.421010862427522e-20;
+  function dlog(x) { // natural log, x > 0
+    if (!(x > 0)) return x === 0 ? -Infinity : NaN;
+    if (x === Infinity) return Infinity;
+    let e = 0;
+    while (x >= TWO64) { x /= TWO64; e += 64; }
+    while (x < INV64) { x *= TWO64; e -= 64; }
+    while (x >= 1.4142135623730951) { x /= 2; e++; }
+    while (x < 0.7071067811865476) { x *= 2; e--; }
+    const z = (x - 1) / (x + 1), z2 = z * z; let t = z, s = 0;
+    for (let k = 1; k < 40; k += 2) { s += t / k; t *= z2; }
+    return e * LN2 + 2 * s;
+  }
+  function dexp(y) {
+    if (y !== y) return NaN;
+    if (y > 710) return Infinity;
+    if (y < -746) return 0;
+    const k = Math.round(y / LN2), r = y - k * LN2, a = Math.floor(Math.abs(k) / 2), b = Math.abs(k) - a;
+    let t = 1, s = 1;
+    for (let i = 1; i < 30; i++) { t = t * r / i; s += t; }
+    return k >= 0 ? s * ipow(2, a) * ipow(2, b) : s / ipow(2, a) / ipow(2, b);
+  }
+  function dpow(x, y) { return x === 0 ? (y > 0 ? 0 : 1) : dexp(y * dlog(x)); } // x > 0
   // card level and chain have no top in the adventure map; the 10-floor run keeps its rules (share codes replay them)
   function capLv(s) { return s && s.stage ? Infinity : MAX_LV; }
   function ev(s, type, v, extra) { s.events.push(Object.assign({ type, v }, extra || {})); }
@@ -198,23 +232,26 @@
     d = Math.max(0, d);
     let calc = null;
     if (s.stage) { // the adventure map: the turn's dice hand adds to the base and multiplies it, then permanent power
-      const h = handVal(s, s.hand ? s.hand.id : 'none'), pa = s.pw ? s.pw.atk : 1;
+      const h = handVal(s, s.hand ? s.hand.id : 'none'), pa = (s.pw ? s.pw.atk : 1) * (1 + RELIC_SHINE * shineN(s));
+      if (s.hand && LEGEND.includes(s.hand.id)) pierce = true; // a legendary hand: every hit this turn ignores block
       calc = { base: raw, add, hb: h.b, hm: h.m, pw: pa, hand: s.hand ? s.hand.id : 'none' };
       d = fin(Math.round((d + h.b) * h.m * pa));
     } else if (s.pw) d = fin(Math.round(d * s.pw.atk));
     let dealt = d;
     if (!pierce && s.e.block > 0) { const b = Math.min(s.e.block, d); s.e.block -= b; dealt = d - b; }
+    const hp0 = s.e.hp; // round 12: a finishing hit that lands on exactly the HP left is marked, for the "spot on" praise
     s.e.hp = Math.max(0, s.e.hp - dealt);
     s.stats.dmg += dealt; if (dealt > (s.stats.bigHit || 0)) s.stats.bigHit = dealt;
     if (s.stage && dealt > s.stage.pk.bigHit) s.stage.pk.bigHit = dealt;
-    ev(s, 'hit', dealt, calc ? { raw: d, calc } : { raw: d });
+    const xt = dealt > 0 && dealt === hp0 ? { exact: true } : null;
+    ev(s, 'hit', dealt, Object.assign(calc ? { raw: d, calc } : { raw: d }, xt));
     if (dealt >= (sy(s, 'twinfang') ? 8 : 12) && has(s, 'fang') && s.p.hp < s.p.maxHp) heal(s, 2);
     const sp = ENEMIES[s.e.id].spikes;
     if (sp && s.p.hp > 1) { const l = Math.min(sp, s.p.hp - 1); s.p.hp -= l; ev(s, 'spikes', l); }
     checkEnrage(s);
     return dealt;
   }
-  function guard(s, v) { if (sy(s, 'iron')) v += 1; if (s.pw) v = fin(Math.round(v * s.pw.def)); s.p.block = fin(s.p.block + v); ev(s, 'block', v); }
+  function guard(s, v) { if (sy(s, 'iron')) v += 1; if (s.pw) v = fin(Math.round(v * s.pw.def * (s.stage && s.stage.ss === 'wi' ? 1.15 : 1))); s.p.block = fin(s.p.block + v); ev(s, 'block', v); }
   function heal(s, v) { const before = s.p.hp; s.p.hp = Math.min(s.p.maxHp, fin(s.p.hp + v)); ev(s, 'heal', s.p.hp - before); }
   function poisonE(s, v) { const n = v + (has(s, 'jar') ? 2 : 0) + (s.hero === 'alchemist' ? 1 : 0); s.e.poison += n; ev(s, 'poison', n); }
   function gainGold(s, n) { s.gold += n; ev(s, 'gold', n); }
@@ -334,7 +371,7 @@
     if (!canPlace(s, di, ci)) return false;
     const d = s.dice[di], c = s.cards[ci];
     const raw = d.v;
-    if (s.stage && !s.firstPlaced) { s.hand = { id: handOf(s.dice.filter(x => !x.seal).map(x => x.v)) }; s.stage.hc = s.stage.hc || {}; s.stage.hc[s.hand.id] = (s.stage.hc[s.hand.id] || 0) + 1; ev(s, 'hand', 0, { id: s.hand.id }); }
+    if (s.stage && !s.firstPlaced) { s.hand = { id: handOf(s.dice.filter(x => !x.seal).map(x => x.v)) }; s.stage.hc = s.stage.hc || {}; s.stage.hc[s.hand.id] = (s.stage.hc[s.hand.id] || 0) + 1; ev(s, 'hand', 0, { id: s.hand.id }); if (LEGEND.includes(s.hand.id)) ev(s, 'legend', 0, { id: s.hand.id }); }
     const cmax = s.stage ? Infinity : CHAIN_MAX + (has(s, 'ring') ? 2 : 0) + (mut(s, 'chain') ? 3 : 0);
     s.chain = chainFor(s, raw) ? Math.min(cmax, s.chain + 1) : 0;
     s.lastV = raw;
@@ -345,6 +382,7 @@
     s.firstPlaced = true;
     d.used = true; d.lock = false; c.used = true;
     ev(s, 'place', v, { card: c.id, ci, di, chain: s.chain, raw });
+    if (s.stage && c.vt) varFx(s, c.vt);
     CARDS[c.id].fx(s, v, c.lv, raw);
     if (s.e.hp <= 0) win(s);
     return true;
@@ -392,8 +430,9 @@
     if (s.phase !== 'turn') return;
     s.stats.kills++;
     if (s.e.elite) s.stats.elites++;
-    if (s.p.hp >= s.fightHp0) s.stats.flawless++;
-    ev(s, 'kill', s.floor, { name: s.e.name, id: s.e.id });
+    const fl = s.p.hp >= s.fightHp0;
+    if (fl) s.stats.flawless++;
+    ev(s, 'kill', s.floor, { name: s.e.name, id: s.e.id, flawless: fl });
     if (has(s, 'chalice')) heal(s, 6);
     if (s.stage) { // the adventure map: stages in a row, a reward after every fight, no gold and no forks
       const D = stageDef(s);
@@ -401,12 +440,12 @@
       if (s.stage.i < D.fights.length) { s.phase = 'reward'; s.rewards = makeRewards(s); return; }
       const bits = stageBits(s);
       const pk = s.stage.pk;
-      const xp = stageRunes(D.idx), got = Math.round(xp * (s.pw ? s.pw.rune : 1));
+      const xp = stageRunes(D.idx), got = fin(Math.round(xp * (s.pw ? s.pw.rune : 1) * (1 + (s.stage.ss === 'au' ? 0.15 : 0) + 0.15 * s.cards.filter(c => c.vt === 'bright').length)));
       s.stage.done.push([D.id, bits]); s.stage.runes = (s.stage.runes || 0) + got; s.stage.xp = (s.stage.xp || 0) + xp;
       ev(s, 'stageClear', bits, { id: D.id, chain: pk.bestChain, big: pk.bigHit, turns: s.stats.turns - s.stage.b.turns, flawless: s.stats.flawless - s.stage.b.flawless, runes: got, xp });
       if (D.idx === STAGES.length - 1) ev(s, 'mapClear', STAGES.length); // the 48 stages are done; the endless tower goes on
       const nx = stageAt(D.idx + 1);
-      heal(s, Math.round(s.p.maxHp * (D.n === 8 ? Math.max(BOSS_HEAL, s.pw ? s.pw.heal : 0) : (s.pw ? s.pw.heal : STAGE_HEAL))));
+      heal(s, Math.round(s.p.maxHp * Math.min(1, (D.n === 8 ? Math.max(BOSS_HEAL, s.pw ? s.pw.heal : 0) : (s.pw ? s.pw.heal : STAGE_HEAL)) + (s.stage.ss === 'sp' ? 0.05 : 0))));
       s.stage.id = nx.id; stageBegin(s);
       s.phase = 'reward'; s.rewards = makeRewards(s, D.n === 8); return;
     }
@@ -420,21 +459,22 @@
     const opts = [];
     const pool = cardPool(s);
     const elite = boss || s.e.elite || s.e.id === 'mimic'; // v4: a mimic always guards a relic
-    if (pool.length) opts.push({ kind: 'card', id: s.rng.pick(pool) });
+    if (pool.length) opts.push(vary(s, { kind: 'card', id: s.rng.pick(pool) }));
     const rpool = Object.keys(RELICS).filter(r => !s.relics.includes(r) && !(s.stage && MAP_NO_RELIC.includes(r)));
-    if ((elite || s.rng() < 0.3) && rpool.length) opts.push({ kind: 'relic', id: s.rng.pick(rpool) });
+    if ((elite || s.rng() < 0.3) && rpool.length) opts.push(vary(s, { kind: 'relic', id: s.rng.pick(rpool) }));
     else if (s.stage && s.rng() < 0.65) opts.push({ kind: 'hand', id: s.rng.pick(HAND_BOOK) });
-    else { const p2 = pool.filter(id => !opts.some(o => o.id === id)); if (p2.length) opts.push({ kind: 'card', id: s.rng.pick(p2) }); }
+    else { const p2 = pool.filter(id => !opts.some(o => o.id === id)); if (p2.length) opts.push(vary(s, { kind: 'card', id: s.rng.pick(p2) })); }
     const up = s.cards.map((c, i) => i).filter(i => s.cards[i].lv < capLv(s));
     if (up.length && s.rng() < 0.6) opts.push({ kind: 'upgrade', ci: s.rng.pick(up) });
     else opts.push({ kind: 'heal', v: Math.round(s.p.maxHp * 0.3) });
     return opts;
   }
-  function addCard(s, id, replaceIdx) {
+  function addCard(s, id, replaceIdx, vt) {
+    const c = { id, lv: 1, used: false }; if (vt && VARIANTS[vt]) c.vt = vt;
     if (s.cards.length >= MAX_SLOTS) {
       if (replaceIdx == null || !s.cards[replaceIdx]) return false;
-      s.cards[replaceIdx] = { id, lv: 1, used: false };
-    } else s.cards.push({ id, lv: 1, used: false });
+      s.cards[replaceIdx] = c;
+    } else s.cards.push(c);
     refreshSyn(s);
     return true;
   }
@@ -444,6 +484,7 @@
   function dropRelic(s, i) {
     const id = s.relics[i]; if (!id) return;
     s.relics.splice(i, 1);
+    if (s.stage && s.stage.shine) s.stage.shine = s.stage.shine.filter(r => r !== id);
     if (id === 'heart') { s.p.maxHp = Math.max(1, s.p.maxHp - 12); s.p.hp = Math.min(s.p.hp, s.p.maxHp); }
     ev(s, 'relicOut', 0, { id }); refreshSyn(s);
   }
@@ -464,8 +505,8 @@
   function pickReward(s, i, replaceIdx) {
     if (s.phase !== 'reward') return false;
     const o = s.rewards[i]; if (!o) return false;
-    if (o.kind === 'card') { if (!addCard(s, o.id, replaceIdx)) return false; }
-    else if (o.kind === 'relic') { if (relicsFull(s)) { if (replaceIdx == null || !s.relics[replaceIdx]) return false; dropRelic(s, replaceIdx); } addRelic(s, o.id); }
+    if (o.kind === 'card') { if (!addCard(s, o.id, replaceIdx, s.stage && o.vt)) return false; if (o.vt) ev(s, 'variant', 0, { vt: o.vt, id: o.id }); }
+    else if (o.kind === 'relic') { if (relicsFull(s)) { if (replaceIdx == null || !s.relics[replaceIdx]) return false; dropRelic(s, replaceIdx); } addRelic(s, o.id); if (s.stage && o.shine) { s.stage.shine = (s.stage.shine || []).concat(o.id); ev(s, 'variant', 0, { vt: 'shine', id: o.id }); } }
     else if (o.kind === 'hand') { if (!s.stage) return false; s.stage.hl[o.id] = handLv(s, o.id) + 1; ev(s, 'handUp', s.stage.hl[o.id], { id: o.id }); }
     else if (o.kind === 'upgrade') { s.cards[o.ci].lv++; }
     else if (o.kind === 'heal') { s.p.hp = Math.min(s.p.maxHp, s.p.hp + o.v); }
@@ -777,7 +818,7 @@
     if (tc === 6 && n === 8) fights.push({ id: 'lord', f: 10 });
     const T = (STAGE_TUNE[tower ? (tc - 1) * 8 + n - 1 : idx] || '1:chain:3').split(':'), k = +T[0], step = 1 + 0.025 * (n - 1);
     const def = { id, idx, ch, n, fights, goal: tower ? null : { k: T[1], v: +T[2] }, k, tower,
-      hp: fin(C.hp * step * Math.pow(k, K_HP) * Math.pow(DEPTH.hp, idx)), dmg: fin(C.dmg * step * Math.pow(k, K_DMG) * Math.pow(DEPTH.dmg, idx)), zone: C.zone };
+      hp: fin(C.hp * step * dpow(k, K_HP) * ipow(DEPTH.hp, idx)), dmg: fin(C.dmg * step * dpow(k, K_DMG) * ipow(DEPTH.dmg, idx)), zone: C.zone };
     STAGE_BY_ID[id] = def;
     return def;
   }
@@ -825,6 +866,53 @@
   };
   const HAND_ORDER = ['none', 'pair', 'two', 'three', 'run4', 'full', 'run5', 'four', 'five'];
   const HAND_BOOK = ['pair', 'pair', 'two', 'two', 'three', 'three', 'run4', 'full', 'run5', 'four', 'five'];
+  // legendary hands (round 11): the rare top hands get their own moment, and every hit that turn ignores block
+  const LEGEND = ['run5', 'four', 'five'];
+  // ---------- variants (round 11, adventure map only) ----------
+  // A reward card can come with a prefix that adds a little when the card is used, and a reward relic can shine
+  // (8% more damage). The same 34 cards and 20 relics make many more builds without a longer list. The keys are part of
+  // share code DD3 and of saved records: never rename them, only add new ones at the end.
+  const VARIANTS = {
+    keen:   { name: '날카로운', d: '쓸 때 다음 공격 +3' },
+    sturdy: { name: '단단한', d: '쓸 때 방어 3' },
+    fresh:  { name: '싱그러운', d: '쓸 때 체력 2 회복' },
+    lucky:  { name: '행운의', d: '쓸 때 다시 굴리기 +1' },
+    bright: { name: '빛나는', d: '스테이지를 깨면 룬 +15%' },
+  };
+  const VAR_ORDER = ['keen', 'sturdy', 'fresh', 'lucky', 'bright'];
+  const SHINE = { name: '반짝이는', d: '피해 +8%' }, RELIC_SHINE = 0.08;
+  function vary(s, o) {
+    if (!s.stage) return o; // the 10-floor run keeps its rules (share code DD2)
+    if (o.kind === 'card' && s.rng() < 0.18) o.vt = s.rng.pick(VAR_ORDER);
+    if (o.kind === 'relic' && s.rng() < 0.15) o.shine = true;
+    return o;
+  }
+  function varFx(s, vt) {
+    if (vt === 'keen') s.p.charge += 3;
+    else if (vt === 'sturdy') guard(s, 3);
+    else if (vt === 'fresh') heal(s, 2);
+    else if (vt === 'lucky') { s.rerolls++; ev(s, 'reroll+', 1); }
+  }
+  function shineN(s) { return s.stage && s.stage.shine ? s.stage.shine.filter(r => s.relics.includes(r)).length : 0; }
+  // ---------- seasons (round 11): from the date alone, the same for everyone, no server ----------
+  // Spring is March to May, summer June to August, autumn September to November, winter December to February.
+  // A season is named by the year it starts in ('2026wi' runs from December 2026 to February 2027).
+  // The season a map run starts in stays with that run (s.stage.ss) and is part of its share code.
+  const SEASONS = {
+    sp: { name: '봄', d: '스테이지를 깨면 체력 5% 더 회복' },
+    su: { name: '여름', d: '모든 족보 피해 +1' },
+    au: { name: '가을', d: '얻는 룬 +15%' },
+    wi: { name: '겨울', d: '얻는 방어 +15%' },
+  };
+  const SEASON_ORDER = ['sp', 'su', 'au', 'wi']; // part of DD3: only ever append
+  function seasonOfDay(k) {
+    const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100;
+    const key = m >= 3 && m <= 5 ? 'sp' : m >= 6 && m <= 8 ? 'su' : m >= 9 && m <= 11 ? 'au' : 'wi';
+    const y0 = key === 'wi' && m <= 2 ? y - 1 : y, start = key === 'wi' ? y0 * 10000 + 1201 : y0 * 10000 + ({ sp: 3, su: 6, au: 9 })[key] * 100 + 1;
+    const end = key === 'wi' ? (y0 + 1) * 10000 + 301 : key === 'au' ? y0 * 10000 + 1201 : y0 * 10000 + ({ sp: 6, su: 9 })[key] * 100 + 1;
+    return { key, id: y0 + key, year: y0, start, end };
+  }
+  function seasonOf(date) { return seasonOfDay(dayKey(date)); }
   function handOf(vals) {
     const n = [0, 0, 0, 0, 0, 0, 0]; vals.forEach(v => { if (v >= 1 && v <= 6) n[v]++; });
     const c = n.slice(1).sort((a, b) => b - a);
@@ -840,12 +928,12 @@
     return 'none';
   }
   function handLv(s, id) { const v = s.stage && s.stage.hl && s.stage.hl[id]; return v > 0 ? v : 1; }
-  function handVal(s, id) { const H = HANDS[id] || HANDS.none, L = handLv(s, id) - 1; return { b: fin(H.b + H.db * L), m: fin(H.m + H.dm * L), lv: L + 1 }; }
+  function handVal(s, id) { const H = HANDS[id] || HANDS.none, L = handLv(s, id) - 1; return { b: fin(H.b + H.db * L + (id !== 'none' && HANDS[id] && s.stage && s.stage.ss === 'su' ? 1 : 0)), m: fin(H.m + H.dm * L), lv: L + 1 }; }
   // what the dice make right now: the set hand once a die is placed, else what the free dice would make
   function handNow(s) { return s.hand ? s.hand.id : handOf(s.dice.filter(x => !x.seal).map(x => x.v)); }
   // ---------- growth with no top level (round 9) ----------
   // Runes: every cleared stage gives some, more the further the run got. They are kept when the hero falls.
-  function stageRunes(idx) { return fin(Math.round((3 + idx * 0.6) * Math.pow(1.045, idx))); }
+  function stageRunes(idx) { return fin(Math.round((3 + idx * 0.6) * ipow(1.045, idx))); }
   // Five upgrades; each level costs a little more than the one before, and none of them has a last level.
   const UPG = {
     atk:  { name: '공격력', d: '모든 피해', base: 12, grow: 1.15, t: L => `+${L * 10}%` },
@@ -857,16 +945,16 @@
   };
   const UPG_ORDER = ['atk', 'hp', 'def', 'heal', 'rune', 'slot'];
   const lvOf = (up, id) => { const v = up && +up[id]; return v > 0 ? Math.floor(fin(v)) : 0; };
-  function upgCost(id, L) { const U = UPG[id]; return fin(Math.round(U.base * Math.pow(U.grow, L) + L * 2)); }
-  function healAt(L) { return 1 - (1 - STAGE_HEAL) * Math.pow(0.96, L); }
+  function upgCost(id, L) { const U = UPG[id]; return fin(Math.round(U.base * ipow(U.grow, L) + L * 2)); }
+  function healAt(L) { return 1 - (1 - STAGE_HEAL) * ipow(0.96, L); }
   // hero level: XP is the runes a stage gives before upgrades. Each level adds 4% damage and 4% max HP.
   // Reaching level L takes XP_K * (L - 1)^2.6 XP in all, a closed form, so even a huge XP finds its level at once.
   const XP_K = 14;
-  function xpTo(L) { return fin(XP_K * Math.pow(Math.max(0, L - 1), 2.6)); }
+  function xpTo(L) { return fin(XP_K * dpow(Math.max(0, L - 1), 2.6)); }
   function heroNeed(lv) { return fin(xpTo(lv + 1) - xpTo(lv)); } // XP from level lv to lv + 1
   function heroLevel(xp) {
     xp = fin(Math.max(0, +xp || 0));
-    let lv = Math.max(1, Math.floor(1 + Math.pow(xp / XP_K, 1 / 2.6)));
+    let lv = Math.max(1, Math.floor(1 + dpow(xp / XP_K, 1 / 2.6)));
     for (let k = 0; k < 4 && lv > 1 && xpTo(lv) > xp; k++) lv--;
     for (let k = 0; k < 4 && xpTo(lv + 1) <= xp && lv + 1 > lv; k++) lv++;
     const need = heroNeed(lv);
@@ -887,7 +975,8 @@
     const up = {}; UPG_ORDER.forEach(id => { up[id] = lvOf(opts.up, id); });
     const lv = Math.max(1, Math.floor(fin(+opts.lv || 1)));
     s.pw = power(up, lv);
-    s.stage = { id: STAGES[0].id, i: 0, run: 1, done: [], bonus, up, lv, runes: 0, xp: 0, hl: {}, hc: {} };
+    s.stage = { id: STAGES[0].id, i: 0, run: 1, done: [], bonus, up, lv, runes: 0, xp: 0, hl: {}, hc: {}, shine: [] };
+    if (SEASONS[opts.season]) s.stage.ss = opts.season;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -901,8 +990,33 @@
   // ---------- run specs (DD2): enough to rebuild the very same start anywhere ----------
   // d<YYYYMMDD> daily · w<YYYYMMDD of Monday> weekly · s<seed base36>.<hero>.<ascension>.<unlocked cards bits>
   const HERO_ORDER = ['wanderer', 'guardian', 'gambler', 'alchemist']; // part of DD2: only ever append
+  // map runs (DD3): m<seed>.<hero>.<unlocked bits>.<start bonus hp.ups.relics>.<upgrades atk.hp.def.heal.rune.slot>.<hero level>.<season>
+  // every number in base 36; season 0 = none, 1.. = SEASON_ORDER. A number past 2^53 has no exact digits, so no code then.
+  const MAP_NUMS = ['hp', 'ups', 'relics'];
+  function mapSpecOf(s) {
+    const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
+    if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0) return null;
+    const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1);
+  }
+  function fromMapSpec(spec) {
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})$/.exec(spec || '');
+    if (!p) return null;
+    const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
+    const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
+    if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
+    const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss });
+  }
+  // the score of a map run: stages cleared count most, then stars and fights won
+  function mapScore(s) {
+    if (!s || !s.stage) return 0;
+    const stars = s.stage.done.reduce((t, d) => t + (d[1] & 1) + ((d[1] >> 1) & 1) + ((d[1] >> 2) & 1), 0);
+    return fin(chainCleared(s) * 100 + stars * 20 + s.stats.kills * 5);
+  }
   function specOf(s) {
-    if (!s || s.stage) return null; // stages have no share code yet
+    if (!s) return null;
+    if (s.stage) return mapSpecOf(s);
 
     if (rvOf(s) < 2) return s.daily && s.dayKey ? 'd' + s.dayKey : null;
     if (s.weekly) return 'w' + s.weekKey;
@@ -925,6 +1039,7 @@
   function runFor(ver, spec) {
     if (ver === 'DD1') { const k = +String(spec || '').replace(/^d/, ''); return /^d?\d{8}$/.test(spec || '') && validDay(k) ? newDaily(k, 1) : null; }
     if (ver === 'DD2') return fromSpec(spec);
+    if (ver === 'DD3') return fromMapSpec(spec);
     return null;
   }
 
@@ -970,21 +1085,24 @@
   // share codes. The check only catches copy mistakes; the replay is the real proof.
   //  DD1-<YYYYMMDD>-<score>-<inputs>-<check>   daily runs with rv 1 rules (launch to round 5)
   //  DD2-<spec>-<score>-<inputs>-<check>       any run with rv 2 rules (daily, weekly or free; see specOf)
-  const CODE_V = 'DD2';
+  //  DD3-<spec>-<score>-<inputs>-<check>       an adventure-map run (round 11; see mapSpecOf, mapScore)
+  const CODE_V = 'DD2', MAP_CODE_V = 'DD3', MAX_INP = 400000;
   const codeCheck = body => (hashStr(body) % 1679616).toString(36).padStart(4, '0');
   function shareCode(s) {
     if (!s || typeof s.inp !== 'string' || (s.phase !== 'won' && s.phase !== 'lost')) return null;
     let body;
     if (rvOf(s) < 2) { if (!s.daily || !s.dayKey) return null; body = ['DD1', s.dayKey, score(s), s.inp].join('-'); }
+    else if (s.stage) { const sp = mapSpecOf(s); if (!sp || s.inp.length > MAX_INP || !Number.isSafeInteger(mapScore(s))) return null; body = ['DD3', sp, mapScore(s), s.inp].join('-'); }
     else { const sp = specOf(s); if (!sp) return null; body = ['DD2', sp, score(s), s.inp].join('-'); }
     return body + '-' + codeCheck(body);
   }
   // Pure: no DOM, no storage. A future server can run this same function on a pasted code.
   function verifyCode(code) {
-    const m = /^(DD\d+)-([0-9a-z.]{1,40})-(\d{1,7})-([0-9a-z_A-Z]{0,20000})-([0-9a-z]{4})$/.exec(String(code || '').trim());
+    const m = /^(DD\d+)-([0-9a-z.]{1,200})-(\d{1,17})-([0-9a-z_A-Z]{0,400000})-([0-9a-z]{4})$/.exec(String(code || '').trim());
     if (!m) return { ok: false, err: 'form' };
     const [, ver, spec, sc, inp, chk] = m;
-    if (ver !== 'DD1' && ver !== 'DD2') return { ok: false, err: 'version', ver };
+    if (ver !== 'DD1' && ver !== 'DD2' && ver !== 'DD3') return { ok: false, err: 'version', ver };
+    if ((ver !== 'DD3' && (spec.length > 40 || sc.length > 7 || inp.length > 20000)) || (ver === 'DD3' && spec[0] !== 'm')) return { ok: false, err: 'form' };
     if (ver === 'DD1' && !/^\d{8}$/.test(spec)) return { ok: false, err: 'form' };
     if (codeCheck([ver, spec, sc, inp].join('-')) !== chk) return { ok: false, err: 'check' };
     const dm = /^d?(\d{8})$/.exec(spec), day = dm && (ver === 'DD1' || spec[0] === 'd') ? +dm[1] : undefined;
@@ -992,8 +1110,10 @@
     if (!s) return { ok: false, err: /^[dw]?\d{8}$/.test(spec) ? 'date' : 'form' };
     if (!replay(s, inp)) return { ok: false, err: 'replay', day };
     if (s.phase !== 'won' && s.phase !== 'lost') return { ok: false, err: 'unfinished', day };
-    const real = score(s);
+    const real = ver === 'DD3' ? mapScore(s) : score(s);
     if (real !== +sc) return { ok: false, err: 'score', day, claimed: +sc, score: real };
+    if (ver === 'DD3') return { ok: true, ver, spec, kind: 'map', hero: s.hero, score: real, cleared: chainCleared(s), at: s.stage.id, season: s.stage.ss || null,
+      stars: s.stage.done.reduce((t, d) => t + (d[1] & 1) + ((d[1] >> 1) & 1) + ((d[1] >> 2) & 1), 0), kills: s.stats.kills, bestChain: s.stats.bestChain, up: Object.assign({}, s.stage.up), lv: s.stage.lv };
     return { ok: true, ver, spec: ver === 'DD1' ? spec : spec, kind: s.weekly ? 'weekly' : s.daily ? 'daily' : 'free', day, week: s.weekKey, mut: s.mut, hero: s.hero, asc: s.asc,
       score: real, floor: s.floor, won: s.phase === 'won', kills: s.stats.kills, bestChain: s.stats.bestChain, path: s.path.slice() };
   }
@@ -1003,7 +1123,7 @@
     newRun, canPlace, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
-    act, replay, shareCode, verifyCode, CODE_V, RULES, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
+    act, replay, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
     chooseBoon: (s, i) => act(s, 'O', [i]), toggleLock: (s, i) => act(s, 'L', [i]), reroll: s => act(s, 'R'),
     place: (s, di, ci) => act(s, 'P', [di, ci]), endTurn: s => act(s, 'E'), pickReward: (s, i, r) => act(s, 'W', [i, r]),
     skipReward: s => act(s, 'S'), chooseDoor: (s, i) => act(s, 'D', [i]), leaveRoom: s => act(s, 'X'), buy: (s, i, a) => act(s, 'B', [i, a]),

@@ -41,26 +41,32 @@
   // ---------- achievements: checked when a run ends; some add a new card to the reward pool ----------
   const ACH = [
     { id: 'first', t: '첫 사냥', d: '몬스터를 처음 쓰러뜨려요', ok: S => S.stats.kills >= 1 },
-    { id: 'floor6', t: '지하묘지 너머', d: '6층에 들어가요', ok: (S, won) => won || S.floor >= 6 },
+    { id: 'floor6', t: '지하묘지 너머', d: '6층에 들어가거나 지도 1장을 깨요', ok: (S, won, n) => n == null ? won || S.floor >= 6 : n >= 8 },
     { id: 'chain4', t: '연계의 달인', d: '한 판에 연계 4를 만들어요', ok: S => S.stats.bestChain >= 4, card: 'link' },
     { id: 'big30', t: '한 방', d: '한 번에 30 피해를 줘요', ok: S => S.stats.bigHit >= 30, card: 'pierce' },
     { id: 'poison', t: '독 장인', d: '한 판에 독으로 50 피해를 줘요', ok: S => S.stats.poisonDmg >= 50, card: 'venom' },
     { id: 'elite2', t: '정예 사냥꾼', d: '한 판에 정예를 2번 쓰러뜨려요', ok: S => S.stats.elites >= 2, card: 'quake' },
-    { id: 'floor9', t: '심연의 끝', d: '9층에 들어가요', ok: (S, won) => won || S.floor >= 9 },
-    { id: 'win', t: '던전 정복', d: '10층 보스를 쓰러뜨려요', ok: (S, won) => won, card: 'blood' },
+    { id: 'floor9', t: '심연의 끝', d: '9층에 들어가거나 지도 3장을 깨요', ok: (S, won, n) => n == null ? won || S.floor >= 9 : n >= 24 },
+    { id: 'win', t: '던전 정복', d: '10층 보스나 지도 6장 보스를 쓰러뜨려요', ok: (S, won, n) => n == null ? won : n >= 48, card: 'blood' },
     { id: 'rich', t: '부자', d: '한 판에 전투로 골드 200을 벌어요', ok: S => S.stats.gold >= 200 },
     { id: 'shopper', t: '단골손님', d: '한 판에 상점을 2번 들러요', ok: S => S.stats.shops >= 2 },
     { id: 'flawless', t: '무결점', d: '한 판에 체력이 줄지 않은 채로 전투 4번 이기기', ok: S => S.stats.flawless >= 4 },
     { id: 'daily', t: '오늘의 도전자', d: '오늘의 판을 클리어해요', ok: (S, won) => won && S.daily },
     { id: 'asc', t: '승천자', d: '승천 1단계 이상으로 클리어해요', ok: (S, won) => won && S.asc >= 1 },
     { id: 'heroes', t: '모두와 함께', d: '캐릭터 4명으로 한 판씩 해요', ok: () => Object.keys(DD.HEROES).every(h => store.played[h]) },
+    // round 11: goals the adventure map grows too
+    { id: 'legend', t: '전설의 족보', d: '지도에서 큰 스트레이트, 포카드, 파이브 다이스 중 하나를 만들어요', ok: () => DD.LEGEND.some(h => store.hands[h]) },
+    { id: 'five', t: '다섯 개의 같은 눈', d: '지도에서 파이브 다이스를 만들어요', ok: () => !!store.hands.five },
+    { id: 'tower', t: '끝없는 탑', d: '지도를 다 깨고 끝없는 탑을 2층 넘게 올라요', ok: (S, won, n) => n != null && n >= 50 },
+    { id: 'variant', t: '특별한 발견', d: '이름이 붙은 카드나 반짝이는 유물을 얻어요', ok: () => Object.keys(store.vars).length > 0 },
+    { id: 'season', t: '계절 여행자', d: '한 계절 안에 지도 한 판으로 8스테이지를 깨요', ok: () => Object.keys(store.seasons).some(k => store.seasons[k] >= 8) },
   ];
   const unlockedCards = () => ACH.filter(a => a.card && store.ach[a.id]).map(a => a.card);
   const achCount = () => ACH.filter(a => store.ach[a.id]).length;
   function checkAch(S) {
-    const won = S.phase === 'won', got = [];
+    const won = S.phase === 'won', got = [], n = S.stage ? DD.chainCleared(S) : null;
     store.played[S.hero] = true;
-    ACH.forEach(a => { if (!store.ach[a.id] && a.ok(S, won)) { store.ach[a.id] = todayKey(); got.push(a); } });
+    ACH.forEach(a => { if (!store.ach[a.id] && a.ok(S, won, n)) { store.ach[a.id] = todayKey(); got.push(a); } });
     return got;
   }
 
@@ -128,6 +134,11 @@
     lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.25, 'sawtooth', 0.045, 0, i * 0.16)),
     bad: () => tone(140, 0.08, 'square', 0.04),
     door: () => { tone(90, 0.4, 'sawtooth', 0.04, 60); noise(0.3, 0.04, 400); },
+    // a legendary hand: a low swell, then a bright rising chord that rings out
+    // round 12: a short bright sparkle for a well-played finish, and a little fanfare for a new record mid-run
+    praise: () => { [988, 1318, 1760].forEach((f, i) => tone(f, 0.12, 'triangle', 0.04, 0, i * 0.06)); },
+    record: () => { [523, 784, 1046].forEach((f, i) => tone(f, 0.16, 'square', 0.035, 0, i * 0.09)); tone(1568, 0.4, 'triangle', 0.04, 0, 0.3); },
+    legend: () => { tone(98, 0.7, 'sine', 0.08, 130); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.5, 'triangle', 0.045, 0, 0.18 + i * 0.07)); tone(2093, 0.6, 'sine', 0.02, 0, 0.55); },
   };
   const buzz = ms => { if (!store.vib) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
@@ -149,13 +160,28 @@
   const busy = () => adWait || Date.now() < busyUntil;
   const SPD = () => store.fast ? 0.55 : 1;
   const hold = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms * SPD()); };
-  const drain = s => { const e = DD.drain(s); noteSyn(e); noteStage(e); persist(); return e; };
+  const drain = s => { const e = DD.drain(s); noteSyn(e); noteHands(e); noteStage(e); persist(); return e; };
+  // round 11: the hand codex (first date of every hand, best level reached) and the variants found
+  function noteHands(evs) {
+    if (!S || !S.stage) return;
+    let fresh = null, ch = false;
+    for (const e of evs) {
+      if (e.type === 'hand' && DD.HANDS[e.id] && e.id !== 'none') { fresh = store.hands[e.id] ? null : e.id; if (fresh) { store.hands[e.id] = todayKey(); ch = true; } }
+      else if (e.type === 'legend') e.first = fresh === e.id;
+      else if (e.type === 'handUp' && DD.HANDS[e.id] && e.v > (store.handBest[e.id] || 0)) { store.handBest[e.id] = e.v; ch = true; }
+      else if (e.type === 'variant' && e.vt && !store.vars[e.vt]) { store.vars[e.vt] = todayKey(); e.first = true; ch = true; }
+    }
+    if (ch) save();
+  }
   const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { LS && LS.setItem(keyOf(S), DD.serialize(S)); } catch (e) {} };
   let coach = -1; // first-run tutorial step, -1 when off
   const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
 
   const SHARE_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  // 을/를 after a stage name like 1-8 or 탑 3층: by how the last digit or syllable is read
+  function josa2(w) { const c = String(w).slice(-1); if (/\d/.test(c)) return '013678'.includes(c) ? '을' : '를'; return josa(String(w)); }
+  const FLAG_IC = '<svg class="flag" viewBox="0 0 24 32" width="30" height="40" aria-hidden="true"><path d="M5 2v29" stroke="#e8d7b0" stroke-width="2.4" stroke-linecap="round"/><path class="fl" d="M6 3h14l-4 5 4 5H6z" fill="#ffd36b" stroke="#b97a1f" stroke-width="1.2" stroke-linejoin="round"/><circle cx="5" cy="31" r="2" fill="#b97a1f"/></svg>';
   function josa(w) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; }
   function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   const fmtDay = k => String(k).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
@@ -222,9 +248,20 @@
       if (c.used) cls += ' used';
       else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
     }
-    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span></span></button>`;
+    const V = c.vt && DD.VARIANTS[c.vt]; if (V) cls += ' var';
+    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${esc(V.d)}</span>` : ''}</span></button>`;
   }
   function goldHtml(n) { return `<span class="goldc">${UIC.gold}${n}</span>`; }
+
+  // ---------- seasons (round 11): the date picks the season, no server; each one gives map runs a small rule ----------
+  const SEA_IC = {
+    sp: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#ffb3cf">' + [0, 72, 144, 216, 288].map(a => `<ellipse cx="12" cy="6.5" rx="3.2" ry="5" transform="rotate(${a} 12 12)"/>`).join('') + '</g><circle cx="12" cy="12" r="2.6" fill="#ffe28a"/></svg>',
+    su: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#ffd36b" stroke-width="2.2" stroke-linecap="round">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M12 2.5V5" transform="rotate(${a} 12 12)"/>`).join('') + '</g><circle cx="12" cy="12" r="5" fill="#ffb347"/></svg>',
+    au: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15z" fill="#ff8a3d"/><path d="M5 19L15 9" stroke="#7a3410" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    wi: '<svg viewBox="0 0 24 24" aria-hidden="true"><g stroke="#cfeeff" stroke-width="2" stroke-linecap="round">' + [0, 60, 120].map(a => `<path d="M12 3v18M9 5.5l3 2 3-2M9 18.5l3-2 3 2" transform="rotate(${a} 12 12)"/>`).join('') + '</g></svg>',
+  };
+  // a few slow, soft flakes / petals / leaves over the title scene; none when the device asks for less motion
+  const seasonLayer = key => REDUCE ? '' : `<div class="seafx s-${key}" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i style="left:${(i * 11 + 4) % 96}%;animation-delay:${-(i * 1.7).toFixed(1)}s;animation-duration:${(11 + (i % 4) * 2.5).toFixed(1)}s"></i>`).join('')}</div>`;
 
   // ---------- title ----------
   function buildTitle() {
@@ -238,17 +275,17 @@
       return `<button class="hpick${id === store.hero ? ' on' : ''}${ok ? '' : ' locked'}" data-hero="${id}" aria-label="${esc(h.name)}${ok ? '' : ', 잠김'}"><span class="hs">${heroSpr(id)}</span><span class="hn">${ok ? esc(h.name) : UIC.lock}</span></button>`;
     }).join('');
     const tile = (id, icon, label, badge, extra) => `<button class="tic${extra || ''}" id="${id}"><span class="ti">${icon}${badge ? `<em>${badge}</em>` : ''}</span><span class="tl">${label}</span></button>`;
-    const hl = heroLv(store.hero).lv;
+    const hl = heroLv(store.hero).lv, sea = DD.seasonOf(), SEA = DD.SEASONS[sea.key];
     const playSub = sm ? `${DD.stageName(sm.stage.id)} · ${esc(DD.HEROES[sm.hero].name)}` : store.chainBest ? `1-1부터 · ${esc(H.name)} Lv ${fmt(hl)}` : '한 번 누르면 바로 시작해요';
     app.innerHTML = `<div class="title t2">
-      <div class="scene"><div class="bg">${bgSvg()}</div><div class="glow"></div>
+      <div class="scene"><div class="bg">${bgSvg()}</div><div class="glow"></div>${seasonLayer(sea.key)}
         <div class="heroT"><div class="spr">${heroSpr(store.hero)}</div></div>
         <div class="foeT"><div class="spr">${SPRITES.slime()}</div></div>
         <div class="bigdie"><div class="hop"><div class="cube">${[1, 2, 3, 4, 5, 6].map(v => faceHtml(v)).join('')}</div></div></div>
         <div class="logo"><h1>주사위 던전</h1><div class="tag">굴리고, 놓고, 쓰러뜨려요!</div></div>
       </div>
       <div class="menu">
-        <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${fmt(store.runes)}</b></span></div>
+        <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${fmt(store.runes)}</b></span><button class="tchip sea s-${sea.key}" id="seaChip" title="${esc(SEA.d)}">${SEA_IC[sea.key]}<b>${esc(SEA.name)}</b></button></div>
         <button class="btn pri play" id="playBtn">${UIC.play}<span><b>${sm ? '이어하기' : store.chainBest ? '다시 모험' : '시작하기'}</b><small>${playSub}</small></span></button>
         <div class="heroes">${heroes}</div>
         <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> Lv ${fmt(hl)} · ${esc(H.perk)}</div>
@@ -391,12 +428,13 @@
     el.querySelector('span').textContent = `${fmt(hp)} / ${fmt(max)}`;
     el.classList.toggle('psn', !!psn);
   }
+  const shiny = r => !!(S && S.stage && S.stage.shine && S.stage.shine.includes(r));
   function updateRelics(fresh) {
     const el = $('relics'); if (!el) return;
     const syn = S.syn || [];
     const paired = {}; syn.forEach(k => (DD.SYN[k].relics || []).forEach(r => { paired[r] = paired[r] || k; }));
     const free = S.stage ? Math.max(0, Math.min(8, DD.relicSlots(S) - S.relics.length)) : 0; // empty relic slots (only a few are drawn)
-    el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}${paired[r] ? ' paired' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('')
+    el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}${paired[r] ? ' paired' : ''}${shiny(r) ? ' shine' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('')
       + '<i class="rslot"></i>'.repeat(free)
       + syn.map(k => `<button class="syn" data-syn="${k}">${UIC.chain}${esc(DD.SYN[k].name)}</button>`).join('');
     el.style.display = S.relics.length || syn.length || free ? '' : 'none';
@@ -504,11 +542,11 @@
   function showOv(html) { ov.innerHTML = html; ov.classList.add('on'); const sh = ov.querySelector('.sheet'); if (sh) sh.scrollTop = 0; const ar = $('adRes'); if (ar && window.GameAds) GameAds.slot(ar); }
   function hideOv() { ov.classList.remove('on'); ov.innerHTML = ''; }
   function optHtml(attr, i, o) {
-    return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
+    return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}${o.vp ? ' var' : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${o.vp ? `<span class="vp">${esc(o.vp)}</span>` : ''}${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}${o.vd ? `<span class="vd" style="display:block">${esc(o.vd)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
   }
   function rewardOpt(o) {
-    if (o.kind === 'card') { const C = DD.CARDS[o.id]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}` }; }
-    if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: R.desc + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : '') }; }
+    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}`, vp: V && V.name, vd: V && V.d }; }
+    if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: R.desc + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = { b: DD.HANDS[o.id].b + DD.HANDS[o.id].db * L, m: DD.HANDS[o.id].m + DD.HANDS[o.id].dm * L }; return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `이 족보가 나오면 피해 +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: C.desc(c.lv + 1) }; }
     return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(o.v)} 회복`, d: `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` };
@@ -516,7 +554,7 @@
   function relicPickSheet() {
     const R = DD.RELICS[S.rewards[picker.i].id];
     return `<div class="sheet"><h2>바꿀 유물을 고르세요</h2><p>유물 칸 ${fmt(DD.relicSlots(S))}개가 다 찼어요. <b>${esc(R.name)}</b>와 바꿀 유물을 누르세요. 강화에서 칸을 늘릴 수 있어요.</p>
-      <div class="opts">${S.relics.map((r, j) => optHtml('data-relrep', j, { k: 'relic', icon: RICONS[r], kl: '내 유물', t: DD.RELICS[r].name, d: DD.RELICS[r].desc })).join('')}</div>
+      <div class="opts">${S.relics.map((r, j) => optHtml('data-relrep', j, { k: 'relic', icon: RICONS[r], kl: '내 유물', t: DD.RELICS[r].name, d: DD.RELICS[r].desc, vp: shiny(r) ? DD.SHINE.name : '', vd: shiny(r) ? DD.SHINE.d : '' })).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
   }
   function pickerSheet() {
@@ -618,12 +656,27 @@
         <div class="path">${S.path.map(t => `<i class="pt ${t}" title="${esc(DD.ROOM_NAMES[t] || t)}">${UIC[t] || UIC.fight}</i>`).join('')}<i class="pt ${won ? 'win' : 'lose'}">${won ? UIC.crown : UIC.skull}</i></div>
         <div class="stats"><div><b>${S.stats.kills}</b><span>처치</span></div><div><b>${S.stats.dmg}</b><span>준 피해</span></div><div><b>${S.stats.bestChain}</b><span>최고 연계</span></div></div>
         ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
-        ${(R.ach || []).map(a => `<div class="unlock ach">${UIC.trophy}<span><b>업적 · ${esc(a.t)}</b>${a.card ? ` 새 카드 「${esc(DD.CARDS[a.card].name)}」${josa(DD.CARDS[a.card].name) === '을' ? '이' : '가'} 보상과 상점에 나와요.` : ' ' + esc(a.d)}</span></div>`).join('')}
+        ${achUnlockHtml(R.ach)}
         ${R.code ? `<p class="saveinfo">${R.dayBest ? (R.newDayBest ? '오늘의 판 새 최고 기록이에요. ' : '오늘의 판 최고 ' + R.dayBest + '점. ') : ''}${R.weekBest ? (R.newWeekBest ? '이번 주 새 최고 기록이에요. ' : '이번 주 최고 ' + R.weekBest + '점. ') : ''}링크를 받은 친구는 같은 판을 그대로 해 볼 수 있고, 이 점수가 진짜인지도 확인할 수 있어요.</p>` : ''}
         <div id="adRes"></div></div>`);
     }
   }
+  function achUnlockHtml(list) { return (list || []).map(a => `<div class="unlock ach">${UIC.trophy}<span><b>업적 · ${esc(a.t)}</b>${a.card ? ` 새 카드 「${esc(DD.CARDS[a.card].name)}」${josa(DD.CARDS[a.card].name) === '을' ? '이' : '가'} 보상과 상점에 나와요.` : ' ' + esc(a.d)}</span></div>`).join(''); }
+  // round 11: the adventure map shares too (DD3: the run's spec and every input, so anyone can replay and check it)
+  function mapShareText() {
+    const R = lastEnd || {}, D = DD.stageAt(S.stage.id), sea = DD.SEASONS[S.stage.ss];
+    const lines = [
+      `🎲 주사위 던전 · 모험 지도${sea ? ' · ' + sea.name : ''}`,
+      `${DD.HEROES[S.hero].name} · ${DD.stageName(D.id)}까지 · ${fmt(R.score || DD.mapScore(S))}점`,
+      `깬 스테이지 ${R.n || 0} · 처치 ${S.stats.kills} · 최고 연계 ${S.stats.bestChain}`,
+    ];
+    const code = R.code;
+    if (code && code.length <= 30000 && /^https?:$/.test(location.protocol)) { lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code); }
+    else if (HUB) lines.push(location.origin + location.pathname);
+    return EN() ? I18N.t(lines.join('\n')) : lines.join('\n');
+  }
   function shareText() {
+    if (S && S.stage) return mapShareText();
     const won = S.phase === 'won';
     const EM = { fight: '⚔️', elite: '👹', boss: '👑', shop: '🛒', rest: '🔥', event: '❓' };
     const lines = [
@@ -648,7 +701,7 @@
     const inRun = !!S && mode !== 'title' && mode !== 'over';
     return `<div class="sheet"><h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
-      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}</div>
+      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
@@ -669,7 +722,24 @@
       <div class="achs">${ids.map(k => { const C = DD.SYN[k], on = !!store.codex[k], need = (C.cards || []).concat(C.relics || []);
         return on ? `<div class="achr on"><i>${UIC.chain}</i><span><b>${esc(C.name)}</b><small>${need.map(x => '「' + esc(itemName(x)) + '」').join(' + ')} · ${esc(C.desc)}</small></span></div>`
           : `<div class="achr"><i>${UIC.lock}</i><span><b>???</b><small>「${esc(itemName(need[0]))}」 + ?</small></span></div>`; }).join('')}</div>
+      ${extraCodexHtml()}
       <div class="row2"><button class="btn pri" id="closeCodex">닫기</button></div></div>`;
+  }
+  // round 11: the hand codex, the variants found and the season badges (all from the adventure map)
+  function extraCodexHtml() {
+    const hands = DD.HAND_ORDER.filter(h => h !== 'none'), got = hands.filter(h => store.hands[h]).length;
+    const vk = DD.VAR_ORDER.concat('shine'), vname = k => k === 'shine' ? DD.SHINE.name : DD.VARIANTS[k].name, vdesc = k => k === 'shine' ? ['유물', DD.SHINE.d] : ['카드', DD.VARIANTS[k].d];
+    const parts = a => a.map(x => `<span>${esc(x)}</span>`).join(' · '); // one text per piece, so each is read (and translated) on its own
+    const sea = DD.seasonOf(), seas = Object.keys(store.seasons).filter(k => /^\d{4}(sp|su|au|wi)$/.test(k)).sort().reverse();
+    const sName = id => `<span>${id.slice(0, 4)}</span> <span>${esc(DD.SEASONS[id.slice(4)].name)}</span>`;
+    return `<h3>족보 도감 ${got} / ${hands.length}</h3><p class="saveinfo">모험 지도에서 처음 만든 날과 족보 책으로 올린 최고 레벨이 적혀요.</p>
+      <div class="achs">${hands.map(h => { const on = !!store.hands[h], lg = DD.LEGEND.includes(h);
+        return `<div class="achr${on ? ' on' : ''}${lg ? ' lgd' : ''}"><i>${on ? UIC.hand : UIC.lock}</i><span><b>${esc(DD.HANDS[h].name)}</b><small>${parts((on ? [store.hands[h]].concat(store.handBest[h] ? ['최고 Lv ' + fmt(store.handBest[h])] : []) : ['아직 못 만들었어요']).concat(lg ? ['전설의 족보'] : []))}</small></span></div>`; }).join('')}</div>
+      <h3>특별한 발견 ${vk.filter(k => store.vars[k]).length} / ${vk.length}</h3>
+      <div class="achs">${vk.map(k => { const on = !!store.vars[k];
+        return `<div class="achr${on ? ' on' : ''}"><i>${on ? UIC.upgrade : UIC.lock}</i><span><b>${on ? esc(vname(k)) : '???'}</b><small>${on ? parts(vdesc(k).concat(store.vars[k])) : '보상에서 가끔 나와요'}</small></span></div>`; }).join('')}</div>
+      <h3>계절 배지</h3><p class="saveinfo"><span>지금 계절</span> ${sName(sea.id)} · <span>${esc(DD.SEASONS[sea.key].d)}</span><br><span>계절마다 지도 한 판으로 가장 멀리 간 기록이 배지로 남아요.</span></p>
+      <div class="achs">${seas.length ? seas.map(id => `<div class="achr on"><i>${UIC.star || UIC.trophy}</i><span><b>${sName(id)}</b><small>깬 스테이지 ${fmt(store.seasons[id])}</small></span></div>`).join('') : `<div class="achr"><i>${UIC.lock}</i><span><b>아직 없어요</b><small>지도에서 스테이지를 깨면 생겨요</small></span></div>`}</div>`;
   }
   // combos: the first time one turns on it joins the codex. A note shows for new ones, and for known ones that turn on mid-run.
   let synQuiet = false;
@@ -760,11 +830,12 @@
     const detail = `<div class="sdet"><div class="sdh"><b>${D.id}${D.n === 8 ? ' · 보스' : ''}</b><span>${seen ? (D.fights.length > 1 ? '전투 ' + D.fights.length + '번 · ' : '') + esc(enemyNames(D)) : '아직 못 가 본 곳이에요'}</span></div>
         <div class="sgoals">${STAR_TXT(D.goal).map((t, k) => `<div class="${b & (1 << k) ? 'on' : ''}">${UIC.star}<span>${esc(t)}</span></div>`).join('')}</div></div>`;
     const B = runBonus(), bt = bonusText(B), H = DD.HEROES[store.hero];
+    const sk = sm ? sm.stage.ss : DD.seasonOf().key, seaLine = sk && DD.SEASONS[sk] ? `<p class="bonus sea">${SEA_IC[sk]}<span><b>${esc(DD.SEASONS[sk].name)}</b> · <span>${esc(DD.SEASONS[sk].d)}</span>${store.mapBest ? ` · <span>최고 ${fmt(store.mapBest)}점</span>` : ''}</span></p>` : '';
     const run = sm ? `<div class="srun"><p>진행 중 · <b>${DD.stageName(sm.stage.id)}</b> · ${esc(DD.HEROES[sm.hero].name)} · 체력 ${fmt(sm.p.hp)}/${fmt(sm.p.maxHp)} · 깬 스테이지 ${sm.stage.done.length}</p>
-        <button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button>${upgBtnHtml()}</div>`
+        ${seaLine}<button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button>${upgBtnHtml()}</div>`
       : `<div class="srun"><p>${store.chainBest ? `최고 기록 <b>${bestId()}</b> · ${store.chainBest > STG.length ? '지도를 다 깨고 끝없는 탑까지' : '스테이지 ' + store.chainBest + '/' + STG.length}` : '1-1부터 시작해 쓰러질 때까지 이어서 가요. 체력과 카드, 유물이 계속 이어져요.'}</p>
         <p class="bonus">${UIC.upgrade}<span>시작 보너스: ${bt ? '<b>' + esc(bt) + '</b>' : '아직 없어요'}${bonusHint() ? '<br><small>' + esc(bonusHint()) + '</small>' : ''}</span></p>
-        <button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button>${upgBtnHtml()}</div>`;
+        ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button>${upgBtnHtml()}</div>`;
     return `<div class="sheet smap"><div class="chsel"><button class="ib" id="chPrev" aria-label="앞 장"${ch > 1 ? '' : ' disabled'}>‹</button><span><b>${ch}장 · ${esc(C.name)}</b><small>${UIC.star}${chStars(ch)} / 24</small></span><button class="ib" id="chNext" aria-label="다음 장"${ch < NCH ? '' : ' disabled'}>›</button></div>
       <div class="sfield z${C.zone}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path}</svg>${nodes}</div>
       ${detail}${run}
@@ -780,9 +851,14 @@
         const d = DD.stageAt(e.id), prev = d.tower ? 0 : stStars(e.id), heroes = Object.keys(DD.HEROES).filter(unlocked), lv0 = heroLv(S.hero).lv;
         if (!d.tower) { store.stages[e.id] = prev | e.v; S.stage.nw = (S.stage.nw || 0) + starN(e.v & ~prev); }
         if (d.idx + 1 > store.chainBest) store.chainBest = d.idx + 1;
+        // round 12: the first stage in this run past the best from before it started is a record, told right away
+        const b0 = S.stage.best0 || 0;
+        if (b0 > 0 && d.idx + 1 > b0 && !S.stage.rec) { S.stage.rec = d.idx + 1; e.rec = DD.stageName(b0 - 1); }
         store.runes = DD.fin(store.runes + (e.runes || 0)); store.heroXp[S.hero] = DD.fin((store.heroXp[S.hero] || 0) + (e.xp || 0));
         const lv = heroLv(S.hero).lv;
-        stageNote = { id: e.id, bits: e.v, fresh: e.v & ~prev, heal: 0, runes: e.runes || 0, lv: lv > lv0 ? lv : 0, tower: d.tower, unlocks: Object.keys(DD.HEROES).filter(id => unlocked(id) && !heroes.includes(id)) };
+        // the season badge: most stages cleared in one run during this season (only for a run that started in it)
+        const sea = DD.seasonOf(); if (S.stage.ss === sea.key) store.seasons[sea.id] = Math.max(store.seasons[sea.id] || 0, DD.chainCleared(S));
+        stageNote = { id: e.id, bits: e.v, fresh: e.v & ~prev, heal: 0, runes: e.runes || 0, lv: lv > lv0 ? lv : 0, tower: d.tower, rec: e.rec || '', unlocks: Object.keys(DD.HEROES).filter(id => unlocked(id) && !heroes.includes(id)), ach: checkAch(S) };
         after = true; save();
       } else if (e.type === 'mapClear') { store.chainWins++; save(); }
       else if (after && e.type === 'heal') { stageNote.heal = e.v; after = false; }
@@ -793,8 +869,9 @@
     const D = DD.stageAt(sc[0]), N = DD.stageAt(S.stage.id), NC = DD.chapterAt(N.ch);
     const head = D.idx === STG.length - 1 ? `지도의 모든 장을 깼어요! 이제 끝없는 탑이에요.` : D.n === 8 && !D.tower ? `${D.ch}장 보스를 쓰러뜨렸어요. 다음은 ${N.ch}장 · ${esc(NC.name)}` : `다음: ${DD.stageName(N.id)} · ${esc(NC.name)}`;
     return `<div class="sclear">${D.tower ? '' : starsHtml(n.bits, 'mid')}<p>${n.runes ? `${UIC.rune}룬 +${fmt(n.runes)} · ` : ''}${n.fresh && !D.tower ? `새 별 ${starN(n.fresh)}개 · ` : ''}${n.heal ? `체력 +${fmt(n.heal)} · ` : ''}${head}</p>
+      ${n.rec ? `<div class="unlock rec">${FLAG_IC}<span><b>신기록!</b> 지난 최고 ${esc(n.rec)}${josa2(n.rec)} 넘었어요.</span></div>` : ''}
       ${n.lv ? `<div class="unlock lvup">${UIC.upgrade}<span><b>${esc(DD.HEROES[S.hero].name)} Lv ${fmt(n.lv)}!</b> 다음 도전부터 피해와 최대 체력이 ${fmt(4 * (n.lv - 1))}% 늘어요.</span></div>` : ''}
-      ${n.unlocks.map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 다음 도전부터 고를 수 있어요.</span></div>`).join('')}</div>`;
+      ${n.unlocks.map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 다음 도전부터 고를 수 있어요.</span></div>`).join('')}${achUnlockHtml(n.ach)}</div>`;
   }
   function endStage() {
     cancelRevive(); clearRun(); coachEnd(false);
@@ -802,6 +879,10 @@
     store.played[S.hero] = true;
     lastEnd = { n, newBest: n > (st.best0 || 0), nw: st.nw || 0, runes: st.runes || 0, lv0: st.lv || 1, lv: heroLv(S.hero).lv, bonus: runBonus(), was: st.bonus || {}, unlocks: Object.keys(DD.HEROES).filter(id => unlocked(id) && !(st.heroes0 || Object.keys(DD.HEROES)).includes(id)) };
     lastEnd.near = nearMiss(false, 0, 0);
+    lastEnd.ach = checkAch(S);
+    // the run's score and its DD3 share code; the best map score and its code are kept with the records
+    lastEnd.score = DD.mapScore(S); lastEnd.code = DD.shareCode(S); lastEnd.mapBest0 = store.mapBest || 0;
+    if (lastEnd.score > lastEnd.mapBest0) { store.mapBest = lastEnd.score; store.mapCode = lastEnd.code && lastEnd.code.length <= 400300 ? lastEnd.code : ''; }
     askPersist(); save();
     mode = 'over'; renderOverlay();
   }
@@ -812,13 +893,16 @@
       <h2>${DD.stageName(D.id)}에서 쓰러졌어요</h2>
       <p>${esc(DD.HEROES[S.hero].name)} · ${esc(C.name)}에서 ${esc(S.e.name)}에게 졌어요. 다음 도전은 1-1부터예요.</p>
       <div class="stats"><div><b>${R.n || 0}</b><span>깬 스테이지</span></div><div><b>${fmt(R.runes || 0)}</b><span>얻은 룬</span></div><div><b>${bestId() || '-'}</b><span>최고 기록</span></div></div>
-      ${R.newBest && R.n ? `<div class="near hot">최고 기록이에요!</div>` : ''}
+      <div class="mscore"><b>${fmt(R.score || 0)}</b><span>점 · 최고 ${fmt(Math.max(store.mapBest || 0, R.score || 0))}점</span></div>
+      ${R.newBest && R.n ? `<div class="near hot">최고 기록이에요!</div>` : R.score > (R.mapBest0 || 0) && R.mapBest0 ? `<div class="near hot">지도 최고 점수예요!</div>` : ''}
       ${R.lv > R.lv0 ? `<div class="near hot">${esc(DD.HEROES[S.hero].name)} Lv ${fmt(R.lv0)} → Lv ${fmt(R.lv)}</div>` : ''}
       ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
       <div class="goal"><b>${UIC.rune}룬 ${fmt(store.runes)}개 · 강화할 수 있어요</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>시작 보너스: ${bt ? esc(bt) + (grew ? ' · 늘었어요' : '') : '아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
+      ${achUnlockHtml(R.ach)}
       <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
+      ${R.n ? `<button class="btn wide" id="shareBtn">${SHARE_IC}기록 공유하기</button>${R.code ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
       <div id="adRes"></div></div>`;
   }
   // ---------- permanent upgrades and hero levels (round 9): no top level ----------
@@ -986,12 +1070,19 @@
     return true;
   }
   function codeLabel(r) {
+    if (r.kind === 'map') return `모험 지도 · ${DD.HEROES[r.hero].name}${r.season && DD.SEASONS[r.season] ? ' · ' + DD.SEASONS[r.season].name : ''}`;
     if (r.kind === 'weekly') return `${dayLabel(r.week)}부터 한 주 도전 · ${DD.MUTS[r.mut] ? DD.MUTS[r.mut].name : ''}`;
     if (r.kind === 'free') return `자유 모험 · ${DD.HEROES[r.hero].name}${r.asc ? ' · 승천 ' + r.asc : ''}`;
     return `${dayLabel(r.day)} 오늘의 판`;
   }
   function verifyHtml() {
     const r = verify;
+    if (r.ok && r.kind === 'map') return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.trophy}</div><h2>진짜 기록이에요</h2>
+      <p>${esc(codeLabel(r))} · ${r.at ? DD.stageName(r.at) + '까지' : ''}</p>
+      <div class="score"><b>${fmt(r.score)}</b><span>점</span></div>
+      <p class="saveinfo">같은 시작과 같은 입력으로 처음부터 다시 돌려 봤더니 점수가 똑같이 나왔어요. 깬 스테이지 ${fmt(r.cleared)} · 별 ${fmt(r.stars)} · 처치 ${fmt(r.kills)} · 최고 연계 ${fmt(r.bestChain)}</p>
+      <p class="saveinfo">모험 지도는 강화와 레벨이 저마다 달라서 같은 판으로 도전하진 않아요. 지도에서 이 점수를 넘어 보세요.</p>
+      <div class="row2"><button class="btn pri" id="vClose">닫기</button></div></div>`;
     if (r.ok) return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.trophy}</div><h2>진짜 기록이에요</h2>
       <p>${esc(codeLabel(r))} · ${r.won ? '클리어' : r.floor + '층'}</p>
       <div class="score"><b>${r.score}</b><span>점</span></div>
@@ -1019,6 +1110,8 @@
       <h3>적의 다음 행동</h3><p>적 머리 위에 다음 행동이 보여요. 공격이면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요. <b>봉인</b>은 다음 턴 주사위 몇 개를 얼려 못 쓰게 해요.</p>
       <h3>모험 지도</h3><p>처음 화면의 <b>모험 지도</b>는 6장 48개 스테이지를 1-1부터 한 번에 가는 도전이에요. 한 스테이지는 전투 1~3번이고, 장마다 8번째에 보스가 있어요. 체력, 카드, 강화, 유물이 쓰러질 때까지 계속 이어지고, 스테이지를 깰 때마다 체력이 조금 차요(장 보스 뒤에는 절반). 쓰러지면 다음 도전은 1-1부터지만 별, 최고 기록, 열린 영웅은 남아요. 별 4개마다 최대 체력 +1, 장 보스를 처음 쓰러뜨릴 때마다 카드 강화나 유물이 시작 보너스로 붙어요. 별은 셋: 깨기, 체력 3분의 1 이상 남기기, 스테이지마다 다른 목표. 진행은 저장되니 언제든 닫았다가 이어서 해요.</p>
       <h3>족보와 유물 칸</h3><p>모험 지도에서는 턴에 처음 주사위를 놓을 때 굴린 주사위로 <b>족보</b>가 정해져요(원 페어, 풀하우스, 스트레이트…). 그 턴의 공격은 (기본 피해 + 족보 보너스) × 배율로 한꺼번에 터져요. 보상에서 <b>족보 책</b>을 고르면 그 족보가 끝없이 세져요. 유물은 <b>5칸</b>까지 들고 가고, 꽉 차면 하나와 바꿔요. 칸은 강화에서 늘려요.</p>
+      <h3>전설의 족보와 특별한 보상</h3><p>큰 스트레이트, 포카드, 파이브 다이스는 <b>전설의 족보</b>예요. 나오면 화면이 잠깐 빛나고, 그 턴의 공격은 적의 방어를 무시해요. 처음 만든 족보는 도감에 날짜가 남아요. 지도 보상에는 가끔 이름이 붙은 카드(날카로운, 단단한…)나 <b>반짝이는</b> 유물이 나와요. 이름이 붙은 카드는 쓸 때마다 작은 효과가 하나 더 나요.</p>
+      <h3>계절</h3><p>날짜에 따라 봄, 여름, 가을, 겨울이 바뀌고, 계절마다 지도에 작은 규칙이 하나 붙어요. 지도 한 판은 시작한 계절의 규칙을 끝까지 써요. 계절마다 가장 멀리 간 기록이 도감에 배지로 남아요. 지도 기록도 공유해서 받은 사람이 진짜인지 확인할 수 있어요.</p>
       <h3>10층 던전과 갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
       <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
       <h3>조합</h3><p>어떤 카드와 유물을 함께 가지면 작은 보너스가 켜져요. 켜진 조합은 유물 줄에 보이고, 처음 찾은 조합은 <b>도감</b>에 남아요.</p>
@@ -1035,6 +1128,8 @@
       <h3>What the enemy does next</h3><p>The enemy's next move floats above its head. If it's about to attack, block. If it's turtling up, try poison or an attack that ignores block. <b>Seal</b> freezes a few of your dice for the next turn.</p>
       <h3>The adventure map</h3><p>The <b>adventure map</b> on the title screen is one long run through 6 chapters and 48 stages, starting at 1-1. A stage is 1 to 3 fights, and every chapter ends with a boss on stage 8. Your HP, cards, upgrades and relics carry over until you fall, and clearing a stage heals you a little (half after a chapter boss). If you fall, the next run starts again at 1-1, but your stars, best record and unlocked heroes stay. Every 4 stars give +1 max HP, and each chapter boss you beat for the first time adds a card upgrade or a relic to your starting bonus. Each stage has three stars: clear it, finish with at least a third of your HP, and hit that stage's own goal. Your progress is saved, so close the game any time and pick it up later.</p>
       <h3>Dice hands and relic slots</h3><p>On the map, the dice you rolled make a <b>hand</b> the moment you place your first die in a turn (Pair, Full House, Straight…). That turn, every attack hits for (base damage + hand bonus) × multiplier, revealed all at once. Pick a <b>Hand Book</b> from rewards to level a hand up, with no limit. You can carry <b>5 relics</b>; when they're full, swap one out. Get more slots from upgrades.</p>
+      <h3>Legendary hands and special rewards</h3><p>The Big Straight, Four of a Kind and Five Dice are <b>legendary hands</b>. When you roll one, the screen lights up for a moment and every attack that turn ignores the enemy's block. The first time you make a hand, the Codex notes the date. Map rewards sometimes bring a named card (Keen, Sturdy…) or a <b>Shining</b> relic. A named card adds a small extra effect every time you use it.</p>
+      <h3>Seasons</h3><p>Spring, summer, autumn and winter follow the calendar, and each season adds one small rule to the map. A map run keeps the rule of the season it started in. Your farthest run in each season stays in the Codex as a badge. You can share map records too, and whoever gets the link can check they're real.</p>
       <h3>The 10-floor dungeon and its forks</h3><p>Clear a floor to earn a reward and gold. On the next floor you pick one of two doors: Fight, Elite (relic), Shop, Campfire (heal or upgrade) or Mystery. Floors 3, 6 and 9 are elites, and floor 10 is the boss.</p>
       <p>Keyboard: <kbd>1</kbd>–<kbd>6</kbd> dice, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> cards, <kbd>L</kbd> lock, <kbd>Space</kbd> reroll, <kbd>Enter</kbd> end turn, <kbd>M</kbd> sound</p>
       <h3>Combos</h3><p>Some cards and relics light up a small bonus when you hold them together. Active combos show in your relic row, and every combo you discover is saved in the <b>Codex</b>.</p>
@@ -1080,6 +1175,39 @@
     b.className = 'banner' + (red ? ' red' : '');
     b.innerHTML = `<div class="bx"><div class="t1">${esc(t1)}</div>${t2 ? `<div class="t2">${esc(t2)}</div>` : ''}</div>`;
     setTimeout(() => { if (b.firstChild) b.innerHTML = ''; }, 1650);
+  }
+  // round 11: a legendary hand gets its own moment: the stage dims, the hand's name glows, and the turn's rule shows.
+  // Light and text only: no camera move, no shake. Fast mode shortens it (the timers run at SPD).
+  function legendMoment(id, first) {
+    const st = $('stage'); if (!st || !DD.HANDS[id]) return;
+    const old = st.querySelector('.legend'); if (old) old.remove();
+    const d = document.createElement('div'); d.className = 'legend'; d.setAttribute('role', 'status');
+    d.innerHTML = `<div class="lgx"><div class="lg0">전설의 족보</div><div class="lg1">${esc(DD.HANDS[id].name)}</div><div class="lg2">이번 턴 공격이 방어를 무시해요</div>${first ? `<div class="lg3">처음 만든 족보예요! 도감에 날짜를 남겼어요.</div>` : ''}</div>`;
+    st.appendChild(d); SFX.legend(); buzz([20, 60, 20]);
+    burst('hero', ['#ffd36b', '#fff1b0', '#ffb347'], 36, { up: true, speed: 4, grav: -0.02, life: 70 });
+    setTimeout(() => d.remove(), (REDUCE ? 900 : 1500) * SPD());
+  }
+  // round 12: praise for a well-played moment. Text and a soft sound only: no shake, no camera move, no zoom.
+  // The same praise shows at most once every few seconds, and the settings can turn it off.
+  const praiseAt = {};
+  function praise(t1, t2) {
+    const st = $('stage'); if (!st || !store.praise) return;
+    const now = Date.now(); if (praiseAt[t1] && now - praiseAt[t1] < 4000) return; praiseAt[t1] = now;
+    const old = st.querySelector('.praise'); if (old) old.remove();
+    const d = document.createElement('div'); d.className = 'praise'; d.setAttribute('role', 'status');
+    d.innerHTML = `<b>${esc(t1)}</b>${t2 ? `<small>${esc(t2)}</small>` : ''}`;
+    st.appendChild(d); SFX.praise();
+    setTimeout(() => d.remove(), 1500 * SPD());
+  }
+  // a new record in the middle of a run: the moment the run passes the old best stage, a flag goes up on the stage
+  function recordMoment(old) {
+    const st = $('stage'); if (!st) return;
+    st.querySelectorAll('.recfx,.praise').forEach(x => x.remove()); // the record takes the praise's place
+    const d = document.createElement('div'); d.className = 'recfx'; d.setAttribute('role', 'status');
+    d.innerHTML = `${FLAG_IC}<div><b>신기록!</b><small>지난 최고 ${esc(old)}${josa2(old)} 넘었어요</small></div>`;
+    st.appendChild(d); SFX.record(); buzz([15, 40, 15]);
+    if (!REDUCE) burst('hero', ['#ffd36b', '#fff1b0', '#7fe0ff'], 28, { up: true, speed: 4, grav: -0.02 });
+    setTimeout(() => d.remove(), (REDUCE ? 1100 : 1800) * SPD());
   }
   function burst(id, color, n, opt) { const p = unitPt(id, opt && opt.fy); fx.burst(p.x, p.y, color, Math.min(60, n), opt); } // the number grows, the sparks don't
 
@@ -1128,7 +1256,7 @@
   // ---------- event playback ----------
   // Plays the engine's events with timing. V (the stage's view) is updated step by step; returns the total time.
   function play(evs, t0) {
-    let t = t0 || 0, lunged = false, enemyPhase = false;
+    let t = t0 || 0, lunged = false, enemyPhase = false, exact = false, praised = false;
     const stage = () => updateStage();
     const startEnemy = () => { if (enemyPhase) return; enemyPhase = true; at(t, () => { V.e.block = 0; restart($('intent'), 'fire'); stage(); }); t += 160; };
     for (const e of evs) {
@@ -1139,6 +1267,7 @@
         case 'hit': {
           if (!lunged) { lunged = true; at(t, () => { anim('hero', 'lunge'); SFX.swing(); }); t += 130; }
           const v = e.v, blocked = e.raw - e.v;
+          if (e.exact) exact = true;
           if (e.calc) t = scoreShow(e.calc, e.raw, t);
           at(t, () => {
             V.e.hp = Math.max(0, V.e.hp - v); V.e.block = Math.max(0, V.e.block - blocked);
@@ -1158,6 +1287,7 @@
         case 'charge': at(t, () => { V.p.charge += e.v; stage(); float('hero', '집중 +' + e.v, '#ffd36b', 'sm'); }); t += 100; break;
         case 'weak': at(t, () => { V.e.weak += e.v; stage(); float('foe', '약화', '#a8e4ff', 'sm'); burst('foe', ['#dff6ff', '#8fd8ff'], 16, { speed: 3, grav: 0.05, sq: true }); }); t += 120; break;
         case 'reroll+': at(t, () => updateHint(`다시 굴리기 +${e.v}`, true)); break;
+        case 'legend': at(t, () => legendMoment(e.id, e.first)); t += REDUCE ? 900 : 1500; break;
         case 'gold': at(t, () => { float('foe', '+' + e.v + ' 골드', '#ffd36b', 'sm'); SFX.coin(); updateTop(); burst('foe', ['#ffd36b', '#fff1b0'], 14, { speed: 4, sq: true }); }); t += 80; break;
         case 'enrage': at(t, () => { V.e.str += e.v; V.e.enraged = true; stage(); banner('분노!', `${V.e.name}의 힘 +${e.v}`, true); quake(8); burst('foe', '#ff3b3b', 30, { speed: 6 }); }); t += 500; break;
         case 'epoison': at(t, () => { V.e.hp = Math.max(0, V.e.hp - e.v); V.e.poison = Math.max(0, V.e.poison - 1); stage(); float('foe', '-' + e.v, '#b6ff5a'); anim('foe', 'hurt'); burst('foe', '#9fe23a', 14, { up: true, speed: 2.5, grav: -0.02 }); }); t += 380; break;
@@ -1185,8 +1315,12 @@
         case 'kill': {
           const boss = V.e && V.e.boss;
           at(t, () => { V.e.hp = 0; stage(); hitStop(30); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
-          t += 950; break;
+          // round 12: praise a finish that lands on exactly the HP left, and a fight won without losing any HP
+          praised = !!(exact || e.flawless) && store.praise;
+          if (exact || e.flawless) { const ex = exact, fl = e.flawless; at(t + 260, () => ex ? praise('딱 맞췄다!', fl ? '무피해!' : '남은 체력에 딱 맞는 마무리') : praise('무피해!', '체력을 하나도 안 잃었어요')); }
+          exact = false; t += 950; break;
         }
+        case 'stageClear': if (e.rec) { const old = e.rec; if (praised) t += 600; at(t, () => recordMoment(old)); t += REDUCE ? 700 : 1200; } break;
         case 'lost': at(t, () => { $('hero') && $('hero').classList.add('dead'); SFX.lose(); }); t += 1200; break;
         case 'won': at(t, () => { SFX.win(); burst('hero', ['#ffd36b', '#fff1b0', '#ff9a4a'], 80, { up: true, speed: 8 }); }); t += 900; break;
         case 'roll': {
@@ -1221,7 +1355,7 @@
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
@@ -1518,8 +1652,8 @@
     if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
     if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
     if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
-    if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake') {
-      if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
+    if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake' || id === 'tgPraise') {
+      if (id === 'tgPraise') store.praise = !store.praise; if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
       save(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();
     }
     if (id === 'shareBtn') return doShare(t);
@@ -1537,7 +1671,7 @@
     if (id === 'giveUpBtn') { if (mode === 'revive') { cancelRevive(); endRun(); } return; }
     if (id === 'closeHelp') { help = false; return renderOverlay(); }
     if (id === 'achBtn') { achOpen = true; return renderOverlay(); }
-    if (id === 'codexBtn') { codexOpen = true; return renderOverlay(); }
+    if (id === 'codexBtn' || id === 'seaChip') { codexOpen = true; return renderOverlay(); }
     if (id === 'closeCodex') { codexOpen = false; return renderOverlay(); }
     if (id === 'weekBtn') { weekOpen = true; return renderOverlay(); }
     if (id === 'weekClose') { weekOpen = false; return renderOverlay(); }
@@ -1564,7 +1698,7 @@
     if (t.dataset.ev != null) { if (DD.eventChoose(S, +t.dataset.ev)) { const evs = drain(S); if (evs.some(e => e.type === 'gold')) SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); } return; }
     if (t.dataset.rep != null) return onPick(+t.dataset.rep);
     if (t.dataset.relrep != null && picker && picker.kind === 'relic') { const p = picker; picker = null; DD.pickReward(S, p.i, +t.dataset.relrep); SFX.place(); return afterRoom(); }
-    if (t.dataset.relic != null) { const R = DD.RELICS[t.dataset.relic]; return updateHint(`${R.name}: ${R.desc}`, true); }
+    if (t.dataset.relic != null) { const R = DD.RELICS[t.dataset.relic]; return updateHint(`${R.name}: ${R.desc}${shiny(t.dataset.relic) ? ` · ${DD.SHINE.name}: ${DD.SHINE.d}` : ''}`, true); }
     if (t.dataset.card != null && mode === 'play') return placeOn(+t.dataset.card);
   });
   window.addEventListener('keydown', ev => {

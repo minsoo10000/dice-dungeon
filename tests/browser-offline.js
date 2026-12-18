@@ -42,6 +42,16 @@ setTimeout(() => { console.log('FAIL the browser check timed out'); process.exit
   check(await page.$('#newBtn') !== null, 'the game opens with outside requests blocked');
   const man = await page.evaluate(async () => { const r = await fetch('manifest.webmanifest'); const j = await r.json(); const ok = await Promise.all(j.icons.map(i => fetch(i.src).then(x => x.ok))); return { name: j.name, icons: ok.every(Boolean), apple: (await fetch('icons/apple-touch-icon.png')).ok }; });
   check(man.name.includes('주사위 던전') && man.name.includes('Dice Dungeon') && man.icons && man.apple, 'manifest and all icons load');
+  // round 11: the same share codes and golden numbers in a real browser as in Node
+  {
+    const G = require('./golden-lib.js'), fx = f => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8'));
+    const res = await page.evaluate((gm, gc, math, d3, d2) => {
+      const goldenMath = new Function('return ' + gm)(), goldenCodes = new Function('return ' + gc)();
+      const old = d2.codes.filter(f => { const r = window.DD.verifyCode(f.code); return !(r.ok && r.score === f.expect.score); }).length;
+      return { math: goldenMath(window.DD, math), codes: goldenCodes(window.DD, d3), old };
+    }, G.goldenMath.toString(), G.goldenCodes.toString(), fx('golden-math.json'), fx('dd3-codes.json'), fx('dd2-codes.json'));
+    check(!res.math.length && !res.codes.length && !res.old, 'this browser gives the same golden numbers and share-code results as Node' + (res.math.length || res.codes.length || res.old ? ': ' + JSON.stringify(res).slice(0, 200) : ''));
+  }
   const sw = await page.evaluate(async () => { const reg = await navigator.serviceWorker.ready; return reg.scope; });
   check(sw === base, 'the offline helper is installed for /dice-dungeon/ only');
   await page.reload({ waitUntil: 'load' });

@@ -31,7 +31,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(b.heroBest.knight === 6 && b.bestScore === 1630 && b.daily['2026-12-17'].won === true, 'round-4 save: records survive');
   check(!('bad' in b.daily) && typeof b.heroScore === 'object', 'round-4 save: broken day entries are dropped, the new per-hero score is added');
   const c = SV.migrate(fx('save-future.json'));
-  check(c.schema === 7 && c.cloud && c.cloud.id === 'from-a-later-version' && c.newThing.length === 3 && c.best === 9, 'a save from a newer version keeps its schema number and unknown fields');
+  check(c.schema === 99 && c.cloud && c.cloud.id === 'from-a-later-version' && c.newThing.length === 3 && c.best === 9, 'a save from a newer version keeps its schema number and unknown fields');
   for (const g of [null, '', 'not json', '[]', '42', '{"best":"lots"}']) {
     const d = SV.migrate(g);
     check(d.schema === SV.SCHEMA && d.best === 0 && typeof d.daily === 'object', `garbage in storage (${JSON.stringify(g)}) gives clean records`);
@@ -73,6 +73,15 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(g.ok && JSON.parse(g.entries['diceDungeon.v1']).best === 7 && !('lantern-garden:v1' in g.entries), 'a games box backup reads, and only the dice dungeon keys are taken');
   check(SV.readBackup('nope').err === 'json' && SV.readBackup('{"a":1}').err === 'shape' && SV.readBackup('{"data":{"x":"1"}}').err === 'empty', 'broken backups are refused with a reason');
   check(SV.readBackup(text.slice(0, -20)).ok === false, 'a backup cut short is refused');
+  // a real adventure-map run (with its season and records) goes out and comes back through the game's own backup
+  let m = DD.newChain({ hero: 'guardian', seed: 77, season: 'wi' });
+  for (let t = 0; t < 4000 && m.phase !== 'won' && m.phase !== 'lost' && m.stage.done.length < 2; t++) { if (m.phase === 'turn') botTurn(DD, m); else if (m.phase === 'reward') botReward(DD, m); else botRoom(DD, m); DD.drain(m); }
+  const rec = Object.assign(SV.defaults(), { mapBest: 340, chainBest: 3, stages: { '1-1': 3 }, seasons: { '2026wi': 2 }, hands: { five: '2026-12-18' } });
+  const st2 = { 'diceDungeon.v1': JSON.stringify(rec), 'diceDungeon.map': DD.serialize(m) };
+  const back = SV.readBackup(SV.makeBackup(k => st2[k]));
+  const m2 = back.ok && DD.restore(back.entries['diceDungeon.map']), r2 = back.ok && SV.migrate(back.entries['diceDungeon.v1']);
+  check(m2 && m2.stage && m2.stage.ss === 'wi' && m.stage.done.length === 2 && m2.stage.done.length === 2 && m2.p.hp === m.p.hp && m2.phase === m.phase && DD.serialize(DD.restore(DD.serialize(m2))) === DD.serialize(m2), 'an adventure-map run in progress survives the game\'s own backup and restore');
+  check(r2 && r2.mapBest === 340 && r2.seasons['2026wi'] === 2 && r2.hands.five === '2026-12-18' && r2.stages['1-1'] === 3, 'map records, season badges and the hand codex survive the backup');
 }
 
 // ---------- 4. daily seeds: fixed values, far dates and leap days ----------
