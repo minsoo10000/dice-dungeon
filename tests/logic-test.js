@@ -257,5 +257,46 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(all.every(p => p === 'won' || p === 'lost'), 'every bot run ends (no soft-lock)');
 }
 
+// 6. round 7: the stage map
+{
+  const B = require('./bot.js');
+  const play = r => { let k = 0; while (r.phase !== 'won' && r.phase !== 'lost' && k++ < 4000) { if (r.phase === 'turn') B.botTurn(DD, r); else if (r.phase === 'reward') B.botReward(DD, r); else B.botRoom(DD, r); DD.drain(r); } return r; };
+  check(DD.CHAPTERS.length === 6 && DD.STAGES.length === 48, `6 chapters, 48 stages (${DD.STAGES.length})`);
+  check(DD.STAGES.every((d, i) => d.id === `${Math.floor(i / 8) + 1}-${i % 8 + 1}` && DD.STAGE_BY_ID[d.id] === d), 'stage ids run 1-1 .. 6-8 in order');
+  check(DD.STAGES.every(d => d.fights.length >= 1 && d.fights.length <= 3 && d.fights.every(f => DD.ENEMIES[f.id] && f.f >= 1 && f.f <= 10)), 'every stage has 1 to 3 fights against real enemies');
+  check(DD.CHAPTERS.every((C, i) => { const d = DD.STAGE_BY_ID[`${i + 1}-8`]; return d.fights[d.fights.length - 1].id === C.boss; }), 'each chapter ends with its boss at stage 8');
+  check(DD.STAGES.every(d => DD.GOALS[d.goal.k] && d.goal.v > 0 && DD.stageGoalText(d.goal).length > 3), 'every stage has a star goal with a text');
+  const a = DD.newStage('3-4', { hero: 'wanderer', seed: 5 }), b = DD.newStage('3-4', { hero: 'wanderer', seed: 999 });
+  const kit = s => s.cards.map(c => c.id + c.lv).join() + '|' + s.relics.join() + '|' + s.p.maxHp + '|' + s.e.id;
+  check(kit(a) === kit(b) && a.phase === 'turn' && a.stage.i === 0, 'a stage starts the same (cards, relics, HP, enemy) whatever the try seed');
+  check(DD.newStage('9-9') === null && DD.newStage('1-1', { hero: 'nobody' }).hero === 'wanderer', 'unknown stages give nothing; unknown heroes fall back to the wanderer');
+  check(DD.specOf(a) === null && DD.shareCode(play(DD.newStage('1-1', { seed: 3 }))) === null, 'stage runs have no share code (the 10-floor codes stay as they were)');
+  check(DD.newStage('1-1', { hero: 'alchemist' }).p.maxHp >= 50, 'every hero starts a stage with at least 50 HP');
+  // a two-fight stage: a reward between the fights, then the stage is won
+  let two = null; for (let i = 0; i < 40 && !two; i++) { const s = DD.newStage('1-3', { seed: i }); DD.drain(s); let k = 0; while (s.phase === 'turn' && k++ < 200) { B.botTurn(DD, s); DD.drain(s); } if (s.phase === 'reward') two = s; }
+  check(!!two && two.stage.i === 1 && two.rewards.length >= 2 && two.lastGold === 0, 'after the first fight of a stage comes a reward, with no gold');
+  if (two) { DD.skipReward(two); DD.drain(two); check(two.phase === 'turn' && two.e.id === DD.STAGE_BY_ID['1-3'].fights[1].id, 'skipping the reward goes straight to the next fight (no forks, no shop)'); }
+  // save and restore in the middle of a stage
+  const m1 = DD.newStage('2-6', { hero: 'guardian', seed: 77 }); DD.drain(m1);
+  for (let i = 0; i < 6 && m1.phase === 'turn'; i++) { B.botTurn(DD, m1); DD.drain(m1); }
+  const m2 = DD.restore(DD.serialize(m1));
+  const out = r => { play(r); return r.phase + ':' + r.p.hp + ':' + r.stats.turns + ':' + DD.stageStars(r); };
+  check(!!m2 && m2.stage && m2.stage.id === '2-6' && out(m1) === out(m2), 'a restored stage plays out exactly like the original');
+  // stars: a bit mask, clear first
+  let starsOk = true, lostZero = true, seen = 0;
+  for (let i = 0; i < 60; i++) { const r = play(DD.newStage(DD.STAGES[i % 48].id, { seed: i })), st = DD.stageStars(r); if (r.phase === 'won') { starsOk = starsOk && (st & 1) === 1 && st <= 7 && !!(st & 2) === (r.p.hp * 3 >= r.p.maxHp); seen |= st; } else lostZero = lostZero && st === 0; }
+  check(starsOk && lostZero && (seen & 6) === 6, 'stars: 1 for a clear, 2 for a third of HP left, 4 for the goal; a lost try gives none');
+  // balance: the bot (all four heroes in turn) clears early chapters nearly always and the last one about half the time
+  const H = ['wanderer', 'guardian', 'gambler', 'alchemist'], NS = +(process.env.STAGE_RUNS || 80), byCh = Array(7).fill(0), worst = { r: 1 };
+  for (const d of DD.STAGES) {
+    let w = 0; for (let i = 0; i < NS; i++) if (play(DD.newStage(d.id, { hero: H[i % 4], seed: i * 7919 + 13 })).phase === 'won') w++;
+    byCh[d.ch] += w / NS / 8; if (w / NS < worst.r) Object.assign(worst, { r: w / NS, id: d.id });
+  }
+  console.log(`  stage bot clear by chapter: ${byCh.slice(1).map(x => Math.round(x * 100) + '%').join(' ')} · hardest ${worst.id} ${Math.round(worst.r * 100)}%`);
+  check(byCh[1] >= 0.85 && byCh[6] >= 0.45 && byCh[6] <= 0.85 && byCh[1] > byCh[6], 'chapter 1 is easy (85%+), chapter 6 is hard but fair (45-85%)');
+  check(byCh.slice(2, 7).every((x, i) => x <= byCh[i + 1] + 0.06), 'each chapter is about as hard as the one before or harder');
+  check(worst.r >= 0.35, `no stage is a wall for the bot (hardest ${worst.id} ${Math.round(worst.r * 100)}%)`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

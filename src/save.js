@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
   var KEY = 'diceDungeon.v1', RUN_KEY = 'diceDungeon.run';
-  var SCHEMA = 3;
+  var SCHEMA = 4;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
   var KEEP_DAYS = 120;
@@ -19,7 +19,7 @@
   function defaults() {
     return {
       schema: SCHEMA, best: 0, wins: 0, runs: 0, ascMax: 0, asc: 0, bestScore: 0,
-      daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {}, codex: {}, weekly: {},
+      daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {}, codex: {}, weekly: {}, stages: {},
       hero: 'wanderer', muted: false, vib: true, shake: true, fast: false, tut: false
     };
   }
@@ -39,6 +39,12 @@
     2: function (d) {
       if (!isObj(d.codex)) d.codex = {};
       if (!isObj(d.weekly)) d.weekly = {};
+      return d;
+    },
+    // v4 (round 7) adds the stage map: stages['1-3'] = stars won there (bits: 1 clear, 2 a third of HP left, 4 the stage's goal).
+    // Chapters a veteran already earned open from best/wins at load time, so nothing old changes here.
+    3: function (d) {
+      if (!isObj(d.stages)) d.stages = {};
       return d;
     }
   };
@@ -61,6 +67,7 @@
     while (v < SCHEMA) { d = MIGRATIONS[v](d); v++; }
     var def = defaults();
     for (var k in def) if (d[k] == null || typeof d[k] !== typeof def[k] || Array.isArray(d[k]) !== Array.isArray(def[k])) d[k] = def[k];
+    for (var id in d.stages) if (!/^\d+-\d+$/.test(id) || typeof d.stages[id] !== 'number' || !(d.stages[id] >= 0)) delete d.stages[id]; else d.stages[id] &= 7;
     d.schema = Math.max(v, SCHEMA); // keep the higher number if a newer version already wrote this save
     return trimDaily(d);
   }

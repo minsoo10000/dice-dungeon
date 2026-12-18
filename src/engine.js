@@ -69,9 +69,9 @@
   // starting characters: hp, starting cards, a perk, and how to unlock (checked by the UI against saved records)
   const HEROES = {
     wanderer:  { name: '모험가', hp: 50, cards: ['blade', 'blade', 'shield', 'herb'], perk: '특별한 능력 없이 균형 잡힌 시작', unlock: null },
-    guardian:  { name: '수호기사', hp: 54, cards: ['blade', 'blade', 'shield', 'thorn'], perk: '전투를 시작할 때 방어 5', unlock: { best: 4, text: '4층까지 가면 열려요' } },
-    gambler:   { name: '도박사', hp: 42, cards: ['gamble', 'blade', 'shield', 'coin'], perk: '턴마다 다시 굴리기 +1, 상점 15% 할인', unlock: { best: 7, text: '7층까지 가면 열려요' } },
-    alchemist: { name: '연금술사', hp: 40, cards: ['sting', 'blade', 'shield', 'herb'], perk: '독을 걸 때마다 +1', unlock: { wins: 1, text: '한 번 클리어하면 열려요' } },
+    guardian:  { name: '수호기사', hp: 54, cards: ['blade', 'blade', 'shield', 'thorn'], perk: '전투를 시작할 때 방어 5', unlock: { best: 4, text: '10층 던전에서 4층까지 가거나 모험 지도 1장 보스를 쓰러뜨리면 열려요' } },
+    gambler:   { name: '도박사', hp: 42, cards: ['gamble', 'blade', 'shield', 'coin'], perk: '턴마다 다시 굴리기 +1, 상점 15% 할인', unlock: { best: 7, text: '10층 던전에서 7층까지 가거나 모험 지도 2장 보스를 쓰러뜨리면 열려요' } },
+    alchemist: { name: '연금술사', hp: 40, cards: ['sting', 'blade', 'shield', 'herb'], perk: '독을 걸 때마다 +1', unlock: { wins: 1, text: '10층 던전을 한 번 클리어하거나 모험 지도 3장 보스를 쓰러뜨리면 열려요' } },
   };
   const MAX_SLOTS = 6, MAX_LV = 3, CHAIN_MAX = 4;
 
@@ -210,7 +210,7 @@
   }
 
   function scaleIntent(s, it) {
-    const f = (1 + 0.08 * s.asc + (s.floor - 1) * 0.04) * TUNE.dmg[s.floor] * (mut(s, 'heavy') ? 1.15 : 1);
+    const f = s.stage ? stageMul(s).dmg : (1 + 0.08 * s.asc + (s.floor - 1) * 0.04) * TUNE.dmg[s.floor] * (mut(s, 'heavy') ? 1.15 : 1);
     const m = v => Math.max(1, Math.round(v * f));
     const out = { t: it[0] };
     if (it[0] === 'multi') { out.v = m(it[1]); out.n = it[2]; }
@@ -253,14 +253,15 @@
     if (mut(s, 'rich')) s.gold = 120;
     if (mut(s, 'relic')) { s.p.hp = s.p.maxHp -= 15; for (let k = 0; k < 2; k++) addRelic(s, s.rng.pick(Object.keys(RELICS).filter(r => r !== 'phoenix' && !s.relics.includes(r)))); }
     refreshSyn(s);
-    if (opts.boon === false) startCombat(s);
+    if (opts.boon === 'stage') {}
+    else if (opts.boon === false) startCombat(s);
     else { s.phase = 'boon'; s.boons = makeBoons(s); }
     return s;
   }
   function makeEnemy(s, forceId) {
     const id = forceId || s.rng.pick(FLOOR_POOL[s.floor]);
     const d = ENEMIES[id];
-    const hpF = HPMUL * TUNE.hp[s.floor] * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
+    const hpF = s.stage ? stageMul(s).hp : HPMUL * TUNE.hp[s.floor] * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
     const hp = Math.round(d.hp * hpF * (mut(s, 'swift') ? 1.08 : mut(s, 'chain') ? 1.2 : 1));
     return { id, name: d.name, maxHp: hp, hp, block: d.armor || 0, str: 0, poison: 0, weak: 0, step: s.rng.int(d.boss ? 1 : d.pat.length), intent: null, elite: !!d.elite, boss: !!d.boss, enraged: false };
   }
@@ -373,6 +374,11 @@
     if (s.p.hp >= s.fightHp0) s.stats.flawless++;
     ev(s, 'kill', s.floor, { name: s.e.name, id: s.e.id });
     if (has(s, 'chalice')) heal(s, 6);
+    if (s.stage) { // a stage: a few fights in a row with a reward between them, no gold and no forks
+      s.stage.i++;
+      if (s.stage.i >= stageDef(s).fights.length) { s.phase = 'won'; ev(s, 'won'); return; }
+      s.lastGold = 0; s.phase = 'reward'; s.rewards = makeRewards(s); return;
+    }
     if (s.floor >= FLOORS) { s.phase = 'won'; ev(s, 'won'); return; }
     const g = Math.round((s.e.elite ? 26 + s.rng.int(10) : 9 + s.rng.int(8) + s.floor) * (has(s, 'purse') ? 1.5 : 1));
     gainGold(s, g); s.stats.gold += g; s.lastGold = g;
@@ -424,6 +430,7 @@
   }
   function skipReward(s) { if (s.phase !== 'reward') return false; return nextFloor(s); }
   function nextFloor(s) {
+    if (s.stage) { s.rewards = null; stageFight(s); return true; }
     s.floor++; s.rewards = null; s.shop = null; s.event = null;
     if (isFork(s.floor)) { s.phase = 'map'; s.room = null; s.doors = makeDoors(s); ev(s, 'map', s.floor); return true; }
     s.doors = null; startCombat(s); return true;
@@ -674,11 +681,89 @@
   // the twist rotates through MUT_ORDER, counted in whole weeks from Monday 2026-12-14
   function weekMut(wk) { const d = keyDate(wk), n = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 14)) / 6048e5); return MUT_ORDER[((n % MUT_ORDER.length) + MUT_ORDER.length) % MUT_ORDER.length]; }
   function newWeekly(wk) { const s = newRun(hashStr('dd-weekly-' + wk), { hero: 'wanderer', asc: 0, unlocked: [], rv: 2, mut: weekMut(wk) }); s.weekly = true; s.weekKey = wk; return s; }
+
+  // ---------- stages (round 7): 6 chapters × 8 short stages on a fixed map ----------
+  // A stage is 1 to 3 fights in a row with a reward between them. It starts from the hero's cards plus a fixed
+  // kit for that stage (more cards, upgrades and relics in later chapters), so a stage plays the same way
+  // whatever was unlocked before. Dice and rewards change on every try (the run seed is random).
+  // s.floor holds the strength tier of the current fight (1-10, the same scale as the 10-floor run).
+  // Stars: 1 clear · 2 clear with at least a third of HP left · 4 the stage goal. Stored as a bit mask.
+  // Stage ids ('1-1' .. '6-8') are saved in records: never rename them, only add chapters at the end.
+  const CHAPTERS = [
+    { name: '이끼 동굴', zone: 1, tiers: [1, 1, 1, 2, 2, 2, 3, 3], boss: 'guard', hp: 1.00, dmg: 0.90, kit: [0, 0, 0, 0] },
+    { name: '잊힌 지하묘지', zone: 2, tiers: [4, 4, 4, 5, 5, 5, 6, 6], boss: 'snake', hp: 1.00, dmg: 0.95, kit: [1, 1, 0, 0] },
+    { name: '불타는 심연', zone: 3, tiers: [7, 7, 7, 8, 8, 8, 9, 9], boss: 'crystal', hp: 1.00, dmg: 0.95, kit: [2, 2, 1, 4] },
+    { name: '시계탑 그늘', zone: 3, tiers: [7, 8, 8, 8, 9, 9, 9, 10], boss: 'witch', hp: 1.00, dmg: 1.00, kit: [2, 3, 1, 6] },
+    { name: '군주의 왕좌', zone: 4, tiers: [8, 8, 9, 9, 9, 10, 10, 10], boss: 'lord', hp: 1.05, dmg: 1.00, kit: [3, 4, 2, 8] },
+    { name: '혼돈의 탑', zone: 4, tiers: [9, 9, 9, 10, 10, 10, 10, 10], boss: 'lord', hp: 1.10, dmg: 1.05, kit: [3, 5, 2, 10] },
+  ];
+  // fights per stage position: 1 or 2 fights, an elite at 6 and 7, the chapter boss at 8
+  const STAGE_SHAPE = [['f'], ['f'], ['f', 'f'], ['f', 'f'], ['f', 'f'], ['f', 'e'], ['f', 'f', 'e'], ['b']];
+  const GOALS = {
+    chain:    { t: v => `연계 ${v} 만들기`, of: s => s.stats.bestChain },
+    big:      { t: v => `한 번에 ${v} 피해 주기`, of: s => s.stats.bigHit },
+    turns:    { t: v => `${v}턴 안에 깨기`, of: s => s.stats.turns, under: true },
+    flawless: { t: () => '체력을 잃지 않고 전투 한 번 이기기', of: s => s.stats.flawless },
+  };
+  const STAGE_TUNE = [ // tools/stage-tune.js: strength factor : goal : value, stages 1-1 .. 6-8 in order
+    '2:turns:2', '2:big:8', '2:big:10', '2:big:12', '2:turns:7', '1.65:chain:3', '1.651:chain:3', '1.047:turns:6',
+    '2:big:10', '2:chain:3', '2:big:10', '2:turns:10', '2:flawless:1', '1.765:chain:3', '1.339:big:18', '0.915:big:9',
+    '2:big:18', '2:big:16', '1.595:turns:8', '1.51:chain:3', '1.515:chain:3', '1.085:big:16', '0.864:turns:11', '1.151:turns:7',
+    '2:big:10', '2:turns:6', '0.914:flawless:1', '2:chain:3', '1.143:big:24', '1.265:turns:10', '1.038:chain:3', '0.699:big:27',
+    '2:turns:5', '2:big:18', '1.799:chain:3', '1.145:big:10', '1.093:turns:10', '1.417:flawless:1', '1.208:chain:3', '0.799:turns:7',
+    '1.946:big:25', '2:chain:3', '1.765:big:27', '1.457:turns:10', '1.777:chain:3', '1.028:big:24', '0.926:big:17', '0.74:turns:10',
+  ];
+  const ELITE_OF = t => t <= 3 ? 'guard' : t <= 6 ? 'snake' : 'crystal';
+  const STAGES = [], STAGE_BY_ID = {};
+  CHAPTERS.forEach((C, ci) => {
+    const ch = ci + 1;
+    for (let n = 1; n <= 8; n++) {
+      const id = ch + '-' + n, r = rng(hashStr('dd-stage-' + id)), t = C.tiers[n - 1];
+      const fights = STAGE_SHAPE[n - 1].map((k, j) => k === 'b' ? { id: ch === 6 ? 'witch' : C.boss, f: 10 } : k === 'e' ? { id: ELITE_OF(t), f: t } : { id: r.pick(FLOOR_POOL[t >= 10 ? 8 : t % 3 === 0 ? t - 1 : t]), f: t });
+      if (ch === 6 && n === 8) fights.push({ id: 'lord', f: 10 });
+      const T = (STAGE_TUNE[STAGES.length] || '1:chain:3').split(':'), k = +T[0], step = 1 + 0.025 * (n - 1);
+      const def = { id, ch, n, fights, goal: { k: T[1], v: +T[2] }, kit: C.kit, hp: C.hp * step * k, dmg: C.dmg * step * Math.sqrt(k), zone: C.zone };
+      STAGES.push(def); STAGE_BY_ID[id] = def;
+    }
+  });
+  function stageDef(s) { return STAGE_BY_ID[s.stage.id]; }
+  // enemy strength in a stage: the chapter's level, a little more for each stage and for each tier
+  function stageMul(s) { const D = stageDef(s), t = s.floor - 1; return { hp: D.hp * (1 + 0.05 * t), dmg: D.dmg * (1 + 0.035 * t) }; }
+  function stageGoalText(g) { return GOALS[g.k].t(g.v); }
+  function stageGoalNow(s) { return GOALS[stageDef(s).goal.k].of(s); }
+  function stageStars(s) {
+    if (!s.stage || s.phase !== 'won') return 0;
+    const g = stageDef(s).goal, G = GOALS[g.k], v = G.of(s);
+    return 1 | (s.p.hp * 3 >= s.p.maxHp ? 2 : 0) | ((G.under ? v <= g.v : v >= g.v) ? 4 : 0);
+  }
+  function stageFight(s) {
+    const f = stageDef(s).fights[s.stage.i];
+    s.floor = f.f; startCombat(s, f.id);
+  }
+  // opts: { hero, seed } — the seed only changes dice and rewards; the kit and the enemies belong to the stage
+  function newStage(id, opts) {
+    const D = STAGE_BY_ID[id]; if (!D) return null;
+    opts = opts || {};
+    const s = newRun(opts.seed == null ? hashStr('dd-try-' + id) : opts.seed, { hero: opts.hero, asc: 0, unlocked: [], rv: 2, boon: 'stage' });
+    s.stage = { id, i: 0 };
+    s.boons = null;
+    const kr = rng(hashStr('dd-kit-' + id)), [nc, nu, nr, hp] = D.kit;
+    const pool = cardPool(s).filter(c => !s.cards.some(x => x.id === c));
+    for (let k = 0; k < nc && s.cards.length < MAX_SLOTS; k++) { const c = pool.splice(kr.int(pool.length), 1)[0]; s.cards.push({ id: c, lv: 1, used: false }); }
+    for (let k = 0; k < nu; k++) { const up = s.cards.map((c, j) => j).filter(j => s.cards[j].lv < MAX_LV); if (up.length) s.cards[up[kr.int(up.length)]].lv++; }
+    const rp = Object.keys(RELICS).filter(r => r !== 'phoenix');
+    for (let k = 0; k < nr; k++) addRelic(s, rp.splice(kr.int(rp.length), 1)[0]);
+    s.p.maxHp = Math.max(s.p.maxHp, 50) + hp; s.p.hp = s.p.maxHp; // every hero starts a stage with at least 50 HP
+    refreshSyn(s);
+    stageFight(s);
+    return s;
+  }
   // ---------- run specs (DD2): enough to rebuild the very same start anywhere ----------
   // d<YYYYMMDD> daily · w<YYYYMMDD of Monday> weekly · s<seed base36>.<hero>.<ascension>.<unlocked cards bits>
   const HERO_ORDER = ['wanderer', 'guardian', 'gambler', 'alchemist']; // part of DD2: only ever append
   function specOf(s) {
-    if (!s) return null;
+    if (!s || s.stage) return null; // stages have no share code yet
+
     if (rvOf(s) < 2) return s.daily && s.dayKey ? 'd' + s.dayKey : null;
     if (s.weekly) return 'w' + s.weekKey;
     if (s.daily) return 'd' + s.dayKey;
@@ -778,7 +863,7 @@
     newRun, canPlace, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
-    act, replay, shareCode, verifyCode, CODE_V, RULES, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
+    act, replay, shareCode, verifyCode, CODE_V, RULES, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, newStage, stageStars, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
     chooseBoon: (s, i) => act(s, 'O', [i]), toggleLock: (s, i) => act(s, 'L', [i]), reroll: s => act(s, 'R'),
     place: (s, di, ci) => act(s, 'P', [di, ci]), endTurn: s => act(s, 'E'), pickReward: (s, i, r) => act(s, 'W', [i, r]),
     skipReward: s => act(s, 'S'), chooseDoor: (s, i) => act(s, 'D', [i]), leaveRoom: s => act(s, 'X'), buy: (s, i, a) => act(s, 'B', [i, a]),
