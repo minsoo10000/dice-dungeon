@@ -20,11 +20,12 @@ function botTurn(DD, s) {
   // reroll phase: lock dice that fit some card well (>=4 or matching special), reroll the rest
   while (s.rerolls > 0 && s.phase === 'turn') {
     let anyBad = false;
-    s.dice.forEach(d => { if (d.used || d.seal) return; const fit = s.cards.some(c => !c.used && DD.COND[C[c.id].cond].ok(d.v) && C[c.id].cond !== 'any'); d.lock = d.v >= 4 || fit; if (!d.lock) anyBad = true; });
+    s.dice.forEach((d, i) => { if (d.used || d.seal) return; const fit = s.cards.some(c => !c.used && DD.COND[C[c.id].cond].ok(d.v) && C[c.id].cond !== 'any'); const want = d.v >= 4 || fit; if (!!d.lock !== want) DD.toggleLock(s, i); if (!want) anyBad = true; });
     if (!anyBad) break;
     DD.reroll(s);
   }
-  s.dice.forEach(d => d.lock = false);
+  // unlock through the engine so the input log (s.inp) stays a faithful record of the run
+  s.dice.forEach((d, i) => { if (d.lock && !d.used && !d.seal) DD.toggleLock(s, i); });
   let a; let guard = 20;
   while (s.phase === 'turn' && (a = bestAssign()) && guard--) DD.place(s, a.di, a.ci);
   if (s.phase === 'turn') DD.endTurn(s);

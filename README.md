@@ -64,16 +64,31 @@
 - 캐릭터 4종·몬스터 17종, 카드·유물·상태 아이콘, 던전 배경은 모두 이 저장소에서 코드(SVG)로 직접 그린 것입니다. 외부 이미지 파일은 없습니다.
 - 지역 4곳(이끼 동굴, 잊힌 지하묘지, 불타는 심연, 군주의 왕좌)마다 배경 색과 불씨가 바뀝니다.
 - 3D로 굴러가는 주사위, 타격·피해 숫자·화면 흔들림·입자 효과, 적 행동 연출, 처치·보스 배너.
-- 제목 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans) (SIL Open Font License 1.1, `fonts/OFL.txt`). 게임에 쓰는 글자만 남긴 41KB 파일을 `index.html` 안에 넣어서 외부에서 아무것도 불러오지 않습니다.
+- 제목 글꼴: [Black Han Sans](https://github.com/zesstype/Black-Han-Sans) (SIL Open Font License 1.1, `fonts/OFL.txt`). 게임에 쓰는 글자만 남긴 45KB 파일을 `index.html` 안에 넣어서 외부에서 아무것도 불러오지 않습니다.
 - `prefers-reduced-motion`을 켜 두면 흔들림과 입자 효과가 꺼집니다.
+
+## 오래 즐길 수 있게 (2040년까지)
+
+- **인터넷 없이도**: 한 번 열면 `sw.js`가 게임과 개인정보 처리방침을 기기에 저장해 둡니다. 비행기 모드에서도 열립니다. `/dice-dungeon/` 안의 우리 파일만 저장하고, 광고나 다른 사이트 요청은 건드리지 않아서 광고가 막혀도 게임은 시작됩니다. 홈 화면에 추가하면 앱처럼 열립니다(`manifest.webmanifest`, `icons/`).
+- **기록이 버전을 넘어 살아남게**: 기록에는 `schema` 번호가 있고(지금 2), 옛 기록은 `src/save.js`의 변환 단계를 거쳐 읽힙니다. 저장 키 이름은 바꾸지 않습니다. 모르는 값은 지우지 않고, 더 새 버전이 쓴 기록도 망가뜨리지 않습니다.
+- **기록 백업**: 설정 > 기록 백업과 옮기기에서 파일로 저장하거나 글자로 복사하고, 다른 기기에서 불러옵니다. 형식은 `{app, format, schema, createdAt, data}`로 작은 게임 상자 백업과 같아서, 게임 상자 전체 백업 파일도 그대로 읽습니다. 사파리는 홈 화면에 추가하지 않은 사이트의 저장 공간을 7일 동안 방문이 없으면 지울 수 있어서, 첫 판이 끝날 때 브라우저에 저장 공간 유지를 요청합니다.
+- **오늘의 판 기록과 확인 코드**: 오늘의 판은 날짜만으로 정해집니다(모험가, 승천 0, 업적 카드 없음, 기기 날짜 기준). 모든 입력을 기록해 두었다가 판이 끝나면 `DD1-날짜-점수-입력-검사` 코드를 만듭니다. 공유 글의 `#v=코드` 링크를 열면 같은 날짜의 판을 같은 입력으로 처음부터 다시 돌려 점수가 맞는지 확인합니다. 날짜별·캐릭터별 최고 점수도 남깁니다.
+- **나중에 서버를 붙일 때**: 확인 함수 `DD.verifyCode`는 화면과 저장소를 전혀 쓰지 않아서, 순위표 서버가 같은 코드를 그대로 돌릴 수 있습니다. 서버는 아직 없습니다.
+
+**규칙을 바꿀 때 지킬 것**
+
+1. 점수 계산, 오늘의 판 규칙, 엔진 규칙을 바꿔서 `tests/fixtures/dd1-codes.json`의 옛 코드가 확인되지 않으면, 코드 버전을 `DD2`로 올리고 `DD1` 규칙을 확인용으로 남겨야 합니다. 고정 코드를 새로 만들어 덮지 마세요.
+2. 기록 모양을 바꾸면 `SCHEMA`를 올리고 `MIGRATIONS`에 한 단계를 더합니다. 옛 기록 예시(`tests/fixtures/save-*.json`)는 지우지 않습니다.
+3. 배포할 때마다 `sw.js`의 `VERSION`을 바꿉니다. 그래야 옛 저장본이 지워지고 새 파일이 저장됩니다.
 
 ## 실행
 
-빌드 없는 HTML 파일 하나입니다.
+`index.html` 하나로 돌아가는 게임입니다. 고칠 때는 `src/`를 고치고 `npm run build`로 `index.html`을 다시 만듭니다. 테스트는 `index.html`이 `src/`의 빌드와 다르면 실패합니다.
 
 ```bash
-open index.html      # 바로 열기
+open index.html      # 바로 열기 (오프라인 저장은 http 서버에서만 켜져요)
 npm start            # 로컬 서버 http://localhost:5173
+npm run build        # src/ → index.html
 ```
 
 GitHub Pages: Settings > Pages에서 `main` 브랜치 `/ (root)`를 고르면 됩니다.
@@ -81,9 +96,12 @@ GitHub Pages: Settings > Pages에서 `main` 브랜치 `/ (root)`를 고르면 �
 ## 테스트
 
 ```bash
-npm test             # 규칙 테스트 + 봇 3,000판 밸런스 검사 (의존성 없음)
-npm install && npm run test:ui   # jsdom으로 실제 화면을 클릭해 보는 테스트 + 광고 테스트
+npm test             # 규칙 + 봇 3,000판 밸런스 + 저장·백업·날짜·확인 코드 검사 (의존성 없음)
+npm install && npm run test:ui   # jsdom으로 실제 화면을 클릭해 보는 테스트 + 광고 + 백업·확인 링크
+npm install --no-save puppeteer-core@23 && CHROME_PATH=/path/to/chrome npm run test:browser   # 실제 크롬에서 서버를 끈 뒤에도 열리는지
 ```
+
+`.github/workflows/tests.yml`이 푸시와 PR마다, 그리고 매달 한 번 세 가지를 모두 돌립니다. Node나 크롬이 바뀌어 게임이 깨지면 그때 알 수 있습니다.
 
 밸런스 측정값(봇 3,000판 기준, 2026-12-18, 모험가, 출발 축복 포함):
 
@@ -96,8 +114,13 @@ npm install && npm run test:ui   # jsdom으로 실제 화면을 클릭해 보는
 
 ## 구성
 
-- `index.html`: 게임 전체. `<script id="engine">`은 화면과 분리된 규칙 엔진(시드 고정 난수), `<script id="ui">`는 화면과 입력
+- `index.html`: 게임 전체(빌드 결과). `<script id="save">`는 기록 변환과 백업, `<script id="engine">`은 화면과 분리된 규칙 엔진(시드 고정 난수, 입력 기록, 확인 코드), `<script id="ui">`는 화면과 입력
+- `src/`: 위 스크립트와 CSS의 원본. `tools/build.js`가 합쳐서 `index.html`을 만듭니다
+- `sw.js`, `manifest.webmanifest`, `icons/`: 오프라인 실행과 홈 화면 아이콘 (`tools/icon.svg`에서 `tools/icons.js`로 만듦)
+- `fonts/`: 제목 글꼴 부분 파일과 쓰는 글자 목록 (`tools/font-chars.js`)
 - `tests/logic-test.js`: 규칙·결정성·밸런스 테스트
+- `tests/longevity-test.js`: 옛 기록 변환, 백업, 2040년·윤년 날짜, 확인 코드, 빌드 일치
+- `tests/ui-longevity.js`, `tests/browser-offline.js`: 백업·확인 링크 화면, 실제 크롬 오프라인 실행
 - `tests/bot.js`: 자동 플레이 봇
 - `tests/ui-smoke.js`: 화면 클릭 테스트
 - `tests/ads-smoke.js`: 광고가 기본으로 꺼져 있는지, 미리보기와 부활 흐름 테스트
@@ -108,5 +131,5 @@ npm install && npm run test:ui   # jsdom으로 실제 화면을 클릭해 보는
 
 - 서버와 추적 없음. 기록은 이 브라우저의 localStorage에만 저장됩니다.
 - 광고는 기본으로 꺼져 있습니다. 켜는 법은 [ADS.md](ADS.md). 주소 끝에 `?adsdemo=1`을 붙이면 광고 자리를 회색 상자로 미리 볼 수 있습니다.
-- 진행 중인 판은 `diceDungeon.run`, 기록과 설정은 `diceDungeon.v1`에 저장됩니다.
+- 진행 중인 판은 `diceDungeon.run`, 기록과 설정은 `diceDungeon.v1`에 저장됩니다. 이 이름은 앞으로도 바꾸지 않습니다.
 - 효과음은 Web Audio로 합성합니다. 아이폰에서 전화나 앱 전환 뒤 소리가 멈추면 화면을 한 번 누르면 다시 켜집니다. 진동은 지원하는 브라우저(주로 안드로이드)에서만 됩니다.

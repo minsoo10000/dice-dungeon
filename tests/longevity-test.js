@@ -1,0 +1,125 @@
+// Long-life checks, Node only (no browser, no installs): saved records, backups, daily seeds far in the future,
+// share codes and the build. Run: node tests/longevity-test.js
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const script = id => html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)<\\/script>`))[1];
+const ctx = { Math, console }; vm.createContext(ctx);
+vm.runInContext(script('save'), ctx); vm.runInContext(script('engine'), ctx);
+const DD = ctx.DD, SV = ctx.DDSAVE;
+const { botTurn, botReward, botRoom } = require('./bot.js');
+const fx = f => fs.readFileSync(path.join(__dirname, 'fixtures', f), 'utf8');
+
+let failures = 0;
+const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures++; };
+
+// ---------- 1. the shipped page is the build of src/ ----------
+{
+  const built = require('../tools/build.js').html;
+  check(built === html, 'index.html matches node tools/build.js (run the build after editing src/)');
+  const miss = require('../tools/font-chars.js').missing();
+  check(miss.length === 0, 'the font subset has every character the game shows' + (miss.length ? ': missing ' + miss.join('') : ''));
+}
+
+// ---------- 2. saved records ----------
+{
+  const a = SV.migrate(fx('save-v1-launch.json'));
+  check(a.schema === SV.SCHEMA && a.best === 4 && a.runs === 3 && a.muted === true, 'launch-era save: keeps its numbers and gets the current schema');
+  check(a.daily['2026-12-16'].floor === 4 && a.hero === 'wanderer' && a.vib === true && a.bestScore === 0, 'launch-era save: missing fields get safe defaults');
+  const b = SV.migrate(fx('save-v1-round4.json'));
+  check(b.hero === 'knight' && b.vib === false && b.fast === true && b.tut === true && b.ach.win === '2026-12-18', 'round-4 save: settings, hero and achievements survive');
+  check(b.heroBest.knight === 6 && b.bestScore === 1630 && b.daily['2026-12-17'].won === true, 'round-4 save: records survive');
+  check(!('bad' in b.daily) && typeof b.heroScore === 'object', 'round-4 save: broken day entries are dropped, the new per-hero score is added');
+  const c = SV.migrate(fx('save-future.json'));
+  check(c.schema === 7 && c.cloud && c.cloud.id === 'from-a-later-version' && c.newThing.length === 3 && c.best === 9, 'a save from a newer version keeps its schema number and unknown fields');
+  for (const g of [null, '', 'not json', '[]', '42', '{"best":"lots"}']) {
+    const d = SV.migrate(g);
+    check(d.schema === SV.SCHEMA && d.best === 0 && typeof d.daily === 'object', `garbage in storage (${JSON.stringify(g)}) gives clean records`);
+  }
+  const twice = SV.migrate(JSON.stringify(SV.migrate(fx('save-v1-round4.json'))));
+  check(JSON.stringify(twice) === JSON.stringify(b), 'migrating twice changes nothing');
+  const many = { daily: {} }; for (let i = 0; i < 400; i++) many.daily['2027-' + String(1 + (i % 12)).padStart(2, '0') + '-' + String(i).padStart(3, '0')] = { floor: 1, won: false };
+  check(Object.keys(SV.migrate(many).daily).length === SV.KEEP_DAYS, `daily records are trimmed to the last ${SV.KEEP_DAYS} days`);
+}
+
+// ---------- 3. backup ----------
+{
+  const store = { 'diceDungeon.v1': fx('save-v1-round4.json'), 'diceDungeon.run': '{"v":3}' };
+  const text = SV.makeBackup(k => store[k], Date.UTC(2040, 1, 29, 12));
+  const j = JSON.parse(text);
+  check(j.app === 'dice-dungeon' && j.format === 1 && j.schema === SV.SCHEMA && j.createdAt === '2040-02-29T12:00:00.000Z', 'backup has app, format, schema and date');
+  const r = SV.readBackup(text);
+  check(r.ok && JSON.parse(r.entries['diceDungeon.v1']).hero === 'knight' && r.entries['diceDungeon.run'] === '{"v":3}', 'our own backup reads back');
+  const g = SV.readBackup(fx('games-box-backup.json'));
+  check(g.ok && JSON.parse(g.entries['diceDungeon.v1']).best === 7 && !('lantern-garden:v1' in g.entries), 'a games box backup reads, and only the dice dungeon keys are taken');
+  check(SV.readBackup('nope').err === 'json' && SV.readBackup('{"a":1}').err === 'shape' && SV.readBackup('{"data":{"x":"1"}}').err === 'empty', 'broken backups are refused with a reason');
+  check(SV.readBackup(text.slice(0, -20)).ok === false, 'a backup cut short is refused');
+}
+
+// ---------- 4. daily seeds: fixed values, far dates and leap days ----------
+{
+  // These numbers define the daily runs. Changing them changes every past day: that would need share code DD2.
+  const FIXED = { 20261218: 3767213148, 20280229: 233111475, 20400229: 918118161, 20401231: 2065731853, 20991231: 3965051367 };
+  for (const k in FIXED) check(DD.daySeed(+k) === FIXED[k], `daily seed for ${k} is fixed (${FIXED[k]})`);
+  check(DD.dayKey(new Date(2040, 1, 29, 23, 59)) === 20400229 && DD.dayKey(new Date(2040, 2, 1, 0, 0)) === 20400301, 'leap day 2040-02-29 is its own day, then March 1');
+  check(DD.dayKey(new Date(2040, 11, 31, 23, 59)) === 20401231 && DD.dayKey(new Date(2041, 0, 1)) === 20410101, 'the last day of 2040 rolls into 2041');
+  check(DD.validDay(20400229) && DD.validDay(20280229) && !DD.validDay(20270229) && !DD.validDay(21000229) && !DD.validDay(20401301) && !DD.validDay(19991231), 'real calendar dates only (2100 is not a leap year)');
+  check(DD.dailySeed(new Date(2040, 1, 29)) === DD.daySeed(20400229), 'today\'s seed uses the device date');
+  const seen = new Set(); for (let y = 2026; y <= 2040; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d += 9) seen.add(DD.daySeed(y * 10000 + m * 100 + d));
+  check(seen.size === 15 * 12 * 4, 'daily seeds do not repeat from 2026 to 2040');
+}
+
+// ---------- 5. share codes ----------
+function playDaily(k) {
+  const s = DD.newDaily(k); let g = 6000;
+  while (s.phase !== 'won' && s.phase !== 'lost' && g--) { if (s.phase === 'turn') botTurn(DD, s); else if (s.phase === 'reward') botReward(DD, s); else botRoom(DD, s); DD.drain(s); }
+  return s;
+}
+{
+  const fixtures = JSON.parse(fx('dd1-codes.json'));
+  fixtures.codes.forEach((f, i) => {
+    const r = DD.verifyCode(f.code), e = fixtures.expect[i];
+    check(r.ok && r.day === e.day && r.score === e.score && r.floor === e.floor && r.won === e.won, `fixed ${f.code.slice(0, 3)} code for ${f.day} still verifies (${e.score} points)`);
+  });
+  let okAll = true, lost = 0, n = 0;
+  for (const k of [20261218, 20270101, 20280229, 20330615, 20400229, 20401231]) {
+    const s = playDaily(k), code = DD.shareCode(s), r = DD.verifyCode(code); n++;
+    if (s.phase === 'lost') lost++;
+    if (!(code.startsWith('DD1-' + k + '-' + DD.score(s) + '-') && r.ok && r.score === DD.score(s) && r.floor === s.floor)) okAll = false;
+  }
+  check(okAll, `a played daily run's code verifies on any date (${n} days, ${lost} lost)`);
+  const s = playDaily(20400229), code = DD.shareCode(s);
+  const again = playDaily(20400229);
+  check(again.inp === s.inp && DD.score(again) === DD.score(s), 'same date and same inputs give the same score');
+  const parts = code.split('-');
+  const body = (sc, inp, day) => ['DD1', day || parts[1], sc, inp].join('-');
+  const withCheck = b => b + '-' + (DD.hashStr(b) % 1679616).toString(36).padStart(4, '0');
+  check(DD.verifyCode(withCheck(body(+parts[2] + 500, parts[3]))).err === 'score', 'a raised score with a correct check still fails: the replay gives the real score');
+  check(DD.verifyCode(code.replace('-' + parts[2] + '-', '-' + (+parts[2] + 1) + '-')).err === 'check', 'changing one number without fixing the check fails');
+  check(DD.verifyCode(withCheck(body(parts[2], parts[3], '20400301'))).ok === false, 'the same inputs on another date do not verify');
+  check(DD.verifyCode(withCheck(body(parts[2], parts[3].slice(0, 40)))).ok === false, 'a run cut short does not verify');
+  check(DD.verifyCode(withCheck(body(parts[2], 'P99' + parts[3]))).err === 'replay', 'an impossible move does not verify');
+  check(DD.verifyCode(code.slice(0, 30)).err === 'form' && DD.verifyCode('').err === 'form', 'a cut link fails as a broken code');
+  check(DD.verifyCode('DD2' + code.slice(3)).err === 'version', 'a code from newer rules says so');
+  check(DD.verifyCode(withCheck(body(parts[2], parts[3], '20270229'))).err === 'date', 'a date that does not exist fails');
+  check(DD.verifyCode('  ' + code + '\n').ok, 'spaces around a pasted code are fine');
+  // a normal run and a run saved before input logging make no code
+  const normal = DD.newRun(7, { boon: false }); check(DD.shareCode(normal) === null, 'only finished daily runs have a code');
+  const old = DD.newDaily(20261218); const json = JSON.parse(DD.serialize(old)); delete json.inp;
+  const back = DD.restore(JSON.stringify(json));
+  back.phase === 'boon' ? DD.chooseBoon(back, 0) : DD.reroll(back);
+  check(back.inp === null && DD.shareCode(Object.assign(back, { phase: 'lost' })) === null, 'a daily run saved before this version keeps playing but makes no code');
+  const mid = DD.newDaily(20261218); DD.chooseBoon(mid, 1); const r2 = DD.restore(DD.serialize(mid));
+  check(r2.inp === mid.inp && r2.inp.length > 0, 'the input log survives save and continue');
+}
+
+// ---------- 6. nothing in the engine reads the clock or Math.random during play ----------
+{
+  // dayKey is the one place that reads the device date (to pick today's run)
+  const eng = script('engine').replace(/\n *function dayKey[^\n]*/, '');
+  check(eng.length > script('engine').length - 200, 'only the dayKey line is left out of this check');
+  check(!/Math\.random|Date\.now|new Date\(\)/.test(eng.replace(/\/\/[^\n]*/g, '')), 'the rules use only the seeded random numbers');
+}
+
+console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
+process.exit(failures ? 1 : 0);

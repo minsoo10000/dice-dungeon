@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 주사위 던전 app icon: original art. Rendered to icons/*.png by tools/icons.js -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#3a2346"/><stop offset=".6" stop-color="#1a1022"/><stop offset="1" stop-color="#0b0810"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e0"/><stop offset="1" stop-color="#f1dcb0"/></linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6c88f"/><stop offset="1" stop-color="#b98d4e"/></linearGradient>
+    <linearGradient id="right" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d1ad6c"/><stop offset="1" stop-color="#8c6331"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- stone arch -->
+  <path d="M96 470V250a160 160 0 0 1 320 0v220" fill="none" stroke="#4b3658" stroke-width="34"/>
+  <path d="M96 470V250a160 160 0 0 1 320 0v220" fill="none" stroke="#2a1c33" stroke-width="34" stroke-dasharray="6 58"/>
+  <ellipse cx="256" cy="300" rx="170" ry="150" fill="url(#glow)"/>
+  <!-- die (isometric cube) -->
+  <g transform="translate(256 292)">
+    <path d="M0-132L118-66L0 0L-118-66Z" fill="url(#top)" stroke="#5b3d1c" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M-118-66L0 0L0 136L-118 70Z" fill="url(#left)" stroke="#5b3d1c" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M118-66L0 0L0 136L118 70Z" fill="url(#right)" stroke="#5b3d1c" stroke-width="8" stroke-linejoin="round"/>
+    <!-- top: 1 (red) -->
+    <ellipse cx="0" cy="-66" rx="24" ry="14" fill="#c8323a"/>
+    <!-- left: 3 -->
+    <g fill="#2a1a10"><ellipse cx="-90" cy="-22" rx="11" ry="14" transform="rotate(-30 -90 -22)"/><ellipse cx="-59" cy="35" rx="11" ry="14" transform="rotate(-30 -59 35)"/><ellipse cx="-28" cy="92" rx="11" ry="14" transform="rotate(-30 -28 92)"/></g>
+    <!-- right: 4 -->
+    <g fill="#2a1a10"><ellipse cx="29.5" cy="17.5" rx="11" ry="14" transform="rotate(30 29.5 17.5)"/><ellipse cx="88.5" cy="-15.5" rx="11" ry="14" transform="rotate(30 88.5 -15.5)"/><ellipse cx="29.5" cy="85.5" rx="11" ry="14" transform="rotate(30 29.5 85.5)"/><ellipse cx="88.5" cy="52.5" rx="11" ry="14" transform="rotate(30 88.5 52.5)"/></g>
+  </g>
+  <!-- sparks -->
+  <g fill="#ffd36b"><circle cx="118" cy="150" r="7"/><circle cx="392" cy="128" r="9"/><circle cx="418" cy="214" r="5"/><circle cx="92" cy="232" r="5"/></g>
+</svg>

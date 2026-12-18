@@ -1,0 +1,40 @@
+# Runs every test on each push and pull request, and once a month so a change in Node or Chrome that breaks the game shows up.
+# It does not deploy anything.
+name: tests
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '23 3 1 * *'
+  workflow_dispatch:
+jobs:
+  logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Rules, balance bot, saves, backups, daily seeds and share codes (no packages)
+        run: npm test
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Screens in jsdom (play, ads off and on, backup, check links)
+        run: npm run test:ui
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offline in real Chrome
+        run: |
+          npm install --no-save puppeteer-core@23
+          CHROME_PATH="$(command -v google-chrome || command -v chromium)" npm run test:browser

@@ -1,0 +1,1153 @@
+(function () {
+  'use strict';
+  const DD = window.DD;
+  const $ = id => document.getElementById(id);
+  const app = $('app'), ov = $('ov');
+  const HEADLESS = /jsdom/i.test(navigator.userAgent || '');
+  const REDUCE = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let LS = null; try { LS = window.localStorage; LS.getItem('x'); } catch (e) { LS = null; }
+  const SV = window.DDSAVE;
+  const KEY = SV.KEY;
+  // records go through DDSAVE.migrate: old saves get missing fields, unknown fields are kept (see src/save.js)
+  const store = SV.migrate((() => { try { return LS && LS.getItem(KEY); } catch (e) { return null; } })());
+  const HUB = /(^|\.)github\.io$/.test(location.hostname);
+  // ask the browser to keep our storage (Safari may clear it after 7 days without a visit unless the game is on the home screen)
+  let persistAsked = false;
+  function askPersist() {
+    if (persistAsked) return; persistAsked = true;
+    try { const st = navigator.storage; if (st && st.persist) st.persisted().then(p => p || st.persist()).catch(() => {}); } catch (e) {}
+  }
+  // offline: the service worker caches the game after the first visit (only on the real site or localhost)
+  if (!HEADLESS && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && (HUB || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  }
+  const save = () => { try { LS && LS.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+  const RUN_KEY = SV.RUN_KEY;
+  const loadRun = () => { try { return LS && LS.getItem(RUN_KEY); } catch (e) { return null; } };
+  const clearRun = () => { try { LS && LS.removeItem(RUN_KEY); } catch (e) {} };
+  const unlocked = id => { const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins); };
+  if (!unlocked(store.hero)) store.hero = 'wanderer';
+  // ---------- achievements: checked when a run ends; some add a new card to the reward pool ----------
+  const ACH = [
+    { id: 'first', t: '첫 사냥', d: '몬스터를 처음 쓰러뜨려요', ok: S => S.stats.kills >= 1 },
+    { id: 'floor6', t: '지하묘지 너머', d: '6층에 들어가요', ok: (S, won) => won || S.floor >= 6 },
+    { id: 'chain4', t: '연계의 달인', d: '한 판에 연계 4를 만들어요', ok: S => S.stats.bestChain >= 4, card: 'link' },
+    { id: 'big30', t: '한 방', d: '한 번에 30 피해를 줘요', ok: S => S.stats.bigHit >= 30, card: 'pierce' },
+    { id: 'poison', t: '독 장인', d: '한 판에 독으로 50 피해를 줘요', ok: S => S.stats.poisonDmg >= 50, card: 'venom' },
+    { id: 'elite2', t: '정예 사냥꾼', d: '한 판에 정예를 2번 쓰러뜨려요', ok: S => S.stats.elites >= 2, card: 'quake' },
+    { id: 'floor9', t: '심연의 끝', d: '9층에 들어가요', ok: (S, won) => won || S.floor >= 9 },
+    { id: 'win', t: '던전 정복', d: '10층 보스를 쓰러뜨려요', ok: (S, won) => won, card: 'blood' },
+    { id: 'rich', t: '부자', d: '한 판에 전투로 골드 200을 벌어요', ok: S => S.stats.gold >= 200 },
+    { id: 'shopper', t: '단골손님', d: '한 판에 상점을 2번 들러요', ok: S => S.stats.shops >= 2 },
+    { id: 'flawless', t: '무결점', d: '한 판에 체력이 줄지 않은 채로 전투 4번 이기기', ok: S => S.stats.flawless >= 4 },
+    { id: 'daily', t: '오늘의 도전자', d: '오늘의 판을 클리어해요', ok: (S, won) => won && S.daily },
+    { id: 'asc', t: '승천자', d: '승천 1단계 이상으로 클리어해요', ok: (S, won) => won && S.asc >= 1 },
+    { id: 'heroes', t: '모두와 함께', d: '캐릭터 4명으로 한 판씩 해요', ok: () => Object.keys(DD.HEROES).every(h => store.played[h]) },
+  ];
+  const unlockedCards = () => ACH.filter(a => a.card && store.ach[a.id]).map(a => a.card);
+  const achCount = () => ACH.filter(a => store.ach[a.id]).length;
+  function checkAch(S) {
+    const won = S.phase === 'won', got = [];
+    store.played[S.hero] = true;
+    ACH.forEach(a => { if (!store.ach[a.id] && a.ok(S, won)) { store.ach[a.id] = todayKey(); got.push(a); } });
+    return got;
+  }
+
+/*ART*/
+
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const FACE = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+  const KIND = { atk: '공격', def: '방어', heal: '회복', util: '보조' };
+  const CARD_KEYS = ['q', 'w', 'e', 'r', 't', 'y'];
+  const zoneOf = f => f >= 10 ? 4 : f >= 7 ? 3 : f >= 4 ? 2 : 1;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  // ---------- sound (synthesized) ----------
+  let ac = null;
+  const ADS = window.DDADS || { on: false, h5: false, next: (n, d) => d(), reward: (n, h) => { h.none(); return () => {}; }, home() {}, playing: () => false, onPlaying() {} };
+  const quiet = () => store.muted || ADS.playing();
+  const acTry = f => { try { const p = f(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  // iPhone Safari suspends audio after a call, a lock or a switch to another app: wake it on the next touch or key
+  function wakeAudio() {
+    if (quiet()) return;
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    if (ac.state !== 'running') acTry(() => ac.resume());
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, wakeAudio, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', () => { if (ac) acTry(() => document.hidden ? ac.suspend() : quiet() ? null : ac.resume()); });
+  ADS.onPlaying(on => { if (ac) acTry(() => on ? ac.suspend() : quiet() ? null : ac.resume()); });
+  function tone(f, d, type, vol, slide, delay) {
+    if (quiet()) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (delay || 0);
+      o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.06, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  function noise(d, vol, hp) {
+    if (quiet()) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), ch = b.getChannelData(0);
+      for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const src = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+      f.type = 'highpass'; f.frequency.value = hp || 800; src.buffer = b; g.gain.value = vol || 0.08;
+      src.connect(f); f.connect(g); g.connect(ac.destination); src.start();
+    } catch (e) {}
+  }
+  const SFX = {
+    roll: () => { for (let i = 0; i < 5; i++) tone(260 + Math.random() * 500, 0.035, 'triangle', 0.035, 0, i * 0.05); noise(0.12, 0.03, 2000); },
+    hit: big => { noise(0.12, big ? 0.14 : 0.09, 600); tone(big ? 120 : 170, 0.16, 'sawtooth', 0.06, 50); },
+    block: () => tone(620, 0.12, 'triangle', 0.05, 420),
+    heal: () => { tone(523, 0.1, 'sine', 0.05); tone(784, 0.14, 'sine', 0.045, 0, 0.08); },
+    hurt: () => { tone(110, 0.25, 'square', 0.07, 45); noise(0.15, 0.08, 300); },
+    swing: () => noise(0.09, 0.05, 2500),
+    place: () => tone(700, 0.05, 'triangle', 0.05, 900),
+    chain: n => tone(500 + n * 120, 0.09, 'square', 0.04, 800 + n * 150),
+    coin: () => { tone(1320, 0.06, 'square', 0.03); tone(1760, 0.1, 'square', 0.03, 0, 0.06); },
+    seal: () => tone(1200, 0.25, 'sine', 0.04, 300),
+    kill: () => { noise(0.4, 0.1, 200); [392, 523, 659].forEach((f, i) => tone(f, 0.16, 'triangle', 0.05, 0, 0.08 + i * 0.08)); },
+    win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'triangle', 0.06, 0, i * 0.1)),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.25, 'sawtooth', 0.045, 0, i * 0.16)),
+    bad: () => tone(140, 0.08, 'square', 0.04),
+    door: () => { tone(90, 0.4, 'sawtooth', 0.04, 60); noise(0.3, 0.04, 400); },
+  };
+  const buzz = ms => { if (!store.vib) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+  // ---------- state ----------
+  let S = null;            // engine run
+  let mode = 'title';      // title | play | reward | map | shop | rest | event | over
+  let help = false;
+  let sel = -1;            // selected die
+  let picker = null;
+  let menu = false, achOpen = false, quitArm = false, lastEnd = null, verify = null, backup = null; // picker: { kind: 'replace'|'upgrade'|'remove'|'rest', i }
+  let V = null;            // what the stage currently shows (lags the engine while animations play)
+  let busyUntil = 0;
+  let timers = [];
+  let ang = [];            // accumulated cube angles per die
+  let lastIntentKey = '';
+  let relicCount = 0;
+  let adWait = false;
+  const busy = () => adWait || Date.now() < busyUntil;
+  const SPD = () => store.fast ? 0.55 : 1;
+  const hold = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms * SPD()); };
+  const drain = s => { const e = DD.drain(s); persist(); return e; };
+  const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { LS && LS.setItem(RUN_KEY, DD.serialize(S)); } catch (e) {} };
+  let coach = -1; // first-run tutorial step, -1 when off
+  const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
+
+  const SHARE_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  function josa(w) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; }
+  function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  const fmtDay = k => String(k).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
+  const dayLabel = k => { const m = /^(\d{4})(\d\d)(\d\d)$/.exec(String(k)); return m ? `${+m[1]}년 ${+m[2]}월 ${+m[3]}일` : ''; };
+  function todayKey() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function modeOf() { return { turn: 'play', reward: 'reward', map: 'map', shop: 'shop', rest: 'rest', event: 'event', won: 'over', lost: 'over', boon: 'boon' }[S.phase]; }
+
+  function snap() {
+    const p = S.p, e = S.e;
+    return {
+      p: { hp: p.hp, maxHp: p.maxHp, block: p.block, poison: p.poison, str: p.str, charge: p.charge, thorns: p.thornsTurn, sealNext: p.sealNext },
+      e: e ? { id: e.id, name: e.name, hp: e.hp, maxHp: e.maxHp, block: e.block, poison: e.poison, str: e.str, weak: e.weak, elite: e.elite, boss: e.boss, enraged: e.enraged, intent: e.intent ? Object.assign({}, e.intent) : null } : null,
+    };
+  }
+
+  // ---------- backgrounds ----------
+  const heroSpr = id => (id && id !== 'wanderer' && SPRITES[id] ? SPRITES[id] : SPRITES.hero)();
+  function bgSvg() {
+    let tiles = '';
+    for (let x = -200; x <= 600; x += 50) tiles += `<path class="tile" d="M${200 + (x - 200) * 0.45} 212 L${200 + (x - 200) * 1.6} 300" stroke-width="2"/>`;
+    [226, 246, 274].forEach(y => tiles += `<path class="tile" d="M0 ${y} H400" stroke-width="2"/>`);
+    const torch = (x, k) => `<g transform="translate(${x} 96)">
+      <circle r="95" fill="url(#tlg)" class="halo"/>
+      <path d="M-4 22 L4 22 L6 40 L-6 40 Z" fill="#3a2a1e" stroke="#120a08" stroke-width="2"/>
+      <path d="M-11 12 H11 L7 24 H-7 Z" fill="#5a4030" stroke="#120a08" stroke-width="2"/>
+      <path class="flame ${k}" d="M0 -22 C9 -10 12 -2 9 6 C7 12 -7 12 -9 6 C-12 -2 -6 -10 0 -22 Z" fill="url(#flg)"/>
+      <path class="flame ${k}" d="M0 -8 C4 -2 5 2 4 6 C2 9 -2 9 -4 6 C-5 2 -3 -2 0 -8 Z" fill="#fff6c8"/></g>`;
+    const chain = x => `<path d="M${x} -120 V58" stroke="#0a0808" stroke-width="5" stroke-dasharray="6 3"/><path d="M${x} -120 V58" stroke="#5a5058" stroke-width="2" stroke-dasharray="5 4"/>`;
+    return `<svg viewBox="0 -120 400 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+      <pattern id="brk" width="44" height="22" patternUnits="userSpaceOnUse"><rect class="wall" width="44" height="22"/><rect class="wall2" x="2" y="2" width="18" height="8" opacity=".55"/><rect class="wall2" x="24" y="13" width="17" height="7" opacity=".4"/><path class="mortar" d="M0 1H44 M0 12H44 M11 1V12 M33 12V22" stroke-width="2" fill="none"/></pattern>
+      <radialGradient id="tlg"><stop class="gl" offset="0" stop-opacity=".42"/><stop class="gl" offset=".5" stop-opacity=".12"/><stop class="gl" offset="1" stop-opacity="0"/></radialGradient>
+      <linearGradient id="flg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#ffb03a"/><stop offset="1" stop-color="#e2461c"/></linearGradient>
+      <radialGradient id="agl" cx=".5" cy=".75" r=".7"><stop class="ms" offset="0" stop-opacity=".35"/><stop class="ms" offset="1" stop-opacity="0"/></radialGradient>
+      <linearGradient id="shd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset=".55" stop-color="#000" stop-opacity="0"/></linearGradient>
+      <linearGradient id="fsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient>
+    </defs>
+    <rect y="-120" width="400" height="420" fill="url(#brk)"/>
+    <path class="mortar" d="M138 214 V124 A62 62 0 0 1 262 124 V214" fill="none" stroke-width="22"/>
+    <path class="wall2" d="M138 214 V124 A62 62 0 0 1 262 124 V214" fill="none" stroke-width="16" style="stroke:var(--wall2)"/>
+    <path class="mortar" d="M138 150 H154 M246 150 H262 M146 100 L160 108 M254 100 L240 108 M200 62 V78" stroke-width="2.5"/>
+    <path class="arch" d="M150 214 V124 A50 50 0 0 1 250 124 V214 Z"/>
+    <ellipse cx="200" cy="200" rx="60" ry="70" fill="url(#agl)"/>
+    <path d="M186 64 L214 64 L210 82 L190 82 Z" class="wall2" stroke="#000" stroke-opacity=".4" stroke-width="2" style="fill:var(--wall2)"/>
+    ${chain(110)}${chain(292)}
+    <rect y="-120" width="400" height="420" fill="url(#shd)"/>
+    <path class="floor" d="M0 212 H400 V300 H0 Z"/>
+    <g class="mortar" style="stroke:var(--floor2)">${tiles}</g>
+    <path d="M0 212 H400" stroke="#000" stroke-opacity=".6" stroke-width="3"/>
+    <rect y="212" width="400" height="88" fill="url(#fsh)"/>
+    ${torch(62, '')}${torch(338, 'flame2')}
+    </svg>`;
+  }
+
+  // ---------- small renderers ----------
+  function faceHtml(v, big) { return `<div class="f v${v}">${Array.from({ length: 9 }, (_, k) => `<i${PIPS[v].includes(k) ? ' class="on"' : ''}></i>`).join('')}</div>`; }
+  function cubeHtml(big) { return `<div class="cube">${[1, 2, 3, 4, 5, 6].map(v => faceHtml(v, big)).join('')}</div>`; }
+  function miniHtml(v) { return `<span class="mini">${Array.from({ length: 9 }, (_, k) => `<i${PIPS[v].includes(k) ? ' class="on"' : ''}></i>`).join('')}</span>`; }
+  function condHtml(cond) { const c = DD.COND[cond]; return cond === 'any' ? `<em style="margin:0">아무 눈</em>` : c.faces.map(miniHtml).join('') + (c.faces.length === 1 ? `<em>${esc(c.label)}</em>` : ''); }
+  function lvHtml(lv) { return `<span class="lv" aria-label="Lv.${lv}">${[1, 2, 3].map(k => `<i${k <= lv ? ' class="on"' : ''}></i>`).join('')}</span>`; }
+  function cardHtml(c, i, attr) {
+    const C = DD.CARDS[c.id];
+    let cls = 'card ' + C.kind;
+    if (attr === 'data-card' && mode === 'play') {
+      if (c.used) cls += ' used';
+      else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
+    }
+    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span></span></button>`;
+  }
+  function goldHtml(n) { return `<span class="goldc">${UIC.gold}${n}</span>`; }
+
+  // ---------- title ----------
+  function buildTitle() {
+    clearTimers(); fx.clear();
+    app.className = 'z1';
+    const dk = todayKey(); const dd = store.daily[dk];
+    const saved = DD.restore(loadRun());
+    const H = DD.HEROES[store.hero];
+    const heroes = Object.keys(DD.HEROES).map(id => {
+      const ok = unlocked(id), h = DD.HEROES[id];
+      return `<button class="hpick${id === store.hero ? ' on' : ''}${ok ? '' : ' locked'}" data-hero="${id}" aria-label="${esc(h.name)}${ok ? '' : ', 잠김'}"><span class="hs">${heroSpr(id)}</span><span class="hn">${ok ? esc(h.name) : UIC.lock}</span></button>`;
+    }).join('');
+    app.innerHTML = `<div class="title">
+      <div class="scene"><div class="bg">${bgSvg()}</div>
+        <div class="heroT"><div class="spr">${heroSpr(store.hero)}</div></div>
+        <div class="foeT"><div class="spr">${SPRITES.lord()}</div></div>
+        <div class="bigdie"><div class="cube">${[1, 2, 3, 4, 5, 6].map(v => faceHtml(v)).join('')}</div></div>
+        <div class="logo"><h1>주사위 던전</h1><div class="tag">주사위를 굴려 카드에 놓고, 10층 아래의 군주를 쓰러뜨리세요</div></div>
+      </div>
+      <div class="menu">
+        <div class="stats"><div><b>${store.best}</b><span>최고 층</span></div><div><b>${store.wins}</b><span>클리어</span></div><div><b>${store.bestScore}</b><span>최고 점수</span></div></div>
+        <div class="heroes">${heroes}</div>
+        <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> · 체력 ${H.hp} · ${esc(H.perk)}<br><span>시작 카드: ${H.cards.map(c => esc(DD.CARDS[c].name)).join(', ')}</span></div>
+        ${saved ? `<button class="btn pri" id="contBtn">이어하기 · ${esc(DD.HEROES[saved.hero].name)} ${saved.floor}층${saved.daily ? ' · 오늘의 판' : ''}</button>` : ''}
+        <button class="btn${saved ? '' : ' pri'}" id="newBtn">${saved ? '새로 시작' : '새 모험'}${store.asc ? ' · 승천 ' + store.asc : ''}</button>
+        <div class="row2"><button class="btn" id="achBtn">${UIC.trophy}업적 ${achCount()} / ${ACH.length}</button></div>
+        <div class="row2"><button class="btn" id="dailyBtn">오늘의 판${dd ? (dd.s ? ' · ' + dd.s + '점' : dd.won ? ' · 클리어' : ' · ' + dd.floor + '층') : ''}</button><button class="btn" id="helpBtn">하는 법</button></div>
+        ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>승천 단계 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
+        <div class="foot">${HUB ? '<a href="/games/" id="hubLink">작은 게임 상자</a> · ' : ''}<button id="setBtn" style="text-decoration:underline">설정</button> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>${saved ? '<br>새로 시작하면 진행 중인 판은 사라져요' : ''}</div>
+      </div></div>`;
+    const sc = app.querySelector('.scene'); fx.attach(sc, 1);
+    ADS.home(true);
+  }
+  function buildPlay() {
+    fx.clear(); ADS.home(false);
+    app.className = 'z' + zoneOf(S.floor);
+    app.innerHTML = `
+      <div class="top"><button class="ib" id="menuBtn" aria-label="메뉴">${UIC.menu}</button>
+        <div class="mapw"><div class="map" id="map"></div><div class="floorlbl" id="flbl"></div></div>
+        <button class="ib" id="muteBtn" aria-label="소리"></button></div>
+      <section class="stage" id="stage">
+        <div class="bg">${bgSvg()}</div>
+        <div class="unit hero" id="hero"><div class="shadow"></div><div class="act"><div class="ward"></div><div class="spr">${heroSpr(S.hero)}</div></div></div>
+        <div class="unit foe" id="foe"><div class="shadow"></div><div class="act"><div class="ward"></div><div class="spr" id="foeSpr"></div></div></div>
+        <div id="intentW"></div>
+        <div class="vig"></div>
+        <div class="plates"><div class="plate"><div class="pname">${esc(DD.HEROES[S.hero].name)}</div><div class="hp p" id="php"><i class="lag"></i><i class="fill"></i><span></span></div><div class="chips" id="pchips"></div></div>
+          <div class="plate r"><div class="pname" id="ename"></div><div class="hp" id="ehp"><i class="lag"></i><i class="fill"></i><span></span></div><div class="chips" id="echips"></div></div></div>
+        <div id="floats"></div><div class="banner" id="banner"></div>
+      </section>
+      <div class="relics" id="relics"></div>
+      <section class="tray"><div class="chainb" id="chainb"></div><div class="dice" id="dice"></div></section>
+      <div class="hint" id="hint"></div>
+      <div class="cards" id="cards"></div>
+      <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
+    fx.attach($('stage'), 0);
+    sizeStage();
+    $('foe').dataset.id = '';
+    lastIntentKey = ''; relicCount = 0; ang = [];
+    updateTop(); updateStage(); updateRelics(); buildDice(); updateDice(false); updateCards(); updateButtons(); updateHint();
+  }
+  function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
+  window.addEventListener('resize', sizeStage);
+  function updateTop() {
+    if (!$('map')) return;
+    let h = '';
+    for (let f = 1; f <= DD.FLOORS; f++) {
+      const cls = ['node', f < S.floor ? 'done' : '', f === S.floor ? 'cur' : '', f % 3 === 0 && f < 10 ? 'elite' : '', f === 10 ? 'boss' : ''].join(' ');
+      h += `<i class="${cls}" title="${f}층">${f === 10 ? UIC.crown : ''}</i>`;
+    }
+    $('map').innerHTML = h;
+    $('map').style.setProperty('--prog', ((S.floor - 1) / (DD.FLOORS - 1) * 100) + '%');
+    $('flbl').innerHTML = `<b>${S.floor}층</b><span>${esc(DD.ZONES[S.floor])}${S.daily ? ' · 오늘의 판' : S.asc ? ' · 승천 ' + S.asc : ''}</span>${goldHtml(S.gold)}`;
+    $('muteBtn').innerHTML = store.muted ? UIC.mute : UIC.snd;
+    app.className = 'z' + zoneOf(S.floor);
+  }
+  function intentDmg(it) {
+    if (!DD.isAttackIntent(it)) return 0;
+    let v = it.v + V.e.str;
+    if (V.e.weak > 0) v = Math.floor(v * 0.6);
+    if (S.relics.includes('lens')) v = Math.floor(v * 0.8);
+    return Math.max(0, v);
+  }
+  function intentHtml() {
+    const it = V.e && V.e.intent; if (!it) return '';
+    const per = intentDmg(it);
+    let cls, ic, big, sm;
+    switch (it.t) {
+      case 'atk': cls = 'atk'; ic = UIC.atk; big = per; sm = '공격'; break;
+      case 'multi': cls = 'atk'; ic = UIC.multi; big = `${per}×${it.n}`; sm = '연속 공격'; break;
+      case 'atkblock': cls = 'atk'; ic = UIC.atk; big = per; sm = `공격 · 방어 ${it.b}`; break;
+      case 'block': cls = 'def'; ic = UIC.block; big = it.v; sm = '방어'; break;
+      case 'buff': cls = 'buff'; ic = UIC.buff; big = '+' + it.v; sm = '힘'; break;
+      case 'heal': cls = 'heal'; ic = UIC.heal; big = it.v; sm = '회복'; break;
+      case 'poison': cls = 'psn'; ic = UIC.poison; big = it.v; sm = '독'; break;
+      case 'seal': cls = 'seal'; ic = UIC.seal; big = it.v; sm = '주사위 봉인'; break;
+    }
+    const tip = `${V.e.name}의 다음 행동: ${sm} ${big}${DD.isAttackIntent(it) ? ' 피해' : ''}`;
+    return `<div class="intent ${cls}" id="intent" title="다음 행동" data-tip="${esc(tip)}"><span class="ii">${ic}</span><span class="il"><b>${big}</b><small>${sm}</small></span></div>`;
+  }
+  function chip(cls, icon, txt, title) { return `<span class="chip ${cls}"${title ? ` title="${esc(title)}" data-tip="${esc(title)}"` : ''}>${icon}${txt}</span>`; }
+  function updateStage(anim) {
+    if (!$('stage') || !V) return;
+    const p = V.p, e = V.e;
+    // hero
+    setBar($('php'), p.hp, p.maxHp, p.poison > 0);
+    $('pchips').innerHTML = [p.block ? chip('def', UIC.block, p.block, '방어') : '', p.poison ? chip('psn', UIC.poison, p.poison, '독') : '', p.str ? chip('str', UIC.str, p.str, '힘') : '', p.charge ? chip('chg', UIC.charge, '+' + p.charge, '다음 공격') : '', p.thorns ? chip('thr', UIC.thorns, p.thorns, '반격') : '', p.sealNext ? chip('seal', UIC.seal, p.sealNext, '다음 턴 봉인') : ''].join('');
+    $('hero').classList.toggle('warded', p.block > 0);
+    // foe
+    const foe = $('foe');
+    if (!e) { foe.style.visibility = 'hidden'; $('intentW').innerHTML = ''; $('ename').textContent = ''; return; }
+    if (foe.dataset.id !== e.id || anim === 'enter') {
+      foe.dataset.id = e.id; foe.style.visibility = '';
+      $('foeSpr').innerHTML = (SPRITES[e.id] || SPRITES.slime)();
+      foe.className = 'unit foe' + (e.boss ? ' boss' : e.elite ? ' elite' : '');
+      if (anim === 'enter') restart(foe, 'enter');
+    }
+    $('ename').innerHTML = `${e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
+    setBar($('ehp'), e.hp, e.maxHp, e.poison > 0);
+    const d = DD.ENEMIES[e.id];
+    const traits = Object.keys(DD.TRAITS).filter(k => d[k]).filter(k => !(k === 'enrage' && e.enraged)).map(k => chip('trait', UIC[k] || '', '', DD.TRAITS[k](d[k]))).join('');
+    $('echips').innerHTML = [e.block ? chip('def', UIC.block, e.block, '방어') : '', e.poison ? chip('psn', UIC.poison, e.poison, '독') : '', e.str ? chip('str', UIC.str, e.str, '힘') : '', e.weak ? chip('wk', UIC.weak, e.weak, '약화') : ''].join('') + traits;
+    foe.classList.toggle('warded', e.block > 0);
+    const key = JSON.stringify(e.intent) + '|' + e.str + '|' + e.weak;
+    if (key !== lastIntentKey) {
+      $('intentW').innerHTML = intentHtml();
+      if (lastIntentKey && $('intent')) restart($('intent'), 'pop');
+      lastIntentKey = key;
+    }
+  }
+  function setBar(el, hp, max, psn) {
+    if (!el) return;
+    const w = Math.max(0, Math.min(100, hp / max * 100)) + '%';
+    el.querySelector('.fill').style.width = w; el.querySelector('.lag').style.width = w;
+    el.querySelector('span').textContent = `${hp} / ${max}`;
+    el.classList.toggle('psn', !!psn);
+  }
+  function updateRelics(fresh) {
+    const el = $('relics'); if (!el) return;
+    el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('');
+    el.style.display = S.relics.length ? '' : 'none';
+    relicCount = S.relics.length;
+  }
+  function buildDice() {
+    const box = $('dice'); if (!box) return;
+    box.innerHTML = S.dice.map((d, i) => `<button class="die" data-die="${i}" aria-label="주사위"><span class="badge lk">${UIC.lock}</span><span class="badge sl">${UIC.seal}</span>${cubeHtml()}</button>`).join('');
+    ang = S.dice.map(() => ({ x: 0, y: 0 }));
+  }
+  function updateDice(spin) {
+    const box = $('dice'); if (!box) return;
+    if (box.children.length !== S.dice.length) buildDice();
+    S.dice.forEach((d, i) => {
+      const el = box.children[i];
+      const doSpin = spin === true ? !d.lock && !d.used : (Array.isArray(spin) && spin[i]);
+      el.className = 'die' + (d.used ? ' used' : '') + (d.lock ? ' lock' : '') + (d.seal ? ' seal' : '') + (sel === i ? ' sel' : '') + (!d.used && !d.seal && S.lastV != null && DD.chainFor(S, d.v) && S.phase === 'turn' ? ' chainable' : '');
+      el.setAttribute('aria-label', `주사위 ${d.v}${d.lock ? ', 잠김' : ''}${d.seal ? ', 봉인' : ''}${d.used ? ', 사용함' : ''}`);
+      setCube(el, i, d.v, doSpin);
+    });
+    const cb = $('chainb');
+    if (cb) {
+      const was = cb.classList.contains('on');
+      cb.innerHTML = `${UIC.chain}연계 ${S.chain}`;
+      cb.classList.toggle('on', S.chain > 0 && S.phase === 'turn');
+      if (S.chain > 0 && was) restart(cb, 'bump');
+    }
+  }
+  function setCube(el, i, v, spin) {
+    const cube = el.querySelector('.cube'); if (!cube) return;
+    const T = FACE[v], a = ang[i] || (ang[i] = { x: 0, y: 0 });
+    if (spin && !REDUCE) {
+      const kx = Math.ceil((a.x - T[0]) / 360) + 1 + (Math.random() < 0.5 ? 1 : 0);
+      const ky = Math.ceil((a.y - T[1]) / 360) + 1;
+      a.x = T[0] + 360 * kx; a.y = T[1] + 360 * ky;
+      restart(el, 'hop');
+    } else {
+      a.x = T[0] + 360 * Math.round((a.x - T[0]) / 360); a.y = T[1] + 360 * Math.round((a.y - T[1]) / 360);
+    }
+    cube.style.transform = `rotateX(${a.x}deg) rotateY(${a.y}deg)`;
+  }
+  function updateCards() {
+    const box = $('cards'); if (!box) return;
+    box.innerHTML = S.cards.map((c, i) => cardHtml(c, i, 'data-card')).join('');
+  }
+  function updateButtons() {
+    const rb = $('rerollBtn'), eb = $('endBtn'); if (!rb) return;
+    const live = S.phase === 'turn' && !busy();
+    const canRoll = live && S.rerolls > 0 && S.dice.some(d => !d.used && !d.lock && !d.seal);
+    rb.innerHTML = `${UIC.reroll}다시 굴리기 <span class="cnt">${S.rerolls}</span>`;
+    rb.disabled = !canRoll;
+    eb.disabled = !live;
+    const nothingLeft = live && !S.dice.some((d, di) => S.cards.some((c, ci) => DD.canPlace(S, di, ci)));
+    eb.classList.toggle('ready', nothingLeft && !canRoll);
+  }
+  let hintTimer = null;
+  function updateHint(text, hot) {
+    const h = $('hint'); if (!h) return;
+    if (text) { h.textContent = text; h.classList.toggle('hot', !!hot); clearTimeout(hintTimer); hintTimer = setTimeout(() => updateHint(), 2600); return; }
+    h.classList.remove('hot');
+    let t = '';
+    if (S.phase === 'turn') {
+      if (S.floor === 1 && S.turn <= 2) t = sel < 0 ? '주사위를 눌러 고른 뒤 카드를 누르세요. 끌어다 놓아도 돼요.' : '빛나는 카드에 놓을 수 있어요. 같은 주사위를 한 번 더 누르면 잠가요.';
+      else if (sel >= 0) t = '빛나는 카드에 놓거나, 한 번 더 눌러 잠그세요';
+      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = `방금 ${S.lastV}을 놓았어요. ${S.lastV}이나 ${Math.min(6, S.lastV + 1)}을 이어 놓으면 연계로 효과가 커져요.`;
+      if (S.dice.some(d => d.seal) && !t) t = '파랗게 언 주사위는 이번 턴에 봉인돼 쓸 수 없어요.';
+    }
+    h.textContent = t;
+  }
+  function renderPlayAll() { updateTop(); updateStage(); updateRelics(); updateDice(false); updateCards(); updateButtons(); updateHint(); }
+
+  // ---------- overlays ----------
+  function showOv(html) { ov.innerHTML = html; ov.classList.add('on'); const sh = ov.querySelector('.sheet'); if (sh) sh.scrollTop = 0; }
+  function hideOv() { ov.classList.remove('on'); ov.innerHTML = ''; }
+  function optHtml(attr, i, o) {
+    return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
+  }
+  function rewardOpt(o) {
+    if (o.kind === 'card') { const C = DD.CARDS[o.id]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}` }; }
+    if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: '유물', t: R.name, d: R.desc }; }
+    if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: C.desc(c.lv + 1) }; }
+    return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${o.v} 회복`, d: `지금 ${S.p.hp} / ${S.p.maxHp}` };
+  }
+  function pickerSheet() {
+    const titles = { replace: '바꿀 카드를 고르세요', upgrade: '강화할 카드를 고르세요', remove: '버릴 카드를 고르세요', rest: '단련할 카드를 고르세요' };
+    let note = '';
+    if (picker.kind === 'replace') { const id = picker.from === 'shop' ? S.shop.items[picker.i].id : S.rewards[picker.i].id; note = `카드 칸이 다 찼어요. <b>${esc(DD.CARDS[id].name)}</b>와 바꿀 카드를 누르세요.`; }
+    else if (picker.kind === 'remove') note = '덱이 얇을수록 좋은 카드를 자주 써요. 최소 3장은 남아요.';
+    else note = '레벨이 오르면 수치가 커져요 (최대 Lv.3).';
+    const can = (c) => picker.kind === 'upgrade' || picker.kind === 'rest' ? c.lv < DD.MAX_LV : true;
+    return `<div class="sheet"><h2>${titles[picker.kind]}</h2><p>${note}</p>
+      <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep') : cardHtml(c, i, 'data-x').replace('class="card', 'disabled class="card no')).join('')}</div>
+      <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
+  }
+  function renderOverlay() {
+    if (verify) return showOv(verifyHtml());
+    if (backup) return showOv(backupHtml());
+    if (help) return showOv(helpHtml());
+    if (achOpen) return showOv(achHtml());
+    if (menu) return showOv(menuHtml());
+    if (mode === 'play' || mode === 'title') return hideOv();
+    if (picker) return showOv(pickerSheet());
+    if (mode === 'reward') {
+      const g = S.lastGold || 0;
+      return showOv(`<div class="sheet"><h2>${S.floor}층 돌파!</h2><div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${S.p.hp} / ${S.p.maxHp}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div><p>보상을 하나 고르세요.</p>
+        <div class="opts">${S.rewards.map((o, i) => optHtml('data-rew', i, rewardOpt(o))).join('')}</div>
+        <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div></div>`);
+    }
+    if (mode === 'map') {
+      const desc = d => {
+        if (d.t === 'fight') return `${DD.ENEMIES[d.enemy].name}<br>보상 카드 · 골드`;
+        if (d.t === 'elite') return `${DD.ENEMIES[d.enemy].name}<br>어렵지만 유물을 줘요`;
+        if (d.t === 'shop') return `카드 · 유물 · 강화<br>골드 ${S.gold}`;
+        if (d.t === 'rest') return '체력 35% 회복<br>또는 카드 강화';
+        return '무슨 일이 일어날지<br>몰라요';
+      };
+      return showOv(`<div class="sheet"><h2>갈림길</h2><div class="sub"><span>${S.floor}층 · ${esc(DD.ZONES[S.floor])}</span><span>체력 ${S.p.hp} / ${S.p.maxHp}</span>${goldHtml(S.gold)}</div><p>어느 문으로 들어갈까요?</p>
+        <div class="doors">${S.doors.map((d, i) => `<button class="door ${d.t}" data-door="${i}"><span class="di">${UIC[d.t]}</span><span class="t">${DD.ROOM_NAMES[d.t]}</span><span class="d">${desc(d)}</span></button>`).join('')}</div></div>`);
+    }
+    if (mode === 'shop') {
+      const it = S.shop.items;
+      const o = (x, i) => {
+        let r;
+        if (x.kind === 'card') { const C = DD.CARDS[x.id]; r = { k: C.kind, icon: ICONS[x.id], kl: '카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}` }; }
+        else if (x.kind === 'relic') { const R = DD.RELICS[x.id]; r = { k: 'relic', icon: RICONS[x.id], kl: '유물', t: R.name, d: R.desc }; }
+        else if (x.kind === 'upgrade') r = { k: 'gold', icon: UIC.upgrade, kl: '대장장이', t: '카드 하나 강화', d: '고른 카드의 레벨 +1' };
+        else if (x.kind === 'remove') r = { k: 'util', icon: UIC.remove, kl: '정리', t: '카드 하나 버리기', d: '약한 카드를 빼서 덱을 다듬어요' };
+        else r = { k: 'heal', icon: UIC.heal, kl: '물약', t: `체력 ${x.v} 회복`, d: `지금 ${S.p.hp} / ${S.p.maxHp}` };
+        r.price = x.price; r.cls = x.sold ? 'sold' : DD.canBuy(S, i) ? '' : 'cant';
+        if (x.sold) r.kl += ' · 팔림';
+        return optHtml('data-buy', i, r);
+      };
+      return showOv(`<div class="sheet"><h2>떠돌이 상점</h2><div class="sub">${goldHtml(S.gold)}<span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div><p>"골드만 있으면 뭐든 팔지."</p>
+        <div class="opts">${it.map(o).join('')}</div><div class="row2"><button class="btn pri" id="leaveBtn">떠나기</button></div></div>`);
+    }
+    if (mode === 'rest') {
+      const canUp = S.cards.some(c => c.lv < DD.MAX_LV);
+      return showOv(`<div class="sheet"><h2>모닥불</h2><div class="sub"><span>체력 ${S.p.hp} / ${S.p.maxHp}</span></div><p>따뜻한 불 옆에서 잠시 쉬어 가요. 하나를 고르세요.</p>
+        <div class="opts">${optHtml('data-rest', 0, { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${Math.round(S.p.maxHp * 0.35)} 회복`, d: '35%만큼 회복해요' })}${optHtml('data-rest', 1, { k: 'rest', icon: UIC.upgrade, kl: '단련', t: '카드 하나 강화', d: canUp ? '고른 카드의 레벨 +1' : '강화할 카드가 없어요', dis: !canUp })}</div></div>`);
+    }
+    if (mode === 'event') {
+      const E = DD.EVENTS[S.event.id], ops = DD.eventOptions(S);
+      return showOv(`<div class="sheet"><h2>${esc(E.name)}</h2><div class="sub"><span>체력 ${S.p.hp} / ${S.p.maxHp}</span>${goldHtml(S.gold)}</div><p>${esc(E.text)}</p>
+        ${S.event.done ? `<div class="result">${S.event.roll ? `<div style="display:flex;justify-content:center;margin-bottom:8px">${miniHtml(S.event.roll).replace('class="mini"', 'class="mini" style="width:36px;height:36px;padding:5px;border-radius:8px"').replace(/<i/g, '<i style="width:6px;height:6px"')}</div>` : ''}${esc(S.event.result)}</div><div class="row2"><button class="btn pri" id="leaveBtn">계속</button></div>`
+          : `<div class="opts">${ops.map((o, i) => optHtml('data-ev', i, { k: i === 0 ? 'event' : 'fight', icon: i === 0 ? UIC.event : UIC.end, kl: i === 0 ? '선택' : '', t: o.t, dis: !o.ok })).join('')}</div>`}</div>`);
+    }
+    if (mode === 'boon') {
+      const IC = { relic: UIC.boon, gold: UIC.gold, maxhp: UIC.heal, forge: UIC.upgrade, card: UIC.boon, pact: UIC.skull, dice: UIC.reroll };
+      const K = { relic: 'relic', gold: 'gold', maxhp: 'heal', forge: 'rest', card: 'util', pact: 'elite', dice: 'event' };
+      const D = { relic: '불사조 깃털은 나오지 않아요', gold: '첫 상점에서 바로 쓸 수 있어요', maxhp: '지금 체력도 같이 올라요', forge: '레벨이 1 올라요', card: '빈 칸에 바로 들어가요', pact: '위험하지만 강한 출발', dice: '초반을 안정적으로' };
+      return showOv(`<div class="sheet"><h2>출발 전 축복</h2><div class="sub"><span>${esc(DD.HEROES[S.hero].name)} · 체력 ${S.p.hp} / ${S.p.maxHp}</span></div><p>던전 입구의 석상이 빛나요. 하나를 고르세요.</p>
+        <div class="opts">${S.boons.map((k, i) => optHtml('data-boon', i, { k: K[k], icon: IC[k], kl: '축복', t: DD.BOONS[k].t, d: D[k] })).join('')}</div></div>`);
+    }
+    if (mode === 'revive') {
+      const st = revive.state;
+      const label = { loading: '광고 불러오는 중', ready: '광고 보고 부활', showing: '광고 보는 중', none: '지금은 광고가 없어요', dismissed: '끝까지 봐야 해요' }[st];
+      return showOv(`<div class="sheet" style="text-align:center"><div class="over-ic lost">${UIC.skull}</div>
+        <h2>한 번 더 일어설까요?</h2>
+        <p>${esc(S.e.name)}에게 쓰러졌어요. 짧은 광고를 끝까지 보면 체력 절반으로 이 싸움을 이어 가요. 한 판에 한 번만 할 수 있어요.</p>
+        <div class="row2"><button class="btn" id="giveUpBtn">그만하기</button><button class="btn pri" id="reviveBtn"${st === 'ready' ? '' : ' disabled'}>${label}</button></div></div>`);
+    }
+    if (mode === 'over') {
+      const won = S.phase === 'won', R = lastEnd || {};
+      const H = DD.HEROES[S.hero];
+      return showOv(`<div class="sheet" style="text-align:center"><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
+        <h2>${won ? '던전을 정복했어요!' : S.floor + '층에서 쓰러졌어요'}</h2>
+        <p>${esc(H.name)} · ${won ? (S.daily ? '오늘의 판을 깼어요.' : (store.ascMax > S.asc ? '승천 ' + store.ascMax + '단계가 열렸어요.' : '')) : esc(S.e.name) + '에게 졌어요.'}</p>
+        <div class="score"><b id="scoreN">${R.score || 0}</b><span>점${R.newBest ? ' · 최고 기록!' : ' · 최고 ' + store.bestScore}</span></div>
+        <div class="path">${S.path.map(t => `<i class="pt ${t}" title="${esc(DD.ROOM_NAMES[t] || t)}">${UIC[t] || UIC.fight}</i>`).join('')}<i class="pt ${won ? 'win' : 'lose'}">${won ? UIC.crown : UIC.skull}</i></div>
+        <div class="stats"><div><b>${S.stats.kills}</b><span>처치</span></div><div><b>${S.stats.dmg}</b><span>준 피해</span></div><div><b>${S.stats.bestChain}</b><span>최고 연계</span></div></div>
+        ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
+        ${(R.ach || []).map(a => `<div class="unlock ach">${UIC.trophy}<span><b>업적 · ${esc(a.t)}</b>${a.card ? ` 새 카드 「${esc(DD.CARDS[a.card].name)}」${josa(DD.CARDS[a.card].name) === '을' ? '이' : '가'} 보상과 상점에 나와요.` : ' ' + esc(a.d)}</span></div>`).join('')}
+        ${S.daily && R.dayBest ? `<p class="saveinfo">${R.newDayBest ? '오늘의 판 새 최고 기록이에요. ' : '오늘의 판 최고 ' + R.dayBest + '점. '}${R.code ? '공유 링크를 받은 사람은 같은 판을 다시 돌려 진짜 기록인지 확인할 수 있어요.' : ''}</p>` : ''}
+        <button class="btn" id="shareBtn">${SHARE_IC}기록 공유하기</button>
+        <div class="row2"><button class="btn" id="homeBtn">처음으로</button><button class="btn pri" id="againBtn">${S.daily ? '다시 하기' : '한 번 더'}</button></div></div>`);
+    }
+  }
+  function shareText() {
+    const won = S.phase === 'won';
+    const EM = { fight: '⚔️', elite: '👹', boss: '👑', shop: '🛒', rest: '🔥', event: '❓' };
+    const lines = [
+      `🎲 주사위 던전${S.daily ? ' · 오늘의 판 ' + (S.dayKey ? fmtDay(S.dayKey) : todayKey()) : S.asc ? ' · 승천 ' + S.asc : ''}`,
+      `${DD.HEROES[S.hero].name} · ${won ? '🏆 클리어' : '☠️ ' + S.floor + '층'} · ${(lastEnd && lastEnd.score) || DD.score(S)}점`,
+      S.path.map(t => EM[t] || '⚔️').join('') + (won ? '🏆' : '☠️'),
+      `처치 ${S.stats.kills} · 최고 연계 ${S.stats.bestChain}`,
+    ];
+    const code = lastEnd && lastEnd.code;
+    if (code && /^https?:$/.test(location.protocol)) lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code);
+    else if (HUB) lines.push(location.origin + location.pathname);
+    return lines.join('\n');
+  }
+  async function doShare(btn) {
+    const text = shareText();
+    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); btn.innerHTML = UIC.upgrade + '복사했어요. 붙여넣어 보내세요'; return; } catch (e) {}
+    const ta = document.createElement('textarea'); ta.className = 'sharebox'; ta.readOnly = true; ta.value = text; btn.replaceWith(ta); ta.select();
+  }
+  function tg(id, on, label, sub) { return `<button class="tg${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}"><span><b>${label}</b><small>${sub}</small></span><i></i></button>`; }
+  function menuHtml() {
+    const inRun = !!S && mode !== 'title' && mode !== 'over';
+    return `<div class="sheet"><h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
+      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}</div>
+      <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
+      ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
+      ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
+      <div class="row2"><button class="btn pri" id="closeMenu">${inRun ? '계속하기' : '닫기'}</button></div>
+      <p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p></div>`;
+  }
+  function achHtml() {
+    return `<div class="sheet"><h2>업적 ${achCount()} / ${ACH.length}</h2><p>판이 끝날 때 확인해요. 카드가 붙은 업적을 이루면 그 카드가 보상과 상점에 나오기 시작해요.</p>
+      <div class="achs">${ACH.map(a => { const on = !!store.ach[a.id]; return `<div class="achr${on ? ' on' : ''}"><i>${on ? UIC.trophy : UIC.lock}</i><span><b>${esc(a.t)}</b><small>${esc(a.d)}${a.card ? ` · 보상: 카드 「${esc(DD.CARDS[a.card].name)}」` : ''}</small></span></div>`; }).join('')}</div>
+      <div class="row2"><button class="btn pri" id="closeAch">닫기</button></div></div>`;
+  }
+  // ---------- backup: the same JSON format as the games box backup ----------
+  function backupText() { return SV.makeBackup(k => { try { return LS && LS.getItem(k); } catch (e) { return null; } }); }
+  function backupHtml() {
+    const b = backup;
+    if (b.view === 'paste') return `<div class="sheet"><h2>글자로 불러오기</h2><p>복사해 둔 백업 글자를 아래에 붙여 넣으세요. 작은 게임 상자의 전체 백업도 돼요.</p>
+      <textarea class="sharebox" id="bkText" aria-label="백업 글자" placeholder="{ &quot;app&quot;: ... }"></textarea>${b.msg ? `<p class="bkmsg">${esc(b.msg)}</p>` : ''}
+      <div class="row2"><button class="btn" id="bkBack">뒤로</button><button class="btn pri" id="bkRead">확인</button></div></div>`;
+    if (b.view === 'confirm') {
+      const d = b.preview;
+      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2><p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>
+        <div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
+        <p class="saveinfo">${b.when ? '백업한 때: ' + esc(b.when) + ' · ' : ''}업적 ${Object.keys(d.ach || {}).length}개${b.hasRun ? ' · 진행 중인 판 포함' : ''}</p>
+        <div class="row2"><button class="btn" id="bkBack">취소</button><button class="btn pri" id="bkApply">바꾸기</button></div></div>`;
+    }
+    return `<div class="sheet"><h2>기록 백업과 옮기기</h2><p>기록은 이 기기의 브라우저에만 있어요. 브라우저 데이터를 지우거나 기기를 바꾸면 사라지니, 가끔 저장해 두세요. 다른 기기에서 불러오면 그대로 이어져요.</p>
+      <div class="row2"><button class="btn" id="bkSave">파일로 저장</button><button class="btn" id="bkCopy">글자로 복사</button></div>
+      <div class="row2"><button class="btn" id="bkFile">파일에서 불러오기</button><button class="btn" id="bkPaste">글자로 불러오기</button></div>
+      ${b.msg ? `<p class="bkmsg">${esc(b.msg)}</p>` : ''}
+      <div class="row2"><button class="btn pri" id="bkClose">닫기</button></div></div>`;
+  }
+  const BK_ERR = { json: '백업 글자를 읽지 못했어요. 처음부터 끝까지 다 복사됐는지 확인해 주세요.', shape: '주사위 던전이나 작은 게임 상자의 백업이 아니에요.', value: '백업 안의 내용이 망가져 있어요.', empty: '이 백업에는 주사위 던전 기록이 없어요.' };
+  function readBackupText(text) {
+    const r = SV.readBackup(text);
+    if (!r.ok) { backup.msg = BK_ERR[r.err] || BK_ERR.json; return renderOverlay(); }
+    const d = r.entries[KEY] ? JSON.parse(r.entries[KEY]) : SV.defaults();
+    const when = r.createdAt && !isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toLocaleString('ko-KR') : '';
+    backup = { view: 'confirm', entries: r.entries, preview: d, when, hasRun: r.entries[RUN_KEY] != null };
+    renderOverlay();
+  }
+  function applyBackup() {
+    const e = backup.entries;
+    try {
+      if (e[KEY] != null) LS.setItem(KEY, e[KEY]);
+      if (e[RUN_KEY] != null) LS.setItem(RUN_KEY, e[RUN_KEY]); else LS.removeItem(RUN_KEY);
+    } catch (err) { backup = { view: 'menu', msg: '이 브라우저에 저장하지 못했어요. 개인 정보 보호 모드인지 확인해 주세요.' }; return renderOverlay(); }
+    const d = SV.migrate(e[KEY] != null ? e[KEY] : null);
+    Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
+    if (!unlocked(store.hero)) store.hero = 'wanderer';
+    save();
+    backup = null; menu = false; renderOverlay(); buildTitle();
+    updateHintTitle('기록을 불러왔어요');
+  }
+  function updateHintTitle(msg) { const f = app.querySelector('.foot'); if (f) f.insertAdjacentHTML('afterbegin', `<b class="bkok">${esc(msg)}</b><br>`); }
+  function bkDownload() {
+    const text = backupText(), d = new Date();
+    const name = `dice-dungeon-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    try {
+      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      backup.msg = name + ' 파일로 저장했어요.';
+    } catch (e) { backup.msg = '이 브라우저는 파일 저장이 안 돼요. 글자로 복사를 써 주세요.'; }
+    renderOverlay();
+  }
+  async function bkCopy() {
+    const text = backupText();
+    try { await navigator.clipboard.writeText(text); backup.msg = '복사했어요. 메모나 메일에 붙여 넣어 두세요.'; return renderOverlay(); } catch (e) {}
+    backup.msg = ''; renderOverlay();
+    const sh = ov.querySelector('.sheet'); const ta = document.createElement('textarea'); ta.className = 'sharebox'; ta.readOnly = true; ta.value = text; ta.setAttribute('aria-label', '백업 글자');
+    sh.insertBefore(ta, sh.querySelector('.row2:last-child')); ta.select();
+  }
+  function bkPickFile() {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,text/plain';
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 4e6) { backup.msg = BK_ERR.value; return renderOverlay(); } const r = new FileReader(); r.onload = () => readBackupText(r.result); r.onerror = () => { backup.msg = BK_ERR.json; renderOverlay(); }; r.readAsText(f); };
+    inp.click();
+  }
+
+  // ---------- record check: #v=<code> replays a shared daily run ----------
+  const V_ERR = {
+    form: '코드 모양이 맞지 않아요. 링크가 중간에 잘렸을 수 있어요.',
+    version: '이 게임보다 새 규칙의 코드예요. 새로고침한 뒤 다시 열어 보세요.',
+    check: '코드 글자 일부가 바뀌었어요. 링크를 처음부터 끝까지 다시 복사해 주세요.',
+    date: '날짜가 올바르지 않아요.',
+    replay: '이 날짜의 판에서 그대로 둘 수 없는 수가 들어 있어요.',
+    unfinished: '끝나지 않은 판이에요.',
+  };
+  function checkHash() {
+    const m = /^#v=(.+)$/.exec(location.hash || '');
+    if (!m) return false;
+    let code = m[1]; try { code = decodeURIComponent(code); } catch (e) {}
+    verify = DD.verifyCode(code);
+    renderOverlay();
+    return true;
+  }
+  function verifyHtml() {
+    const r = verify;
+    const todays = r.day && r.day === DD.dayKey();
+    if (r.ok) return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.trophy}</div><h2>진짜 기록이에요</h2>
+      <p>${dayLabel(r.day)} 오늘의 판 · ${r.won ? '클리어' : r.floor + '층'}</p>
+      <div class="score"><b>${r.score}</b><span>점</span></div>
+      <div class="path">${r.path.map(t => `<i class="pt ${t}">${UIC[t] || UIC.fight}</i>`).join('')}<i class="pt ${r.won ? 'win' : 'lose'}">${r.won ? UIC.crown : UIC.skull}</i></div>
+      <p class="saveinfo">같은 날짜의 판을 같은 입력으로 처음부터 다시 돌려 봤더니 점수가 똑같이 나왔어요. 처치 ${r.kills} · 최고 연계 ${r.bestChain}</p>
+      <div class="row2"><button class="btn" id="vClose">닫기</button>${todays ? '<button class="btn pri" id="dailyBtn">오늘의 판 하기</button>' : ''}</div></div>`;
+    const why = r.err === 'score' ? `적힌 점수는 ${r.claimed}점인데, 다시 돌려 보니 ${r.score}점이 나와요.` : (V_ERR[r.err] || V_ERR.form);
+    return `<div class="sheet" style="text-align:center"><div class="over-ic lost">${UIC.skull}</div><h2>확인하지 못했어요</h2>
+      <p>${why}</p>${r.day ? `<p class="saveinfo">${dayLabel(r.day)} 오늘의 판</p>` : ''}
+      <div class="row2"><button class="btn pri" id="vClose">닫기</button></div></div>`;
+  }
+  function closeVerify() {
+    verify = null;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    renderOverlay();
+  }
+
+  function helpHtml() {
+    return `<div class="sheet help"><h2>하는 법</h2>
+      <p>매 턴 주사위 5개가 굴러가요. 주사위를 골라 카드에 놓으면 바로 효과가 나요. 카드마다 받을 수 있는 눈이 그려져 있고, 한 턴에 한 번씩 써요.</p>
+      <h3>다시 굴리기와 잠금</h3><p>턴마다 두 번 다시 굴릴 수 있어요. 지킬 주사위는 한 번 더 눌러 잠가요.</p>
+      <h3>연계</h3><p>방금 놓은 주사위와 <b>같은 눈</b>이나 <b>1 큰 눈</b>을 이어 놓으면 연계가 쌓여요. 연계 1마다 효과 수치 +1 (최대 +4). 예: 3 → 4 → 4 → 5. 이어 놓을 수 있는 주사위는 주황색으로 빛나요.</p>
+      <h3>적의 다음 행동</h3><p>적 머리 위에 다음 행동이 보여요. 공격이면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요. <b>봉인</b>은 다음 턴 주사위 몇 개를 얼려 못 쓰게 해요.</p>
+      <h3>갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
+      <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
+      <h3>저장</h3><p>진행은 자동으로 저장돼요. 창을 닫았다가 다시 열면 처음 화면에서 <b>이어하기</b>를 누르세요.</p>
+      <div class="row2"><button class="btn pri" id="closeHelp">알겠어요</button></div></div>`;
+  }
+
+  // ---------- effects ----------
+  function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function unitPt(id, fy) {
+    const st = $('stage'), u = $(id); if (!st || !u) return { x: 0, y: 0 };
+    const a = st.getBoundingClientRect(), b = u.getBoundingClientRect();
+    return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height * (fy == null ? 0.45 : fy) };
+  }
+  function float(id, text, color, size) {
+    const box = $('floats'); if (!box) return;
+    const p = unitPt(id, 0.3);
+    const f = document.createElement('div');
+    f.className = 'fl' + (size ? ' ' + size : ''); f.textContent = text; f.style.color = color;
+    f.style.left = (p.x + rnd(-14, 14)) + 'px'; f.style.top = p.y + 'px'; f.style.setProperty('--dx', rnd(-26, 26) + 'px');
+    box.appendChild(f); setTimeout(() => f.remove(), 1100);
+  }
+  function anim(id, cls) { restart($(id), cls); }
+  function quake(n) { const st = $('stage'); if (!st || REDUCE || !store.shake) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
+  function hurtFlash() { const st = $('stage'); if (!st) return; st.classList.add('hurtflash'); setTimeout(() => st.classList.remove('hurtflash'), 220); }
+  function slash(id, color) {
+    const u = $(id); if (!u) return;
+    const s = document.createElement('div'); s.className = 'slash';
+    s.innerHTML = `<svg viewBox="0 0 100 100"><path d="M12 80 Q40 20 92 14" fill="none" stroke="${color || '#fff'}" stroke-width="7" stroke-linecap="round" opacity=".9"/><path d="M18 86 Q50 34 96 26" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+    u.appendChild(s); setTimeout(() => s.remove(), 340);
+  }
+  function banner(t1, t2, red) {
+    const b = $('banner'); if (!b) return;
+    b.className = 'banner' + (red ? ' red' : '');
+    b.innerHTML = `<div class="bx"><div class="t1">${esc(t1)}</div>${t2 ? `<div class="t2">${esc(t2)}</div>` : ''}</div>`;
+    setTimeout(() => { if (b.firstChild) b.innerHTML = ''; }, 1650);
+  }
+  function burst(id, color, n, opt) { const p = unitPt(id, opt && opt.fy); fx.burst(p.x, p.y, color, n, opt); }
+
+  // particle layer
+  const fx = (() => {
+    let cv = null, ctx = null, host = null, parts = [], raf = 0, ambient = 0, w = 0, h = 0, dpr = 1, embers = '#ffb347';
+    const EMB = { 1: '#ffc26a', 2: '#a8b8ff', 3: '#ff7a2f', 4: '#ffd36b' };
+    function size() { if (!cv || !host) return; dpr = Math.min(2, window.devicePixelRatio || 1); w = host.clientWidth; h = host.clientHeight; cv.width = w * dpr; cv.height = h * dpr; ctx && ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    function attach(el, amb) {
+      clear(); if (HEADLESS || !el) return;
+      cv = document.createElement('canvas'); cv.id = 'fx'; el.appendChild(cv); host = el;
+      ctx = cv.getContext && cv.getContext('2d'); if (!ctx) { cv = null; return; }
+      size(); ambient = REDUCE ? 0 : (amb ? 0.55 : 0.3); loop();
+    }
+    function clear() { parts = []; if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) cv.remove(); cv = null; ctx = null; host = null; }
+    function burst(x, y, color, n, o) {
+      if (!ctx || REDUCE) return; o = o || {};
+      for (let i = 0; i < n; i++) {
+        const a = o.up ? rnd(-Math.PI * 0.85, -Math.PI * 0.15) : rnd(0, Math.PI * 2), sp = rnd(1, o.speed || 5);
+        parts.push({ x: x + rnd(-8, 8), y: y + rnd(-8, 8), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.lift || 0), g: o.grav == null ? 0.18 : o.grav, life: 0, max: rnd(24, o.life || 46), s: rnd(1.5, o.size || 4), c: Array.isArray(color) ? color[i % color.length] : color, sq: !!o.sq });
+      }
+      if (!raf) loop();
+    }
+    function loop() {
+      raf = requestAnimationFrame(loop);
+      if (!ctx) return;
+      if (host && (host.clientWidth !== w || host.clientHeight !== h)) size();
+      if (ambient && Math.random() < ambient) { const e = EMB[zoneOf(S ? S.floor : 1)]; parts.push({ x: rnd(0, w), y: h + 4, vx: rnd(-0.3, 0.3), vy: rnd(-0.6, -1.4), g: -0.002, life: 0, max: rnd(120, 220), s: rnd(0.8, 2.2), c: e, amb: 1 }); }
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+      parts = parts.filter(p => {
+        p.life++; p.vy += p.g; p.x += p.vx + (p.amb ? Math.sin(p.life / 14) * 0.3 : 0); p.y += p.vy; p.vx *= 0.985;
+        const k = 1 - p.life / p.max; if (k <= 0) return false;
+        ctx.globalAlpha = p.amb ? k * 0.7 * (0.6 + Math.random() * 0.4) : k;
+        ctx.fillStyle = p.c;
+        if (p.sq) ctx.fillRect(p.x, p.y, p.s * 1.6, p.s * 1.6);
+        else { ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (p.amb ? 1 : k + 0.3), 0, Math.PI * 2); ctx.fill(); }
+        return true;
+      });
+      ctx.globalAlpha = 1;
+      if (!parts.length && !ambient) { cancelAnimationFrame(raf); raf = 0; }
+    }
+    return { attach, clear, burst };
+  })();
+
+  // ---------- event playback ----------
+  // Plays the engine's events with timing. V (the stage's view) is updated step by step; returns the total time.
+  function play(evs, t0) {
+    let t = t0 || 0, lunged = false, enemyPhase = false;
+    const stage = () => updateStage();
+    const startEnemy = () => { if (enemyPhase) return; enemyPhase = true; at(t, () => { V.e.block = 0; restart($('intent'), 'fire'); stage(); }); t += 160; };
+    for (const e of evs) {
+      switch (e.type) {
+        case 'place':
+          if (e.chain > 0) { const n = e.chain; at(t, () => { SFX.chain(n); float('hero', `연계 ${n}`, '#ffb347', 'sm'); }); }
+          break;
+        case 'hit': {
+          if (!lunged) { lunged = true; at(t, () => { anim('hero', 'lunge'); SFX.swing(); }); t += 130; }
+          const v = e.v, blocked = e.raw - e.v;
+          at(t, () => {
+            V.e.hp = Math.max(0, V.e.hp - v); V.e.block = Math.max(0, V.e.block - blocked);
+            stage(); anim('foe', 'hurt'); slash('foe', v >= 15 ? '#ffd36b' : '#ffffff');
+            if (v > 0) { float('foe', '-' + v, v >= 15 ? '#ffd36b' : '#ff7b6b', v >= 15 ? 'big' : ''); burst('foe', ['#fff', '#ffcf8a', '#ff6a4a'], Math.min(30, 8 + v), { speed: 6 }); SFX.hit(v >= 15); if (v >= 12) quake(v / 2); buzz(12); }
+            if (blocked > 0) { float('foe', blocked >= e.raw ? '막힘' : '방어 −' + blocked, '#8fd4ff', 'sm'); burst('foe', '#8fd4ff', 8, { speed: 4, sq: true }); }
+          });
+          t += 170; break;
+        }
+        case 'spikes': at(t, () => { V.p.hp -= e.v; stage(); float('hero', '-' + e.v, '#9fe6ff', 'sm'); }); t += 60; break;
+        case 'break': at(t, () => { V.e.block = 0; stage(); float('foe', '방어 파괴', '#ffd36b', 'sm'); burst('foe', '#8fd4ff', 16, { speed: 6, sq: true }); }); t += 140; break;
+        case 'block': at(t, () => { V.p.block += e.v; stage(); float('hero', '+' + e.v, '#6fc4ff'); burst('hero', '#6fc4ff', 10, { up: true, speed: 3, grav: 0.02 }); SFX.block(); }); t += 120; break;
+        case 'heal': if (e.v > 0) { at(t, () => { V.p.hp = Math.min(V.p.maxHp, V.p.hp + e.v); stage(); float('hero', '+' + e.v, '#5ef0a0'); burst('hero', '#5ef0a0', 14, { up: true, speed: 2.5, grav: -0.03 }); SFX.heal(); }); t += 120; } break;
+        case 'cleanse': at(t, () => { V.p.poison = 0; stage(); float('hero', '정화', '#c8ff8a', 'sm'); }); t += 80; break;
+        case 'poison': at(t, () => { V.e.poison += e.v; stage(); float('foe', '독 +' + e.v, '#b6ff5a', 'sm'); burst('foe', '#9fe23a', 12, { up: true, speed: 2, grav: -0.02 }); }); t += 120; break;
+        case 'str': at(t, () => { V.p.str += e.v; stage(); float('hero', '힘 +' + e.v, '#ff9a4a', 'sm'); $('hero') && $('hero').style.setProperty('--cc', '#ff6a3a'); anim('hero', 'cast'); }); t += 120; break;
+        case 'charge': at(t, () => { V.p.charge += e.v; stage(); float('hero', '집중 +' + e.v, '#ffd36b', 'sm'); }); t += 100; break;
+        case 'weak': at(t, () => { V.e.weak += e.v; stage(); float('foe', '약화', '#a8e4ff', 'sm'); burst('foe', ['#dff6ff', '#8fd8ff'], 16, { speed: 3, grav: 0.05, sq: true }); }); t += 120; break;
+        case 'reroll+': at(t, () => updateHint(`다시 굴리기 +${e.v}`, true)); break;
+        case 'gold': at(t, () => { float('foe', '+' + e.v + ' 골드', '#ffd36b', 'sm'); SFX.coin(); updateTop(); burst('foe', ['#ffd36b', '#fff1b0'], 14, { speed: 4, sq: true }); }); t += 80; break;
+        case 'enrage': at(t, () => { V.e.str += e.v; V.e.enraged = true; stage(); banner('분노!', `${V.e.name}의 힘 +${e.v}`, true); quake(8); burst('foe', '#ff3b3b', 30, { speed: 6 }); }); t += 500; break;
+        case 'epoison': at(t, () => { V.e.hp = Math.max(0, V.e.hp - e.v); V.e.poison = Math.max(0, V.e.poison - 1); stage(); float('foe', '-' + e.v, '#b6ff5a'); anim('foe', 'hurt'); burst('foe', '#9fe23a', 14, { up: true, speed: 2.5, grav: -0.02 }); }); t += 380; break;
+        case 'hurt': {
+          startEnemy();
+          if (!lunged) { lunged = true; at(t, () => { anim('foe', 'lunge'); SFX.swing(); }); t += 170; }
+          const v = e.v, b = e.blocked;
+          at(t, () => {
+            V.p.hp = Math.max(0, V.p.hp - v); V.p.block = Math.max(0, V.p.block - b); stage();
+            slash('hero', '#ff6a5a');
+            if (v > 0) { anim('hero', 'hurt'); float('hero', '-' + v, '#ff5f6d', v >= 12 ? 'big' : ''); quake(v); hurtFlash(); burst('hero', ['#ff4a4a', '#ff9a7a'], 10 + v, { speed: 5 }); SFX.hurt(); buzz(30); }
+            else { float('hero', '막음', '#8fd4ff'); burst('hero', '#8fd4ff', 12, { speed: 4, sq: true }); SFX.block(); }
+          });
+          t += 240; break;
+        }
+        case 'thorns': at(t, () => { V.e.hp = Math.max(0, V.e.hp - e.v); stage(); float('foe', '반격 −' + e.v, '#ffb86b', 'sm'); }); t += 90; break;
+        case 'eblock': startEnemy(); at(t, () => { V.e.block += e.v; stage(); $('foe') && $('foe').style.setProperty('--cc', '#4db3ff'); anim('foe', 'cast'); float('foe', '방어 +' + e.v, '#6fc4ff', 'sm'); SFX.block(); }); t += 300; break;
+        case 'ebuff': startEnemy(); at(t, () => { V.e.str += e.v; stage(); $('foe') && $('foe').style.setProperty('--cc', '#ff5a3a'); anim('foe', 'cast'); float('foe', '힘 +' + e.v, '#ff9a4a', 'sm'); burst('foe', '#ff5a3a', 18, { up: true, speed: 3, grav: -0.03 }); }); t += 320; break;
+        case 'eheal': startEnemy(); if (e.v > 0) { at(t, () => { V.e.hp = Math.min(V.e.maxHp, V.e.hp + e.v); stage(); $('foe') && $('foe').style.setProperty('--cc', '#46e08f'); anim('foe', 'cast'); float('foe', '+' + e.v, '#5ef0a0'); burst('foe', '#5ef0a0', 14, { up: true, speed: 2.5, grav: -0.03 }); }); t += 300; } break;
+        case 'epoisonp': startEnemy(); at(t, () => { anim('foe', 'lunge'); }); t += 180; at(t, () => { V.p.poison += e.v; stage(); float('hero', '독 +' + e.v, '#b6ff5a', 'sm'); burst('hero', '#9fe23a', 18, { speed: 3 }); }); t += 200; break;
+        case 'seal': startEnemy(); at(t, () => { V.p.sealNext += e.v; stage(); $('foe') && $('foe').style.setProperty('--cc', '#9fdcff'); anim('foe', 'cast'); float('hero', '봉인 ' + e.v, '#bfeaff', 'sm'); burst('hero', ['#e9fbff', '#9fdcff'], 20, { speed: 3, grav: 0.04, sq: true }); SFX.seal(); }); t += 340; break;
+        case 'ppoison': at(t, () => { V.p.hp = Math.max(0, V.p.hp - e.v); V.p.poison = Math.max(0, V.p.poison - 1); stage(); float('hero', '-' + e.v, '#b6ff5a'); anim('hero', 'hurt'); }); t += 340; break;
+        case 'revive': at(t, () => { V.p.hp = e.v; stage(); banner(e.second ? '다시 일어났어요' : '불사조의 깃털', `체력 ${e.v}로 다시 일어났어요`); $('hero') && $('hero').classList.remove('dead'); burst('hero', ['#ffd36b', '#ff7a2f'], 40, { up: true, speed: 4 }); }); t += 900; break;
+        case 'charm': at(t, () => float('hero', '봉인 막음', '#ffd36b', 'sm')); break;
+        case 'kill': {
+          const boss = V.e && V.e.boss;
+          at(t, () => { V.e.hp = 0; stage(); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
+          t += 950; break;
+        }
+        case 'lost': at(t, () => { $('hero') && $('hero').classList.add('dead'); SFX.lose(); }); t += 1200; break;
+        case 'won': at(t, () => { SFX.win(); burst('hero', ['#ffd36b', '#fff1b0', '#ff9a4a'], 80, { up: true, speed: 8 }); }); t += 900; break;
+        case 'roll': {
+          const tt = t;
+          at(tt, () => { V = snap(); updateTop(); updateStage(); updateDice(true); updateCards(); updateHint(); SFX.roll(); });
+          at(tt + 380, () => updateButtons());
+          t += 380; break;
+        }
+      }
+    }
+    return t;
+  }
+  function settle(t) {
+    // after a sequence ends: sync the view to the engine and switch screens if the phase changed
+    hold(t + 40);
+    at(t, () => {
+      const m = modeOf();
+      if (m === 'over') return S.phase === 'lost' && ADS.h5 && DD.canRevive(S) ? offerRevive() : endRun();
+      if (m !== 'play') { mode = m; picker = null; updateTop(); renderOverlay(); if (m === 'reward') SFX.win(); return; }
+      V = snap(); updateStage(); updateButtons(); updateHint();
+    });
+  }
+
+  // ---------- flow ----------
+  function startRun(daily) {
+    clearTimers(); hideOv(); help = false; menu = false; lastEnd = null;
+    // a daily run follows fixed rules (DD.newDaily) so its share code can be replayed and checked anywhere
+    S = daily ? DD.newDaily(DD.dayKey()) : DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
+    clearRun(); drain(S);
+    sel = -1; picker = null;
+    store.runs++; save();
+    if (S.phase === 'boon') { mode = 'boon'; SFX.door(); return renderOverlay(); }
+    beginFights();
+  }
+  function beginFights() {
+    mode = 'play'; hideOv();
+    V = snap();
+    buildPlay();
+    enterCombat();
+    if (!store.tut && !S.daily) at(900, () => coachGo(0));
+  }
+  function pickBoon(i) {
+    if (mode !== 'boon' || !DD.chooseBoon(S, i)) return;
+    const evs = drain(S); if (evs.some(e => e.type === 'relic')) SFX.win(); else SFX.heal();
+    beginFights();
+  }
+  function resumeRun() {
+    const r = DD.restore(loadRun());
+    if (!r) { clearRun(); return buildTitle(); }
+    clearTimers(); hideOv(); help = false; menu = false; lastEnd = null;
+    S = r; sel = -1; picker = null; mode = modeOf();
+    if (mode === 'boon') return renderOverlay();
+    V = snap();
+    buildPlay();
+    if (mode === 'play') { updateStage('enter'); banner('이어하기', `${S.floor}층 · ${S.e.name}`); }
+    else { const f = $('foe'); if (f) f.style.visibility = 'hidden'; const ip = $('intentW'); if (ip) ip.innerHTML = ''; renderOverlay(); }
+  }
+  function enterCombat() {
+    V = snap();
+    updateTop(); updateRelics(true);
+    $('hero') && $('hero').classList.remove('dead');
+    $('foe') && ($('foe').style.visibility = '');
+    updateStage('enter');
+    buildDice(); updateDice(true); updateCards(); updateHint(); updateButtons();
+    const e = S.e;
+    at(80, () => { SFX.roll(); if (e.boss) { SFX.door(); quake(10); } });
+    banner(e.boss ? '최종 보스' : e.elite ? '정예 등장' : `${S.floor}층`, e.boss || e.elite ? e.name : `${DD.ZONES[S.floor]} · ${e.name}`, e.boss || e.elite);
+  }
+  function afterRoom() {
+    drain(S);
+    const m = modeOf();
+    sel = -1; picker = null;
+    if (m === 'play') {
+      mode = 'play'; hideOv();
+      if (ADS.h5 && S.floor >= 3) { const f = S.floor; adWait = true; return ADS.next('floor' + f, () => { adWait = false; if (S && S.floor === f && mode === 'play') enterCombat(); }); }
+      enterCombat();
+    } else { mode = m; updateTop(); updateRelics(true); if (m === 'map') SFX.door(); renderOverlay(); }
+  }
+  // second wind after a rewarded ad (only when Google game ads are turned on)
+  let revive = { state: 'loading' }, cancelRevive = () => {};
+  function offerRevive() {
+    mode = 'revive'; revive = { state: 'loading' }; renderOverlay();
+    const set = (state, show) => { if (mode !== 'revive') return; revive = { state, show }; renderOverlay(); };
+    cancelRevive = ADS.reward('revive', { ready: show => set('ready', show), viewed: doRevive, dismissed: () => set('dismissed'), none: () => set('none') });
+  }
+  function doRevive() {
+    if (mode !== 'revive' || !DD.revive(S)) return;
+    cancelRevive(); hideOv(); mode = 'play'; sel = -1;
+    const t = play(drain(S), 0); hold(t + 60);
+    at(t, () => { V = snap(); updateTop(); updateStage(); updateDice(false); updateCards(); updateButtons(); updateHint(); });
+    if (S.phase !== 'turn') settle(t + 200);
+  }
+  function endRun() {
+    cancelRevive();
+    const won = S.phase === 'won';
+    clearRun(); coachEnd(false);
+    const before = Object.keys(DD.HEROES).filter(unlocked);
+    const score = DD.score(S);
+    lastEnd = { score, newBest: score > store.bestScore };
+    store.bestScore = Math.max(store.bestScore, score);
+    store.heroBest[S.hero] = Math.max(store.heroBest[S.hero] || 0, won ? 10 : S.floor);
+    store.best = Math.max(store.best, won ? 10 : S.floor);
+    if (won) store.wins++;
+    if (won && !S.daily) store.ascMax = Math.max(store.ascMax, Math.min(10, S.asc + 1));
+    store.heroScore[S.hero] = Math.max(store.heroScore[S.hero] || 0, score);
+    lastEnd.code = DD.shareCode(S);
+    if (S.daily) {
+      const k = S.dayKey ? fmtDay(S.dayKey) : todayKey(); const prev = store.daily[k] || { floor: 0, won: false };
+      const rec = Object.assign({}, prev, { floor: Math.max(prev.floor, won ? 10 : S.floor), won: !!prev.won || won });
+      if (score > (prev.s || 0)) { rec.s = score; if (lastEnd.code) rec.c = lastEnd.code; else delete rec.c; lastEnd.newDayBest = !!prev.s; }
+      store.daily[k] = rec; lastEnd.dayBest = rec.s || score;
+      SV.trimDaily(store);
+    }
+    askPersist();
+    lastEnd.unlocks = Object.keys(DD.HEROES).filter(id => unlocked(id) && !before.includes(id));
+    lastEnd.ach = checkAch(S);
+    save();
+    mode = 'over'; renderOverlay();
+  }
+  function selectDie(i) {
+    if (mode !== 'play' || busy()) return;
+    const d = S.dice[i]; if (!d || d.used) return;
+    if (d.seal) { SFX.bad(); restart($('dice').children[i], 'nope'); updateHint('봉인된 주사위는 이번 턴에 쓸 수 없어요.', true); return; }
+    if (sel === i) { DD.toggleLock(S, i); persist(); sel = -1; SFX.place(); }
+    else sel = i;
+    updateDice(false); updateCards(); updateButtons(); updateHint();
+    if (coach === 0 && sel >= 0) coachGo(1);
+  }
+  function flyDie(fromEl, toEl, v) {
+    if (!fromEl || !toEl || HEADLESS || REDUCE || !document.body.animate) return;
+    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    const f = document.createElement('div'); f.className = 'flyer'; f.textContent = v;
+    f.style.left = (a.left + a.width / 2 - 20) + 'px'; f.style.top = (a.top + a.height / 2 - 20) + 'px';
+    document.body.appendChild(f);
+    const dx = b.left + 30 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    f.animate([{ transform: 'translate(0,0) scale(1) rotate(0)' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 30}px) scale(1.15) rotate(180deg)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.5) rotate(360deg)`, opacity: 0.2 }], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => f.remove();
+  }
+  function placeOn(ci) {
+    if (mode !== 'play' || sel < 0 || busy()) return;
+    const di = sel;
+    const dieEl = $('dice') && $('dice').children[di], cardEl = document.querySelector(`[data-card="${ci}"]`);
+    const v0 = S.dice[di].v;
+    if (DD.place(S, di, ci)) {
+      SFX.place(); buzz(10); flyDie(dieEl, cardEl, v0);
+      sel = -1;
+      if (coach === 1) at(500, () => coachGo(2));
+      const evs = drain(S);
+      updateDice(false); updateCards(); updateButtons(); updateHint();
+      const nc = document.querySelector(`[data-card="${ci}"]`); if (nc) { nc.classList.remove('used'); restart(nc, 'fire'); setTimeout(() => nc.classList.toggle('used', !!(S.cards[ci] && S.cards[ci].used)), 420); }
+      const t = play(evs, HEADLESS ? 0 : 200);
+      if (S.phase !== 'turn') settle(t + 150);
+      else at(t, () => { if (S.phase === 'turn' && !timers.length) { V = snap(); updateStage(); } });
+    } else { SFX.bad(); restart(cardEl, 'nope'); }
+  }
+  function doReroll() {
+    if (mode !== 'play' || busy()) return;
+    const spin = S.dice.map(d => !d.used && !d.lock && !d.seal);
+    if (DD.reroll(S)) { sel = -1; drain(S); SFX.roll(); updateDice(spin); updateCards(); updateButtons(); updateHint(); }
+  }
+  function doEnd() {
+    if (mode !== 'play' || busy() || S.phase !== 'turn') return;
+    sel = -1;
+    DD.endTurn(S);
+    const evs = drain(S);
+    updateButtons(); $('endBtn').disabled = true; $('rerollBtn').disabled = true;
+    hold(10000);
+    const t = play(evs, 0);
+    busyUntil = 0; hold(t + 60);
+    if (S.phase !== 'turn') settle(t + 200);
+    else at(t + 80, () => updateButtons());
+  }
+  function pickReward(i) {
+    if (mode !== 'reward') return;
+    const o = S.rewards[i]; if (!o) return;
+    if (o.kind === 'card' && S.cards.length >= DD.MAX_SLOTS) { picker = { kind: 'replace', i, from: 'reward' }; return renderOverlay(); }
+    DD.pickReward(S, i); afterRoom();
+  }
+  function onPick(ci) {
+    const p = picker; if (!p) return;
+    if (p.kind === 'replace' && p.from === 'reward') { picker = null; DD.pickReward(S, p.i, ci); return afterRoom(); }
+    if (p.kind === 'replace' || p.kind === 'upgrade' || p.kind === 'remove') { picker = null; if (DD.buy(S, p.i, ci)) { drain(S); SFX.coin(); updateTop(); } return renderOverlay(); }
+    if (p.kind === 'rest') { picker = null; DD.rest(S, 'upgrade', ci); SFX.heal(); return afterRoom(); }
+  }
+  function onBuy(i) {
+    const it = S.shop.items[i]; if (!it || !DD.canBuy(S, i)) { SFX.bad(); return; }
+    if (it.kind === 'card' && S.cards.length >= DD.MAX_SLOTS) { picker = { kind: 'replace', i, from: 'shop' }; return renderOverlay(); }
+    if (it.kind === 'upgrade' || it.kind === 'remove') { picker = { kind: it.kind, i }; return renderOverlay(); }
+    if (DD.buy(S, i)) { drain(S); SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); }
+  }
+
+  // ---------- first-run coach ----------
+  const COACH = [
+    { t: '#dice', m: '주사위를 하나 눌러 골라 보세요.' },
+    { t: '#cards', m: '빛나는 카드를 누르면 주사위가 놓이고 바로 효과가 나요.' },
+    { t: '#intent', m: '적 머리 위는 적의 다음 행동이에요. 공격이 보이면 방어 카드를 먼저 쓰세요.', next: true },
+    { t: '#dice', m: '방금 놓은 눈과 같거나 1 큰 눈을 이어 놓으면 연계가 쌓여 효과가 커져요. 주황색으로 빛나는 주사위가 이어 놓을 수 있는 거예요.', next: true },
+    { t: '.actions', m: '눈이 마음에 안 들면 다시 굴리기 (골라서 한 번 더 누르면 잠가요). 다 썼으면 턴 끝내기를 누르세요.', next: true, last: true },
+  ];
+  function coachGo(i) {
+    if (mode !== 'play' || !COACH[i]) return coachEnd(i >= COACH.length);
+    coach = i;
+    document.querySelectorAll('.coach-t').forEach(e => e.classList.remove('coach-t'));
+    const c = COACH[i], tgt = document.querySelector(c.t);
+    if (tgt) tgt.classList.add('coach-t');
+    let b = $('coach');
+    if (!b) { b = document.createElement('div'); b.id = 'coach'; document.body.appendChild(b); }
+    b.innerHTML = `<div class="cstep">${i + 1} / ${COACH.length}</div><p>${esc(c.m)}</p><div class="crow"><button id="coachSkip">건너뛰기</button>${c.next ? `<button id="coachNext" class="cn">${c.last ? '알겠어요' : '다음'}</button>` : ''}</div>`;
+    const r = tgt ? tgt.getBoundingClientRect() : null, vh = window.innerHeight || 800;
+    b.className = 'on';
+    if (r && r.bottom + 150 > vh) { b.style.top = ''; b.style.bottom = Math.max(8, vh - r.top + 8) + 'px'; }
+    else { b.style.bottom = ''; b.style.top = (r ? r.bottom + 8 : 80) + 'px'; }
+  }
+  function coachEnd(done) {
+    if (coach < 0 && !$('coach')) return;
+    coach = -1;
+    document.querySelectorAll('.coach-t').forEach(e => e.classList.remove('coach-t'));
+    const b = $('coach'); if (b) b.remove();
+    if (done !== false) { store.tut = true; save(); }
+  }
+
+  // ---------- input ----------
+  let drag = null;
+  document.addEventListener('pointerdown', ev => {
+    if (mode !== 'play' || help || menu) return;
+    const dieEl = ev.target.closest && ev.target.closest('[data-die]');
+    if (!dieEl) return;
+    const i = +dieEl.dataset.die; if (!S.dice[i] || S.dice[i].used) return;
+    drag = { i, x: ev.clientX, y: ev.clientY, el: dieEl, ghost: null, moved: false };
+  });
+  window.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 10 && !busy() && !S.dice[drag.i].seal) {
+      drag.moved = true; sel = drag.i; updateDice(false); updateCards();
+      const g = drag.el.cloneNode(true); g.classList.add('ghost'); g.classList.remove('sel', 'hop'); document.body.appendChild(g); drag.ghost = g;
+    }
+    if (drag.ghost) {
+      drag.ghost.style.left = (ev.clientX - 26) + 'px'; drag.ghost.style.top = (ev.clientY - 26) + 'px';
+      document.querySelectorAll('.card.hover').forEach(c => c.classList.remove('hover'));
+      const under = document.elementFromPoint(ev.clientX, ev.clientY); const c = under && under.closest && under.closest('[data-card]'); if (c) c.classList.add('hover');
+    }
+  });
+  window.addEventListener('pointerup', ev => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.ghost) {
+      d.ghost.remove();
+      const under = document.elementFromPoint(ev.clientX, ev.clientY); const c = under && under.closest && under.closest('[data-card]');
+      if (c) placeOn(+c.dataset.card); else { sel = -1; updateDice(false); updateCards(); updateHint(); }
+    } else selectDie(d.i);
+  });
+  window.addEventListener('pointercancel', () => { if (drag && drag.ghost) drag.ghost.remove(); drag = null; });
+  document.addEventListener('click', ev => {
+    const tip = ev.target.closest && ev.target.closest('[data-tip]');
+    if (tip && mode === 'play') return updateHint(tip.dataset.tip, true);
+    const t = ev.target.closest ? ev.target.closest('button') : null; if (!t) return;
+    const id = t.id;
+    if (id === 'coachSkip') return coachEnd(true);
+    if (id === 'coachNext') return coachGo(coach + 1);
+    if (id === 'newBtn') return startRun(false);
+    if (id === 'contBtn') return resumeRun();
+    if (id === 'dailyBtn') { if (verify) { verify = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } return startRun(true); }
+    if (t.dataset.hero) {
+      const h = t.dataset.hero, H = DD.HEROES[h];
+      if (!unlocked(h)) { SFX.bad(); const hi = $('hinfo'); if (hi) hi.innerHTML = `<b>${esc(H.name)}</b> · 잠겨 있어요<br><span>${esc(H.unlock.text)}. ${esc(H.perk)}</span>`; return; }
+      store.hero = h; save(); SFX.place(); return buildTitle();
+    }
+    if (id === 'helpBtn' || id === 'menuHelp') { menu = false; help = true; return renderOverlay(); }
+    if (id === 'menuBtn' || id === 'setBtn') { menu = true; quitArm = false; return renderOverlay(); }
+    if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
+    if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
+    if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake') {
+      if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
+      save(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();
+    }
+    if (id === 'shareBtn') return doShare(t);
+    if (id === 'vClose') return closeVerify();
+    if (id === 'bkBtn') { menu = false; backup = { view: 'menu' }; return renderOverlay(); }
+    if (id === 'bkClose') { backup = null; menu = true; return renderOverlay(); }
+    if (id === 'bkBack') { backup = { view: 'menu' }; return renderOverlay(); }
+    if (id === 'bkSave') return bkDownload();
+    if (id === 'bkCopy') return bkCopy();
+    if (id === 'bkFile') return bkPickFile();
+    if (id === 'bkPaste') { backup = { view: 'paste' }; renderOverlay(); const ta = $('bkText'); if (ta) ta.focus(); return; }
+    if (id === 'bkRead') { const ta = $('bkText'); return readBackupText(ta ? ta.value : ''); }
+    if (id === 'bkApply') return backup && backup.view === 'confirm' ? applyBackup() : undefined;
+    if (id === 'reviveBtn') { if (mode === 'revive' && revive.state === 'ready' && revive.show) { const f = revive.show; revive = { state: 'showing' }; renderOverlay(); f(); } return; }
+    if (id === 'giveUpBtn') { if (mode === 'revive') { cancelRevive(); endRun(); } return; }
+    if (id === 'closeHelp') { help = false; return renderOverlay(); }
+    if (id === 'achBtn') { achOpen = true; return renderOverlay(); }
+    if (id === 'closeAch') { achOpen = false; return renderOverlay(); }
+    if (t.dataset.boon != null) return pickBoon(+t.dataset.boon);
+    if (id === 'quitBtn') { if (!quitArm) { quitArm = true; return renderOverlay(); } quitArm = false; menu = false; help = false; clearTimers(); clearRun(); coachEnd(false); hideOv(); mode = 'title'; S = null; return buildTitle(); }
+    if (id === 'ascUp') { store.asc = Math.min(store.ascMax, store.asc + 1); save(); return buildTitle(); }
+    if (id === 'ascDown') { store.asc = Math.max(0, store.asc - 1); save(); return buildTitle(); }
+    if (id === 'muteBtn' || id === 'muteBtn2') { store.muted = !store.muted; save(); if (!store.muted) SFX.place(); return mode === 'title' ? buildTitle() : updateTop(); }
+    if (id === 'rerollBtn') return doReroll();
+    if (id === 'endBtn') return doEnd();
+    if (id === 'skipRew') { if (mode === 'reward') { DD.skipReward(S); afterRoom(); } return; }
+    if (id === 'cancelRep') { picker = null; return renderOverlay(); }
+    if (id === 'leaveBtn') { if (DD.leaveRoom(S)) afterRoom(); return; }
+    if (id === 'homeBtn') { clearTimers(); coachEnd(false); hideOv(); mode = 'title'; S = null; return buildTitle(); }
+    if (id === 'againBtn') return startRun(S.daily);
+    if (t.dataset.rew != null) return pickReward(+t.dataset.rew);
+    if (t.dataset.door != null) { if (DD.chooseDoor(S, +t.dataset.door)) afterRoom(); return; }
+    if (t.dataset.buy != null) return onBuy(+t.dataset.buy);
+    if (t.dataset.rest != null) { if (+t.dataset.rest === 0) { DD.rest(S, 'heal'); SFX.heal(); return afterRoom(); } picker = { kind: 'rest' }; return renderOverlay(); }
+    if (t.dataset.ev != null) { if (DD.eventChoose(S, +t.dataset.ev)) { const evs = drain(S); if (evs.some(e => e.type === 'gold')) SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); } return; }
+    if (t.dataset.rep != null) return onPick(+t.dataset.rep);
+    if (t.dataset.relic != null) { const R = DD.RELICS[t.dataset.relic]; return updateHint(`${R.name}: ${R.desc}`, true); }
+    if (t.dataset.card != null && mode === 'play') return placeOn(+t.dataset.card);
+  });
+  window.addEventListener('keydown', ev => {
+    const k = (ev.key || '').toLowerCase();
+    const tag = ev.target && ev.target.tagName;
+    if (tag === 'TEXTAREA' || tag === 'INPUT') { if (k === 'escape' && backup) { backup = { view: 'menu' }; renderOverlay(); } return; }
+    if (verify) { if (k === 'escape' || k === 'enter') closeVerify(); return; }
+    if (backup) { if (k === 'escape') { backup = backup.view === 'menu' ? null : { view: 'menu' }; if (!backup) menu = true; renderOverlay(); } return; }
+    if (k === 'm') { store.muted = !store.muted; save(); return mode === 'title' ? buildTitle() : updateTop(); }
+    if (help || menu || achOpen) { if (k === 'escape' || ((help || achOpen) && k === 'enter')) { help = false; menu = false; achOpen = false; quitArm = false; renderOverlay(); } return; }
+    if (mode === 'boon' && /^[1-3]$/.test(k)) return pickBoon(+k - 1);
+    if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return loadRun() && DD.restore(loadRun()) ? resumeRun() : startRun(false); }
+    if (mode === 'over' && k === 'enter') return startRun(S.daily);
+    if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(+k - 1);
+    if (mode === 'map' && /^[1-2]$/.test(k)) { if (DD.chooseDoor(S, +k - 1)) afterRoom(); return; }
+    if (mode !== 'play') return;
+    if (/^[1-6]$/.test(k)) return selectDie(+k - 1);
+    const ci = CARD_KEYS.indexOf(k); if (ci >= 0) return placeOn(ci);
+    if (k === 'l' && sel >= 0) { DD.toggleLock(S, sel); persist(); sel = -1; updateDice(false); updateCards(); return; }
+    if (k === ' ') { ev.preventDefault(); return doReroll(); }
+    if (k === 'enter') return doEnd();
+    if (k === 'escape') { sel = -1; updateDice(false); updateCards(); updateHint(); }
+  });
+
+  const render = () => { if (mode === 'title') buildTitle(); else if (mode === 'boon') renderOverlay(); else { renderPlayAll(); renderOverlay(); } };
+  window.DDUI = { state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup }), startRun, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun() };
+  buildTitle();
+  checkHash();
+  window.addEventListener('hashchange', checkHash);
+})();
