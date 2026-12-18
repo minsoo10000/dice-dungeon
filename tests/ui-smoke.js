@@ -25,7 +25,15 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   check(!d.getElementById('contBtn'), 'no continue button without a saved run');
   click(d.getElementById('setBtn')); check(!!d.getElementById('tgSnd') && !d.getElementById('quitBtn'), 'settings open from the title');
   click(d.getElementById('closeMenu'));
-  click(d.getElementById('newBtn')); await wait(1300);
+  check(!!d.getElementById('achBtn') && d.getElementById('achBtn').textContent.includes('0 / 14'), 'title shows achievements 0 / 14');
+  click(d.getElementById('achBtn')); check(d.querySelectorAll('.achr').length === 14 && !d.querySelector('.achr.on') && d.body.textContent.includes('보상: 카드'), 'achievement list opens with 14 locked entries and card rewards');
+  click(d.getElementById('closeAch')); check(!!d.getElementById('newBtn') && !w.DDUI.state().achOpen, 'achievement list closes to title');
+  click(d.getElementById('newBtn')); await wait(300);
+  check(w.DDUI.state().mode === 'boon' && d.querySelectorAll('[data-boon]').length === 3 && d.body.textContent.includes('출발 전 축복'), 'a new run starts with a choice of 3 blessings');
+  check(w.DDUI.state().S.unlocked.length === 0, 'no locked cards in the pool before any achievement');
+  w.DDUI.state().S.boons[0] = 'gold'; // a neutral blessing so the checks below stay exact
+  click(d.querySelector('[data-boon="0"]')); await wait(1300);
+  check(w.DDUI.state().S.boon && w.DDUI.state().S.phase === 'turn', 'picking a blessing starts the first fight');
   check(w.DDUI.state().coach === 0 && !!d.getElementById('coach'), 'first run shows the tutorial coach');
   check(d.querySelectorAll('[data-die]').length === 5 && d.querySelectorAll('[data-card]').length === 4, 'play screen: 5 dice, 4 cards');
   check(!!d.querySelector('.intent'), 'enemy intent shown');
@@ -91,6 +99,7 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   check(UI.state().mode === 'over' && d.getElementById('againBtn'), 'game over screen with retry');
   check(+d.getElementById('scoreN').textContent > 0 && d.querySelectorAll('.path .pt').length === UI.state().S.path.length + 1 && !!d.getElementById('shareBtn'), 'game over shows score, path and share');
   check(!w.localStorage.getItem('diceDungeon.run'), 'a finished run is removed from the save');
+  { const st = UI.state().store, k = UI.state().S.stats.kills; check(!!st.played.wanderer && (k > 0) === !!st.ach.first && (k > 0) === d.body.textContent.includes('업적 · 첫 사냥'), 'run end records the hero played and shows newly earned achievements'); }
   if (typeof savedRun === 'string') {
     w.localStorage.setItem('diceDungeon.run', savedRun);
     click(d.getElementById('homeBtn'));
@@ -103,8 +112,18 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   if (d.getElementById('homeBtn')) click(d.getElementById('homeBtn')); check(!!d.getElementById('newBtn'), 'home returns to title');
   const saved = JSON.parse(w.localStorage.getItem('diceDungeon.v1'));
   check(saved && saved.runs === 1 && saved.best >= 1, 'stats saved to localStorage');
+  // unlocked cards reach the next run's pool; daily runs stay the same for everyone
+  { const st = UI.state().store; st.ach.chain4 = '2026-01-01'; st.ach.win = '2026-01-01'; }
+  click(d.getElementById('newBtn')); await wait(300);
+  check(UI.state().S.unlocked.join() === 'link,blood', 'earned card achievements add their cards to the next run');
+  check(!!w.localStorage.getItem('diceDungeon.run') && JSON.parse(w.localStorage.getItem('diceDungeon.run')).phase === 'boon', 'the blessing choice is saved');
+  const second = UI.state().S.boons[1];
+  w.dispatchEvent(new w.KeyboardEvent('keydown', { key: '2' })); await wait(1300);
+  check(UI.state().mode === 'play' && UI.state().S.boon === second, 'number keys pick a blessing');
+  click(d.getElementById('menuBtn')); click(d.getElementById('quitBtn')); click(d.getElementById('quitBtn')); await idle();
+  if (d.getElementById('homeBtn')) click(d.getElementById('homeBtn'));
   click(d.getElementById('dailyBtn')); await wait(400);
-  check(UI.state().S.daily && UI.state().S.seed === w.DD.dailySeed(), 'daily run uses the daily seed');
+  check(UI.state().S.daily && UI.state().S.seed === w.DD.dailySeed() && UI.state().S.unlocked.length === 0, 'daily run uses the daily seed and no unlocked cards');
   check(errors.length === 0, 'no script errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
   process.exit(failures ? 1 : 0);

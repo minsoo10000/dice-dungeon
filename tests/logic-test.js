@@ -4,6 +4,8 @@ const html = fs.readFileSync(process.argv[2] || path.join(__dirname, '..', 'inde
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const ctx = { Math, console }; vm.createContext(ctx); vm.runInContext(src, ctx);
 const DD = ctx.DD;
+// rule tests start straight in the first fight; the balance sim plays the start blessing like a player
+const newRunRaw = DD.newRun; DD.newRun = (seed, o) => newRunRaw(seed, Object.assign({ boon: false }, o));
 const { playRun } = require('./bot.js');
 const N = +(process.env.RUNS || 3000);
 
@@ -117,7 +119,8 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
     for (const choice of [0, 1]) {
       const r = DD.newRun(17 + choice); DD.drain(r); r.gold = 100; r.phase = 'event'; r.floor = 4; r.event = { id, done: false, result: null, roll: null };
       const ok = DD.eventChoose(r, choice);
-      check(ok && r.event.done && typeof r.event.result === 'string' && r.p.hp > 0 && DD.leaveRoom(r) && r.floor === 5, `event ${id} option ${choice + 1} resolves`);
+      const fought = id === 'chest' && r.event.fight === 'mimic';
+      check(ok && r.event.done && typeof r.event.result === 'string' && r.p.hp > 0 && DD.leaveRoom(r) && (fought ? r.floor === 4 && r.phase === 'turn' && r.e.id === 'mimic' : r.floor === 5), `event ${id} option ${choice + 1} resolves`);
     }
   }
   // traits
@@ -166,12 +169,48 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(rv2 && rv2.secondWind === true, 'a used second wind survives save and restore');
 }
 
+// 5d. v4: start blessing, locked cards, new relics, events and stats
+{
+  const b = newRunRaw(41, {}); DD.drain(b);
+  check(b.phase === 'boon' && b.boons.length === 3 && new Set(b.boons).size === 3 && b.boons.every(k => DD.BOONS[k]), 'a new run starts with three different blessings');
+  check(DD.restore(DD.serialize(b)).phase === 'boon', 'a run saved at the blessing comes back there');
+  for (const k of Object.keys(DD.BOONS)) {
+    const r = newRunRaw(42, {}); DD.drain(r); r.boons = [k]; const hp = r.p.maxHp, cards = r.cards.length, lv = r.cards.reduce((t, c) => t + c.lv, 0);
+    const ok = DD.chooseBoon(r, 0);
+    const eff = { relic: r.relics.length === 1, gold: r.gold === 60, maxhp: r.p.maxHp === hp + 8, forge: r.cards.reduce((t, c) => t + c.lv, 0) === lv + 1, card: r.cards.length === cards + 1, pact: r.p.maxHp === hp - 10 && r.relics.length === 2, dice: r.rerolls === 3 }[k];
+    check(ok && r.phase === 'turn' && r.boon === k && eff && !r.relics.includes('phoenix'), `blessing ${k} does what it says, then the first fight starts`);
+  }
+  check(!DD.chooseBoon(newRunRaw(43, { boon: false }), 0), 'no blessing once the run has started');
+  const locked = DD.LOCKED_CARDS;
+  check(locked.length === 5 && locked.every(id => DD.CARDS[id]), '5 cards are locked behind achievements');
+  const seenIn = unlocked => { const seen = new Set(); for (let i = 0; i < 400; i++) { const r = DD.newRun(5000 + i, { unlocked }); DD.drain(r); r.phase = 'map'; r.floor = 2; r.doors = [{ t: 'shop' }, { t: 'rest' }]; DD.chooseDoor(r, 0); r.shop.items.forEach(it => it.kind === 'card' && seen.add(it.id)); } return seen; };
+  const s0 = seenIn([]), s1 = seenIn(['pierce']);
+  check(!locked.some(id => s0.has(id)), 'locked cards never show up before they are unlocked');
+  check(s1.has('pierce') && !locked.filter(id => id !== 'pierce').some(id => s1.has(id)), 'an unlocked card joins the shop and reward pool');
+  // new cards
+  const fresh = seed => { const r = DD.newRun(seed, { unlocked: locked }); DD.drain(r); r.e.block = 0; r.e.hp = r.e.maxHp = 999; return r; };
+  const put = (r, id, v, lv) => { r.cards = [{ id, lv: lv || 1, used: false }]; r.dice[0].v = v; r.dice[0].seal = false; r.chain = 0; r.lastV = null; return DD.place(r, 0, 0); };
+  let r = fresh(61); put(r, 'quake', 5); check(r.e.hp === 994 && r.e.weak === 1, 'quake hits and weakens');
+  r = fresh(62); r.e.poison = 4; put(r, 'venom', 2); check(r.e.poison === 8, 'venom doubles the poison on the enemy');
+  r = fresh(63); r.e.poison = 0; put(r, 'venom', 2); check(r.e.poison === 3, 'venom adds a minimum when the enemy has none');
+  r = fresh(64); r.cards = [{ id: 'blade', lv: 1, used: false }, { id: 'link', lv: 1, used: false }]; r.dice[0].v = 3; r.dice[1].v = 4; r.dice.forEach(d => d.seal = false); r.p.block = 0; DD.place(r, 0, 0); DD.place(r, 1, 1); check(r.p.block === 5 + 2, 'chain mail adds block per chain (on top of the chain bonus)');
+  r = fresh(65); r.e.block = 20; put(r, 'pierce', 4); check(r.e.hp === 999 - 8 && r.e.block === 20, 'pierce ignores block');
+  r = fresh(66); const h0 = r.p.hp; put(r, 'blood', 5); check(r.p.hp === h0 - 3 && r.e.hp === 989, 'blood blade costs 3 HP for double damage');
+  // relics
+  r = fresh(67); r.relics.push('loaded'); r.e.intent = { t: 'buff', v: 1 }; DD.endTurn(r); check(r.dice[0].v === 6, 'loaded die: the first die each turn is a 6');
+  r = fresh(68); r.relics.push('fang'); r.p.hp = 20; r.cards = [{ id: 'great', lv: 1, used: false }]; r.dice[0].v = 6; r.dice[0].seal = false; DD.place(r, 0, 0); check(r.p.hp === 22, 'fang heals 2 on a 12+ hit');
+  // stats used by achievements
+  r = fresh(69); r.e.hp = 5; r.e.poison = 6; r.e.intent = { t: 'buff', v: 1 }; r.e.elite = true; DD.endTurn(r);
+  check(r.phase === 'reward' && r.stats.poisonDmg === 6 && r.stats.elites === 1 && r.stats.flawless === 1, 'the run counts poison damage, elites and fights won without losing HP');
+  r = fresh(70); put(r, 'blade', 6); check(r.stats.bigHit === 6, 'the run remembers its biggest hit');
+}
+
 // 5. balance sim
 {
   const res = {};
   for (const asc of [0, 1]) {
     let w = 0, turns = 0, fights = 0, maxTurns = 0; const deaths = Array(11).fill(0);
-    for (let i = 0; i < N; i++) { const s = playRun(DD, i * 7919 + 1, { asc }); if (s.phase === 'won') w++; else deaths[s.floor]++; turns += s.stats.turns; fights += s.stats.kills + (s.phase === 'lost' ? 1 : 0); }
+    for (let i = 0; i < N; i++) { const s = playRun(DD, i * 7919 + 1, { asc, boon: true }); if (s.phase === 'won') w++; else deaths[s.floor]++; turns += s.stats.turns; fights += s.stats.kills + (s.phase === 'lost' ? 1 : 0); }
     res[asc] = { win: w / N, tpf: turns / fights, deaths };
     console.log(`  asc ${asc}: bot win ${(w / N * 100).toFixed(1)}%  turns/fight ${(turns / fights).toFixed(2)}  deaths by floor ${deaths.slice(1).join(',')}`);
   }
