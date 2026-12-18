@@ -7,12 +7,13 @@ const { botTurn, botReward, botRoom } = require('./bot.js');
 let failures = 0;
 const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) failures++; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-function boot(url, saved, run) {
+function boot(url, saved, run, map) {
   const errors = [];
   const dom = new JSDOM(html, { url: url || 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
     w.onerror = m => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' '));
     if (saved) w.localStorage.setItem('diceDungeon.v1', saved);
     if (run) w.localStorage.setItem('diceDungeon.run', run);
+    if (map) w.localStorage.setItem('diceDungeon.map', map);
   } });
   const w = dom.window;
   return { w, d: w.document, errors, click: el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })), key: k => w.dispatchEvent(new w.KeyboardEvent('keydown', { key: k })) };
@@ -140,66 +141,79 @@ function boot(url, saved, run) {
     check(d.getElementById('againBtn').textContent.includes('다시 도전'), 'a challenge restarts as the same challenge');
     check(errors.length === 0, 'challenge: no script errors' + (errors.length ? ': ' + errors[0] : ''));
   }
-  // 6. round 7: the stage map
-  const playOut = (DD, S) => { let g = 6000; while (S.phase !== 'won' && S.phase !== 'lost' && g--) { if (S.phase === 'turn') botTurn(DD, S); else if (S.phase === 'reward') botReward(DD, S); else botRoom(DD, S); DD.drain(S); } };
-  let runJson = null, recJson = null;
+  // 6. the adventure map: one run from 1-1, carried on until the hero falls (round 8)
+  let mapJson = null, recJson = null;
   {
     const { w, d, errors, click, key } = boot();
     const UI = w.DDUI, DD = w.DD;
     const mb = d.getElementById('mapBtn');
-    check(mb && mb.classList.contains('pri') && mb.textContent.includes('1-1'), 'a new player sees the adventure map first, pointing at 1-1');
+    check(mb && mb.classList.contains('pri') && mb.textContent.includes('1-1부터'), 'a new player sees the adventure map first, starting at 1-1');
     click(mb);
-    check(UI.state().stageMap && UI.state().stageMap.ch === 1 && d.querySelectorAll('.snode').length === 8 && d.querySelectorAll('.snode.locked').length === 7 && d.querySelector('.snode.next').dataset.stage === '1-1', 'the map shows chapter 1: stage 1-1 open, the rest locked');
+    check(UI.state().stageMap && UI.state().stageMap.ch === 1 && d.querySelectorAll('.snode').length === 8 && d.querySelectorAll('.snode.locked').length === 7 && d.querySelector('.snode.next').dataset.stage === '1-1', 'the map shows chapter 1 with 1-1 as the place to start');
+    check(d.getElementById('stPlay').textContent.includes('1-1부터') && d.querySelector('.srun').textContent.includes('아직 없어요'), 'the start button always starts at 1-1; no start bonus yet');
     click(d.querySelector('[data-stage="1-4"]'));
-    check(!d.getElementById('stPlay') && d.querySelector('.sdlock'), 'a locked stage shows how it opens and no start button');
+    check(d.querySelector('.sdet').textContent.includes('못 가 본') && d.getElementById('stPlay'), 'a stage not reached yet only shows info');
     click(d.getElementById('chNext'));
-    check(UI.state().stageMap.ch === 2 && d.querySelector('.sfield.shut') && d.body.textContent.includes('1장 보스'), 'chapter 2 is shut until the chapter 1 boss falls');
-    key('ArrowLeft'); click(d.querySelector('[data-stage="1-1"]'));
+    check(UI.state().stageMap.ch === 2 && d.querySelector('[data-stage="2-1"]').classList.contains('locked'), 'later chapters can be looked at');
+    key('ArrowLeft');
     const runs0 = UI.state().store.runs;
     click(d.getElementById('stPlay')); await wait(300);
     let S = UI.state().S;
-    check(UI.state().mode === 'play' && S.stage && S.stage.id === '1-1' && !UI.state().stageMap && UI.state().store.runs === runs0, 'start plays 1-1 (it does not count as a 10-floor run)');
-    check(d.getElementById('flbl').textContent.includes('1-1') && d.querySelector('.gchip') && d.querySelectorAll('#map .node').length === DD.STAGE_BY_ID['1-1'].fights.length, 'the top bar shows the stage, its fights and the star goal');
-    playOut(DD, S); UI._endRun(); await wait(50);
-    if (S.phase !== 'won') { click(d.getElementById('againBtn')); await wait(200); S = UI.state().S; playOut(DD, S); UI._endRun(); await wait(50); }
-    const st = UI.state().store;
-    check(S.phase === 'won' && (st.stages['1-1'] & 1) && d.body.textContent.includes('1-1 클리어') && d.querySelectorAll('.bigstars i.on').length >= 1, 'a cleared stage shows its stars and keeps them');
-    check(st.best === 0 && st.wins === 0 && st.bestScore === 0, 'a stage leaves the 10-floor records alone');
-    check(d.getElementById('stNext') && d.getElementById('stNext').textContent.includes('1-2'), 'the result offers the next stage');
-    key('Enter'); await wait(300);
-    S = UI.state().S;
-    check(S.stage.id === '1-2' && UI.state().mode === 'play', 'Enter (or the button) goes straight to the next stage');
-    for (let i = 0; i < 3 && S.phase === 'turn'; i++) { botTurn(DD, S); DD.drain(S); }
-    runJson = w.localStorage.getItem('diceDungeon.run'); recJson = w.localStorage.getItem('diceDungeon.v1');
+    check(UI.state().mode === 'play' && S.stage && S.stage.id === '1-1' && S.stage.run && !UI.state().stageMap && UI.state().store.runs === runs0 && UI.state().store.chainRuns === 1, 'start plays from 1-1 (a map run, not a 10-floor run)');
+    check(d.getElementById('flbl').textContent.includes('1-1') && d.querySelector('.gchip'), 'the top bar shows the stage and its star goal');
+    // play with the bot through the UI until the first stage is cleared
+    let g = 3000; const step = () => { if (S.phase === 'turn') botTurn(DD, S); else if (S.phase === 'reward') botReward(DD, S); else botRoom(DD, S); return UI._sync(); };
+    while (S.stage.done.length < 1 && S.phase !== 'lost' && g--) step();
+    let st = UI.state().store;
+    check(S.stage.done.length === 1 && (st.stages['1-1'] & 1) && st.chainBest === 1 && JSON.parse(w.localStorage.getItem('diceDungeon.v1')).stages['1-1'], 'stars are saved the moment a stage is cleared');
+    check(S.phase === 'reward' && UI.state().mode === 'reward' && d.body.textContent.includes('1-1 클리어') && d.querySelector('.sclear .stars') && d.body.textContent.includes('다음: 1-2'), 'between stages: the stars, the next stage and a reward');
+    const hp1 = S.p.hp, max1 = S.p.maxHp, deck1 = S.cards.length;
+    while (S.stage.done.length < 3 && S.phase !== 'lost' && g--) step();
+    check(S.phase !== 'lost' && S.stage.id === '1-4' && S.p.maxHp >= max1 && S.cards.length >= deck1, 'the run goes on stage after stage with the same hero');
+    mapJson = w.localStorage.getItem('diceDungeon.map'); recJson = w.localStorage.getItem('diceDungeon.v1');
+    check(!!mapJson && JSON.parse(mapJson).stage.id === '1-4' && !w.localStorage.getItem('diceDungeon.run'), 'the map run is saved in its own slot');
     S.p.hp = 0; S.phase = 'lost'; UI._endRun(); await wait(50);
-    check(!UI.state().store.stages['1-2'] && d.body.textContent.includes('잃은 건 없어요') && !d.getElementById('stNext'), 'a lost try gives no star and costs nothing');
+    st = UI.state().store;
+    check(d.body.textContent.includes('1-4에서 쓰러졌어요') && d.body.textContent.includes('1-1부터 다시') && st.chainBest === 3 && (st.stages['1-3'] & 1) && !st.stages['1-4'] && !w.localStorage.getItem('diceDungeon.map'), 'a fall ends the run, keeps the stars and the best record');
+    check(d.querySelector('.goal') && d.querySelector('.goal').textContent.includes('다음 도전 보너스'), 'the result shows the next start bonus');
+    check(st.best === 0 && st.wins === 0 && st.bestScore === 0, 'a map run leaves the 10-floor records alone');
     click(d.getElementById('againBtn')); await wait(300);
-    check(UI.state().S.stage.id === '1-2' && UI.state().S.p.hp === UI.state().S.p.maxHp, 'try again restarts the same stage at full HP');
-    UI.state().S.p.hp = 0; UI.state().S.phase = 'lost'; UI._endRun(); await wait(50);
+    S = UI.state().S;
+    check(S.stage.id === '1-1' && S.stage.done.length === 0 && S.p.hp === S.p.maxHp && UI.state().store.chainRuns === 2, 'try again starts a new run at 1-1');
+    S.p.hp = 0; S.phase = 'lost'; UI._endRun(); await wait(50);
     click(d.getElementById('stMap')); await wait(50);
-    check(UI.state().mode === 'title' && UI.state().stageMap && UI.state().stageMap.sel === '1-2' && !d.querySelector('[data-stage="1-2"]').classList.contains('locked'), 'the map button goes back to the map with the stage to play next');
-    check(errors.length === 0, 'stage map: no script errors' + (errors.length ? ': ' + errors[0] : ''));
+    check(UI.state().mode === 'title' && UI.state().stageMap && !d.querySelector('[data-stage="1-3"]').classList.contains('locked') && d.querySelector('.srun').textContent.includes('최고 기록'), 'the map shows how far the best run went');
+    check(errors.length === 0, 'adventure map: no script errors' + (errors.length ? ': ' + errors[0] : ''));
   }
   {
-    const { w, d, errors, click } = boot(null, recJson, runJson);
-    const cb = d.getElementById('contBtn');
-    check(cb && cb.textContent.includes('1-2 스테이지'), 'a stage in progress shows on the continue button');
-    click(cb); await wait(200);
-    check(w.DDUI.state().S.stage && w.DDUI.state().S.stage.id === '1-2' && w.DDUI.state().mode === 'play', 'continue brings the stage back');
-    check(errors.length === 0, 'stage resume: no script errors' + (errors.length ? ': ' + errors[0] : ''));
+    // closing the app in the middle of a map run, next to a 10-floor run in progress
+    const ten = boot(); ten.w.DDUI.startRun(false); await wait(300);
+    const runJson = ten.w.localStorage.getItem('diceDungeon.run');
+    const { w, d, errors, click } = boot(null, recJson, runJson, mapJson);
+    const mb = d.getElementById('mapBtn');
+    check(d.getElementById('contBtn') && mb.textContent.includes('1-4 이어하기'), 'the 10-floor run and the map run are both kept');
+    click(mb);
+    check(d.getElementById('stPlay').textContent.includes('이어하기') && d.querySelector('.srun').textContent.includes('1-4'), 'the map offers to carry on the run in progress');
+    click(d.getElementById('stPlay')); await wait(200);
+    check(w.DDUI.state().S.stage && w.DDUI.state().S.stage.id === '1-4' && w.DDUI.state().S.stage.done.length === 3 && w.localStorage.getItem('diceDungeon.run') === runJson, 'carry on brings the map run back and leaves the 10-floor run alone');
+    check(errors.length + ten.errors.length === 0, 'map resume: no script errors' + (errors.length ? ': ' + errors[0] : ''));
   }
   {
-    // veterans of the 10-floor run: chapters open from their best floor, and chapter bosses open heroes
-    const { w, d, errors, click } = boot(null, JSON.stringify({ schema: 3, best: 7, wins: 0, runs: 12 }));
-    w.DDUI.openMap(3);
-    check(w.DDUI.state().stageMap.ch === 3 && !d.querySelector('[data-stage="3-1"]').classList.contains('locked') && d.querySelectorAll('.snode.locked').length === 7, 'reaching floor 7 before opens chapters 1 to 3 on the map');
-    click(d.getElementById('chNext'));
-    check(d.querySelector('.sfield.shut'), 'chapter 4 still waits for the chapter 3 boss');
-    const b2 = boot(null, JSON.stringify({ schema: 4, best: 0, stages: { '1-8': 3 } }));
-    check(b2.d.querySelector('[data-hero="guardian"]') && !b2.d.querySelector('[data-hero="guardian"]').classList.contains('locked') && b2.d.querySelector('[data-hero="gambler"]').classList.contains('locked'), 'beating the chapter 1 boss opens the guardian');
-    b2.w.DDUI.openMap(2);
-    check(b2.w.DDUI.state().stageMap.ch === 2 && !b2.d.querySelector('[data-stage="2-1"]').classList.contains('locked'), 'and opens chapter 2');
-    check(errors.length + b2.errors.length === 0, 'veterans: no script errors');
+    // the start bonus grows with stars and chapter bosses; bosses open heroes
+    const stages = {}; for (let c = 1; c <= 2; c++) for (let n = 1; n <= 8; n++) stages[c + '-' + n] = 7;
+    const { w, d, errors, click } = boot(null, JSON.stringify({ schema: 4, best: 0, stages }));
+    const B = w.DDUI.runBonus();
+    check(B.hp === 12 && B.ups === 1 && B.relics === 1, `48 stars and 2 chapter bosses give +12 HP, 1 upgrade, 1 relic (${JSON.stringify(B)})`);
+    check(!d.querySelector('[data-hero="guardian"]').classList.contains('locked') && !d.querySelector('[data-hero="gambler"]').classList.contains('locked') && d.querySelector('[data-hero="alchemist"]').classList.contains('locked'), 'chapter bosses open heroes');
+    click(d.getElementById('mapBtn'));
+    check(d.querySelector('.srun').textContent.includes('최대 체력 +12') && !d.querySelector('[data-stage="1-5"]').classList.contains('locked'), 'the map shows the start bonus');
+    w.DDUI.startRun('stage'); await wait(200);
+    const S = w.DDUI.state().S;
+    check(S.stage.id === '1-1' && S.relics.length === 1 && S.p.maxHp >= 62, 'a new run starts at 1-1 with the bonus');
+    // a single-stage try saved by round 7 is dropped quietly
+    const old = boot(null, null, JSON.stringify(Object.assign(JSON.parse(w.DD.serialize(S)), { stage: { id: '1-2', i: 0 } })));
+    check(!old.d.getElementById('contBtn') && old.errors.length === 0, 'a stage try saved by round 7 does not show as a run to continue');
+    check(errors.length === 0, 'start bonus: no script errors' + (errors.length ? ': ' + errors[0] : ''));
   }
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
   process.exit(failures ? 1 : 0);
