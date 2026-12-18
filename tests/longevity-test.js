@@ -41,6 +41,10 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(s3.schema === SV.SCHEMA && SV.SCHEMA >= 4 && s3.best === 6 && s3.wins === 1 && s3.codex.echo && typeof s3.stages === 'object' && !Object.keys(s3.stages).length, 'schema 3 saves (round 6) keep their records and get an empty stage map');
   const st = SV.migrate({ schema: 4, stages: { '1-1': 7, '1-2': 13, '2-1': 'x', 'x-1': 3, '2-2': -1 } }).stages;
   check(st['1-1'] === 7 && st['1-2'] === 5 && !('2-1' in st) && !('x-1' in st) && !('2-2' in st), 'stage stars keep only the three star bits, broken entries are dropped');
+  const s4 = SV.migrate({ schema: 4, best: 3, stages: { '1-1': 3, '2-8': 1 } });
+  check(SV.SCHEMA >= 5 && s4.schema === SV.SCHEMA && s4.best === 3 && s4.stages['2-8'] === 1 && s4.chainBest === 0 && s4.chainRuns === 0 && s4.chainWins === 0, 'schema 4 saves (round 7) keep their stars and start the map record at zero');
+  const s5 = SV.migrate({ schema: 5, chainBest: 99, chainRuns: -3, chainWins: 'x' });
+  check(s5.chainBest === 48 && s5.chainRuns === 0 && s5.chainWins === 0, 'map records are clamped to sane numbers');
   const w = { schema: 2, weekly: {} }; for (let i = 0; i < 90; i++) w.weekly[String(20270104 + i * 100)] = { floor: 1, won: false };
   check(Object.keys(SV.migrate(w).weekly).length === 60, 'weekly records are trimmed to the last 60 weeks');
   const twice = SV.migrate(JSON.stringify(SV.migrate(fx('save-v1-round4.json'))));
@@ -51,12 +55,12 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
 
 // ---------- 3. backup ----------
 {
-  const store = { 'diceDungeon.v1': fx('save-v1-round4.json'), 'diceDungeon.run': '{"v":3}' };
+  const store = { 'diceDungeon.v1': fx('save-v1-round4.json'), 'diceDungeon.run': '{"v":3}', 'diceDungeon.map': '{"v":3,"m":1}' };
   const text = SV.makeBackup(k => store[k], Date.UTC(2040, 1, 29, 12));
   const j = JSON.parse(text);
   check(j.app === 'dice-dungeon' && j.format === 1 && j.schema === SV.SCHEMA && j.createdAt === '2040-02-29T12:00:00.000Z', 'backup has app, format, schema and date');
   const r = SV.readBackup(text);
-  check(r.ok && JSON.parse(r.entries['diceDungeon.v1']).hero === 'knight' && r.entries['diceDungeon.run'] === '{"v":3}', 'our own backup reads back');
+  check(r.ok && JSON.parse(r.entries['diceDungeon.v1']).hero === 'knight' && r.entries['diceDungeon.run'] === '{"v":3}' && r.entries['diceDungeon.map'] === '{"v":3,"m":1}', 'our own backup reads back, with both runs in progress');
   const g = SV.readBackup(fx('games-box-backup.json'));
   check(g.ok && JSON.parse(g.entries['diceDungeon.v1']).best === 7 && !('lantern-garden:v1' in g.entries), 'a games box backup reads, and only the dice dungeon keys are taken');
   check(SV.readBackup('nope').err === 'json' && SV.readBackup('{"a":1}').err === 'shape' && SV.readBackup('{"data":{"x":"1"}}').err === 'empty', 'broken backups are refused with a reason');

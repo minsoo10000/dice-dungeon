@@ -386,6 +386,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .goal{display:flex;flex-direction:column;gap:2px;margin:8px auto 0;max-width:340px;padding:8px 12px;border-radius:12px;background:linear-gradient(180deg,#241a30,#17111f);border:1px solid #9a78d066}
 .goal b{font-size:11px;letter-spacing:.5px;color:#cbb3f0}
 .goal span{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.4}
+.goal small{font-size:12px;color:var(--mute);line-height:1.4}
 .mut{display:flex;flex-direction:column;gap:3px;margin:10px auto 4px;max-width:340px;padding:12px 14px;border-radius:14px;background:linear-gradient(180deg,#3a2a18,#1a1208);border:1.5px solid var(--gold);box-shadow:0 0 18px #ffae4233}
 .mut b{font-family:var(--disp);font-weight:400;font-size:22px;color:var(--gold)}
 .mut span{font-size:13px;color:var(--ink);line-height:1.45}
@@ -433,5 +434,13 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .bigstars i.new svg{animation:starpop .5s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--d)}
 @keyframes starpop{0%{transform:scale(0) rotate(-40deg)}100%{transform:scale(1) rotate(0)}}
 @media (prefers-reduced-motion:reduce){.bigstars i.new svg{animation:none}}
-#stNext{width:100%;margin-top:14px}
-@media (max-height:700px){.sfield{max-width:290px}.bigstars i{width:44px;height:44px}}
+/* round 8: the map is one run from 1-1; a panel under the map shows the run in progress or the best record and the start bonus */
+.smap .sdet{margin-top:8px;padding:9px 12px}.smap .sgoals{margin:7px 0 2px;gap:3px}.smap .sgoals div{font-size:12.5px}
+.srun{margin-top:8px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#2a2016,#17110b);border:1px solid #c9984a66;text-align:left}
+.srun p{margin:0 0 6px;font-size:13px;line-height:1.45;color:var(--ink)}.srun p b{color:var(--gold)}
+.srun .bonus{display:flex;gap:7px;align-items:flex-start;color:var(--ink)}.srun .bonus svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold)}.srun .bonus small{color:var(--mute);font-size:12px}
+.srun .btn{width:100%;margin-top:2px}
+.sclear{margin:2px 0 6px}.sclear p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.stars.mid{display:inline-flex;gap:4px}.stars.mid i{width:30px;height:30px;color:#4a3d58}.stars.mid i svg{width:100%;height:100%;fill:#211a29}
+.stars.mid i:nth-child(2){transform:translateY(-4px)}.stars.mid i.on{color:var(--gold)}.stars.mid i.on svg{fill:var(--gold);filter:drop-shadow(0 0 8px #ffb34788)}
+@media (max-height:700px){.sfield{max-width:270px}.bigstars i{width:44px;height:44px}.smap .sdet{margin-top:6px;padding:7px 10px}.srun{margin-top:6px;padding:8px 10px}.stars.mid i{width:24px;height:24px}}
