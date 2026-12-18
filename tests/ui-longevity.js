@@ -284,6 +284,40 @@ function boot(url, saved, run, map) {
     check(tp && w.DDUI.state().store.praise === false, 'settings can turn the praise off');
     check(errors.length === 0, 'praise and record: no script errors' + (errors.length ? ': ' + errors[0] : ''));
   }
+  {
+    // round 13: the golden die drifts across the stage once in a golden fight; one tap gives its gift
+    const { w, d, errors } = boot(null, JSON.stringify({ schema: 7, chainBest: 1, tut: true, chainRuns: 3 }));
+    w.DDUI.startRun('stage'); await wait(900);
+    const S = w.DDUI.state().S;
+    check(!S.stage.nb, 'a player who has played before gets no first-run dice');
+    S.stage.gold = 1; S.stage.gk = 'x2';
+    for (let k = 0; k < 40 && w.DDUI.state().busy; k++) await wait(100);
+    w.DDUI._goldSpawn(); const g = d.getElementById('golddie');
+    check(g && g.getAttribute('aria-label') === '황금 주사위' && g.closest('#stage'), 'a golden die appears on the stage');
+    g.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); await wait(50);
+    const fx = d.querySelector('.goldfx'), tag = d.getElementById('gxtag');
+    check(S.stage.gold === 2 && S.stage.gx === 1 && fx && fx.textContent.includes('이번 턴 피해 ×2') && tag, 'one tap gives double damage this turn, says so, and tags the stage');
+    check(/G/.test(S.inp || ''), 'the tap is written to the run log, so the share code replays it');
+    w.DDUI._goldSpawn(); check(!d.getElementById('golddie') || d.getElementById('golddie').classList.contains('got'), 'a golden die comes once per fight');
+    check(errors.length === 0, 'golden die: no script errors' + (errors.length ? ': ' + errors[0] : ''));
+  }
+  {
+    // round 13: the dice change look as upgrades add up; crossing a step shows it
+    const { w, d, errors, click } = boot(null, JSON.stringify({ schema: 7, tut: true, runes: 100000, upg: { atk: 4 } }));
+    const css = () => d.documentElement.style.getPropertyValue('--d2');
+    check(w.DDUI._skin().name === '나무 주사위' && css(), 'four upgrades: wooden dice');
+    const before = css();
+    w.DDUI.openMap(); await wait(0); click(d.getElementById('upgBtn')); await wait(0);
+    check(d.querySelector('.skinrow') && d.querySelector('.skinrow').textContent.includes('나무 주사위'), 'the upgrade sheet shows the dice look and the next one');
+    w.DDUI.buyUpg('hp'); await wait(0);
+    check(w.DDUI._skin().name === '돌 주사위' && css() !== before && d.querySelector('.skinup') && d.querySelector('.skinup').textContent.includes('돌 주사위'), 'the fifth upgrade turns them to stone, with a moment that shows it');
+    const big = boot(null, JSON.stringify({ schema: 7, tut: true, upg: { atk: 1e6 } }));
+    check(/백금 주사위 \+/.test(big.w.DDUI._skin().name) && big.errors.length === 0, 'past platinum the look keeps going with no top (' + big.w.DDUI._skin().name + ')');
+    const fresh = boot(null, JSON.stringify({ schema: 7 }));
+    fresh.click(fresh.d.getElementById('playBtn')); await wait(300);
+    check(fresh.w.DDUI.state().S.stage && fresh.w.DDUI.state().S.stage.nb === 1, 'a brand-new player starts a first run with a pair on the way');
+    check(errors.length === 0, 'dice looks: no script errors' + (errors.length ? ': ' + errors[0] : ''));
+  }
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
   process.exit(failures ? 1 : 0);
 })();

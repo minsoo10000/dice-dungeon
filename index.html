@@ -183,8 +183,8 @@ svg{display:block}
 .dice{display:flex;justify-content:center;gap:9px;perspective:600px}
 .die{position:relative;width:52px;height:52px;flex:none;touch-action:none;transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .25s,filter .25s;border-radius:12px}
 .die .cube{pointer-events:none;position:absolute;inset:0;transform-style:preserve-3d;transition:transform .72s cubic-bezier(.18,.9,.25,1.08)}
-.die .f{position:absolute;inset:0;border-radius:11px;background:radial-gradient(circle at 30% 25%,#fffdf6,#efe4cf 60%,#d8c9ad);box-shadow:inset 0 -3px 0 #c2b08f,inset 0 0 0 1px #fff9;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.die .f i{width:10px;height:10px;border-radius:50%;place-self:center;background:radial-gradient(circle at 40% 35%,#4a3a5a,#16101c);box-shadow:inset 0 1px 1px #000,0 1px 0 #fff8;visibility:hidden}
+.die .f{position:absolute;inset:0;border-radius:11px;background:var(--gr,linear-gradient(#0000,#0000)),radial-gradient(circle at 30% 25%,var(--d1,#fffdf6),var(--d2,#efe4cf) 60%,var(--d3,#d8c9ad));box-shadow:inset 0 -3px 0 var(--de,#c2b08f),inset 0 0 0 1px #fff9;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.die .f i{width:10px;height:10px;border-radius:50%;place-self:center;background:radial-gradient(circle at 40% 35%,var(--p1,#4a3a5a),var(--p2,#16101c));box-shadow:inset 0 1px 1px #000,0 1px 0 #fff8;visibility:hidden}
 .die .f i.on{visibility:visible}
 .die .f.v1 i.on{width:14px;height:14px;background:radial-gradient(circle at 40% 35%,#ff6a5a,#a8162a)}
 .die .f.v1{transform:translateZ(26px)}
@@ -197,7 +197,7 @@ svg{display:block}
 .die.hop{animation:hop .72s cubic-bezier(.3,.8,.4,1)}
 @keyframes hop{0%{transform:translateY(0)}30%{transform:translateY(-26px)}60%{transform:translateY(0)}75%{transform:translateY(-6px)}100%{transform:translateY(0)}}
 .die.sel{transform:translateY(-8px) scale(1.06)}
-.die.sel .f{box-shadow:inset 0 -3px 0 #c2b08f,0 0 0 3px var(--gold),0 0 18px #ffd36baa}
+.die.sel .f{box-shadow:inset 0 -3px 0 var(--de,#c2b08f),0 0 0 3px var(--gold),0 0 18px #ffd36baa}
 .die.lock .f{background:radial-gradient(circle at 30% 25%,#fff3c8,#f0d58a 60%,#c9a24a);box-shadow:inset 0 -3px 0 #a8822e,inset 0 0 0 1px #fff9}
 .die .badge{position:absolute;right:-7px;top:-8px;z-index:2;width:22px;height:22px;border-radius:50%;display:none;place-items:center;background:#2a1a08;border:1.5px solid var(--gold);color:var(--gold);box-shadow:0 2px 4px #000a}
 .die .badge svg{width:12px;height:12px}
@@ -206,7 +206,7 @@ svg{display:block}
 .die.seal .f{background:radial-gradient(circle at 30% 25%,#e9fbff,#9fd6ee 60%,#5a9ec4);box-shadow:inset 0 -3px 0 #3f7fa8,inset 0 0 0 1px #fff9}
 .die.seal .badge.sl{display:grid;border-color:#9fdcff;color:#9fdcff;background:#0d2232}
 .die.seal{filter:saturate(.7)}
-.die.chainable:not(.used):not(.seal) .f{box-shadow:inset 0 -3px 0 #c2b08f,0 0 0 2px #ffb347,0 0 12px #ffb34799}
+.die.chainable:not(.used):not(.seal) .f{box-shadow:inset 0 -3px 0 var(--de,#c2b08f),0 0 0 2px #ffb347,0 0 12px #ffb34799}
 .die.ghost{position:fixed;z-index:60;pointer-events:none;transform:scale(1.12) rotate(-6deg);filter:drop-shadow(0 14px 14px #000b)}
 .die.ghost .cube{transition:none}
 .flyer{position:fixed;z-index:59;width:40px;height:40px;border-radius:10px;pointer-events:none;background:radial-gradient(circle at 30% 25%,#fffdf6,#efe4cf 60%,#d8c9ad);display:grid;place-items:center;font-family:var(--disp);color:#1b1020;font-size:22px;box-shadow:0 0 18px var(--gold)}
@@ -309,8 +309,8 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .logo .tag{margin-top:6px;font-size:13px;color:#e6dbc8;text-shadow:0 1px 3px #000}
 .bigdie{position:absolute;left:50%;top:34%;width:84px;height:84px;margin:-42px 0 0 -42px;perspective:500px;z-index:4}
 .bigdie .cube{position:absolute;inset:0;transform-style:preserve-3d;animation:spin 9s linear infinite}
-.bigdie .f{position:absolute;inset:0;border-radius:16px;background:radial-gradient(circle at 30% 25%,#fffdf6,#efe4cf 60%,#d8c9ad);box-shadow:inset 0 -4px 0 #c2b08f,inset 0 0 0 1px #fff9;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14px}
-.bigdie .f i{width:14px;height:14px;border-radius:50%;place-self:center;background:radial-gradient(circle at 40% 35%,#4a3a5a,#16101c);visibility:hidden}.bigdie .f i.on{visibility:visible}
+.bigdie .f{position:absolute;inset:0;border-radius:16px;background:var(--gr,linear-gradient(#0000,#0000)),radial-gradient(circle at 30% 25%,var(--d1,#fffdf6),var(--d2,#efe4cf) 60%,var(--d3,#d8c9ad));box-shadow:inset 0 -4px 0 var(--de,#c2b08f),inset 0 0 0 1px #fff9;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14px}
+.bigdie .f i{width:14px;height:14px;border-radius:50%;place-self:center;background:radial-gradient(circle at 40% 35%,var(--p1,#4a3a5a),var(--p2,#16101c));visibility:hidden}.bigdie .f i.on{visibility:visible}
 .bigdie .f.v1 i.on{background:radial-gradient(circle at 40% 35%,#ff6a5a,#a8162a);width:20px;height:20px}
 .bigdie .v1{transform:translateZ(42px)}.bigdie .v6{transform:rotateY(180deg) translateZ(42px)}.bigdie .v3{transform:rotateY(90deg) translateZ(42px)}.bigdie .v4{transform:rotateY(-90deg) translateZ(42px)}.bigdie .v2{transform:rotateX(90deg) translateZ(42px)}.bigdie .v5{transform:rotateX(-90deg) translateZ(42px)}
 @keyframes spin{from{transform:rotateX(-20deg) rotateY(0) rotateZ(10deg)}to{transform:rotateX(-20deg) rotateY(360deg) rotateZ(10deg)}}
@@ -625,6 +625,40 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
 @keyframes flagwave{0%{transform:skewY(0)}100%{transform:skewY(-6deg)}}
 .unlock.rec{background:#0e1a24;border-color:#7fe0ff66}.unlock.rec b{color:#ffd36b}.unlock.rec svg{width:20px;height:26px}
 @media (prefers-reduced-motion: reduce){.praise,.recfx{animation:lgin 1.5s linear forwards}.flag .fl{animation:none}}
+
+/* ---------- round 13: dice looks, golden die ---------- */
+.skinrow{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:#ffffff0a;border:1px solid #ffffff14;text-align:left}
+.skinrow b{display:block;font-family:var(--disp);font-weight:400;font-size:17px;color:var(--ink)}
+.skinrow small{font-size:12px;color:var(--mute)}
+.skinrow small em{font-style:normal;color:#ffd36b;font-weight:800}
+.skinpv{position:relative;flex:none;width:40px;height:40px}
+.skinpv .f{position:absolute;inset:0;border-radius:9px;background:var(--gr,linear-gradient(#0000,#0000)),radial-gradient(circle at 30% 25%,var(--d1,#fffdf6),var(--d2,#efe4cf) 60%,var(--d3,#d8c9ad));box-shadow:inset 0 -3px 0 var(--de,#c2b08f),inset 0 0 0 1px #fff9,0 3px 8px #0008;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px}
+.skinpv .f i{width:7px;height:7px;border-radius:50%;place-self:center;background:radial-gradient(circle at 40% 35%,var(--p1,#4a3a5a),var(--p2,#16101c));visibility:hidden}
+.skinpv .f i.on{visibility:visible}
+.skinpv.big{width:64px;height:64px}.skinpv.big .f{padding:10px;border-radius:14px}.skinpv.big .f i{width:11px;height:11px}
+.skinup{position:fixed;left:50%;top:30%;z-index:95;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 26px;border-radius:20px;background:radial-gradient(circle at 50% 30%,#3a2a10f2,#160f08f2);border:2px solid #ffd36b;box-shadow:0 0 0 4px #ffd36b33,0 0 50px #ffcf5a88,0 14px 40px #000c;animation:skinup .5s cubic-bezier(.3,1.6,.5,1);pointer-events:none;text-align:center}
+.skinup b{font-family:var(--disp);font-weight:400;font-size:22px;color:#ffe7a8;white-space:nowrap}
+.skinup small{font-size:14px;color:#ffd36b;font-weight:800}
+.skinup .skinpv{animation:skinspin 1.2s cubic-bezier(.2,.8,.3,1)}
+@keyframes skinup{from{transform:translate(-50%,-50%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes skinspin{0%{transform:rotate(-200deg) scale(.4);filter:brightness(2.4)}60%{filter:brightness(1.6)}100%{transform:none;filter:none}}
+.golddie{position:absolute;z-index:8;top:36%;left:-72px;width:66px;height:66px;padding:5px;border-radius:18px;background:radial-gradient(circle,#ffe58a55,#ffe58a00 70%);animation:gdrift 9s linear forwards;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.golddie .gdf{position:relative;display:block;width:56px;height:56px;animation:gbob 1.1s ease-in-out infinite alternate}
+.golddie .f{position:absolute;inset:0;border-radius:13px;background:linear-gradient(135deg,#fff0 32%,#fffbe6d8 46%,#fff0 60%),radial-gradient(circle at 30% 25%,#fff7cf,#f6cd55 58%,#b8801c);box-shadow:inset 0 -4px 0 #8a5c10,inset 0 0 0 1.5px #fff6,0 0 18px #ffd36bcc,0 0 40px #ffb84a88;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px}
+.golddie .f i{width:9px;height:9px;border-radius:50%;place-self:center;background:radial-gradient(circle at 40% 35%,#6a3a06,#2a1400);visibility:hidden}.golddie .f i.on{visibility:visible}
+.golddie::after{content:"";position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(from 0deg,#fff0,#fff8 8%,#fff0 16%,#fff0 50%,#fff8 58%,#fff0 66%);animation:gspin 2.4s linear infinite;pointer-events:none;opacity:.7}
+@keyframes gspin{to{transform:rotate(360deg)}}
+.golddie.got{animation:none}
+.golddie.got .gdf{animation:ggot .55s ease-out forwards}
+@keyframes gdrift{from{left:-72px}to{left:calc(100% + 8px)}}
+@keyframes gbob{from{transform:translateY(-6px) rotate(-8deg)}to{transform:translateY(6px) rotate(8deg)}}
+@keyframes ggot{to{transform:scale(2.2) rotate(30deg);opacity:0;filter:brightness(2)}}
+.praise.goldfx{border-color:#ffd36b;box-shadow:0 0 0 3px #ffd36b44,0 0 30px #ffcf5a99,0 10px 26px #000a}
+.praise.goldfx b{color:#ffe7a8}
+.gxtag{position:absolute;left:10px;top:10px;z-index:6;padding:5px 10px;border-radius:12px;font-family:var(--disp);font-weight:400;font-size:15px;color:#2a1400;background:linear-gradient(180deg,#fff1b0,#f6c444);box-shadow:0 0 0 2px #8a5c10,0 0 16px #ffcf5aaa;animation:gxglow 1.2s ease-in-out infinite alternate}
+@keyframes gxglow{from{box-shadow:0 0 0 2px #8a5c10,0 0 8px #ffcf5a66}to{box-shadow:0 0 0 2px #8a5c10,0 0 22px #ffcf5acc}}
+@media (prefers-reduced-motion:reduce){.golddie{animation:gfade 9s linear forwards;left:calc(50% - 33px)}.golddie .gdf,.golddie::after,.gxtag{animation:none}.skinup,.skinup .skinpv{animation:none}}
+@keyframes gfade{0%{opacity:0}5%,90%{opacity:1}100%{opacity:0}}
 
 </style>
 </head>
@@ -1143,7 +1177,9 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
       const h = handVal(s, s.hand ? s.hand.id : 'none'), pa = (s.pw ? s.pw.atk : 1) * (1 + RELIC_SHINE * shineN(s));
       if (s.hand && LEGEND.includes(s.hand.id)) pierce = true; // a legendary hand: every hit this turn ignores block
       calc = { base: raw, add, hb: h.b, hm: h.m, pw: pa, hand: s.hand ? s.hand.id : 'none' };
-      d = fin(Math.round((d + h.b) * h.m * pa));
+      const gx = s.stage.gx ? 2 : 1; // round 13: the golden die's double damage for this turn
+      if (gx > 1) calc.hm = fin(h.m * gx);
+      d = fin(Math.round((d + h.b) * h.m * gx * pa));
     } else if (s.pw) d = fin(Math.round(d * s.pw.atk));
     let dealt = d;
     if (!pierce && s.e.block > 0) { const b = Math.min(s.e.block, d); s.e.block -= b; dealt = d - b; }
@@ -1247,10 +1283,12 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
   function rollDie(s) { let v = 1 + s.rng.int(6); if (has(s, 'weight') && v === 1) v = 2 + s.rng.int(5); if (v <= 2 && mut(s, 'heavy')) v = 3 + s.rng.int(4); return v; }
   function startTurn(s) {
     s.turn++; s.stats.turns++;
-    s.p.thornsTurn = 0; s.firstPlaced = false; s.chain = 0; s.lastV = null; if (s.stage) s.hand = null;
+    s.p.thornsTurn = 0; s.firstPlaced = false; s.chain = 0; s.lastV = null; if (s.stage) { s.hand = null; s.stage.gx = 0; }
     const n = has(s, 'sixth') ? 6 : 5;
     s.dice = []; for (let i = 0; i < n; i++) s.dice.push({ v: rollDie(s), lock: false, used: false, seal: false });
     if (has(s, 'loaded')) s.dice[0].v = 6;
+    // round 13: a player's very first run starts with a pair on the first two rolls, so the first hand scores at once
+    if (s.stage && s.stage.nb && !s.stage.done.length && s.stage.i === 0 && s.turn <= 2 && handOf(s.dice.map(x => x.v)) === 'none') s.dice[1].v = s.dice[0].v;
     const seal = has(s, 'charm') ? 0 : Math.min(s.p.sealNext, n - 2);
     if (s.p.sealNext && has(s, 'charm')) ev(s, 'charm', s.p.sealNext);
     s.p.sealNext = 0;
@@ -1755,7 +1793,28 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
   function stageBegin(s) { s.stage.i = 0; s.stage.b = { turns: s.stats.turns, flawless: s.stats.flawless }; s.stage.pk = { bestChain: 0, bigHit: 0 }; }
   function stageFight(s) {
     const f = stageDef(s).fights[s.stage.i];
+    goldPlan(s);
     s.floor = f.f; startCombat(s, f.id);
+  }
+  // ---------- golden die (round 13, adventure map only) ----------
+  // Every two or three fights a golden die drifts across the screen; a tap on it gives one small gift for that turn.
+  // Which fights have one comes from a hash of the seed and the fight number, never from the dice rng, so the rolls stay
+  // the same whether or not it is tapped. Missing it costs nothing.
+  const GOLD_KINDS = ['x2', 'roll'];
+  function goldPlan(s) {
+    const st = s.stage, n = st.gf = fin((st.gf || 0) + 1), gap = n - (st.gl || 0);
+    const due = n >= 2 && gap >= 2 && (gap >= 3 || hashStr('gold.' + s.seed + '.' + n) % 2 === 0);
+    st.gold = due ? 1 : 0;
+    if (due) { st.gl = n; st.gk = GOLD_KINDS[hashStr('goldk.' + s.seed + '.' + n) % GOLD_KINDS.length]; }
+  }
+  function goldTap(s) {
+    const st = s.stage;
+    if (!st || st.gold !== 1 || s.phase !== 'turn' || !s.e || s.e.hp <= 0) return false;
+    st.gold = 2;
+    if (st.gk === 'roll') { s.rerolls += 2; ev(s, 'reroll+', 2); }
+    else st.gx = 1; // every hit this turn deals double
+    ev(s, 'gold', 0, { kind: st.gk });
+    return true;
   }
   const STAGE_HEAL = 0.15, BOSS_HEAL = 0.5;
   // ---------- dice hands (round 10, adventure map only) ----------
@@ -1885,6 +1944,7 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     s.pw = power(up, lv);
     s.stage = { id: STAGES[0].id, i: 0, run: 1, done: [], bonus, up, lv, runes: 0, xp: 0, hl: {}, hc: {}, shine: [] };
     if (SEASONS[opts.season]) s.stage.ss = opts.season;
+    if (opts.first) s.stage.nb = 1;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -1905,16 +1965,16 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
     if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1);
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})$/.exec(spec || '');
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3] });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {
@@ -1966,6 +2026,7 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     X: [0, s => leaveRoom(s)],
     B: [2, (s, a) => buy(s, a[0], a[1])],
     H: [0, s => rest(s, 'heal')],
+    G: [0, s => goldTap(s)], // round 13: the golden die
     U: [1, (s, a) => rest(s, 'upgrade', a[0])],
     V: [1, (s, a) => eventChoose(s, a[0])],
     Z: [0, s => revive(s)],
@@ -2031,12 +2092,12 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     newRun, canPlace, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
-    act, replay, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
+    act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
     chooseBoon: (s, i) => act(s, 'O', [i]), toggleLock: (s, i) => act(s, 'L', [i]), reroll: s => act(s, 'R'),
     place: (s, di, ci) => act(s, 'P', [di, ci]), endTurn: s => act(s, 'E'), pickReward: (s, i, r) => act(s, 'W', [i, r]),
     skipReward: s => act(s, 'S'), chooseDoor: (s, i) => act(s, 'D', [i]), leaveRoom: s => act(s, 'X'), buy: (s, i, a) => act(s, 'B', [i, a]),
     rest: (s, what, ci) => what === 'heal' ? act(s, 'H') : what === 'upgrade' ? act(s, 'U', [ci]) : false,
-    eventChoose: (s, i) => act(s, 'V', [i]), revive: s => act(s, 'Z'),
+    eventChoose: (s, i) => act(s, 'V', [i]), revive: s => act(s, 'Z'), goldTap: s => act(s, 'G'),
     _setHpMul: v => { HPMUL = v; }, _tune: TUNE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -2619,6 +2680,19 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     '방금 놓은 눈과 같거나 {0} 큰 눈을 이어 놓으면 연계가 쌓여 효과가 커져요. 주황색으로 {1} 주사위가 이어 놓을 수 있는 거예요.': 'Play a die equal to the last one, or {0} higher, to build a chain and boost the effect. Dice glowing orange can continue the chain.',
     '눈이 마음에 안 들면 다시 굴리기 (골라서 한 번 더 누르면 잠가요). 다 썼으면 턴 끝내기를 누르세요.': "Don't like a roll? Reroll it (tap a picked die again to lock it). When you're done, tap End turn.",
     '다음': 'Next',
+    '나무 주사위': 'Wooden dice',
+    '돌 주사위': 'Stone dice',
+    '은 주사위': 'Silver dice',
+    '금 주사위': 'Gold dice',
+    '백금 주사위': 'Platinum dice',
+    '백금 주사위 +{0}': 'Platinum dice +{0}',
+    '강화 {0}번 더 하면': '{0} more upgrades to',
+    '주사위가 바뀌었어요!': 'Your dice changed!',
+    '황금 주사위': 'Golden die',
+    '황금 주사위!': 'Golden die!',
+    '이번 턴 다시 굴리기 +{0}': '+{0} rerolls this turn',
+    '이번 턴 피해 ×{0}': 'Damage ×{0} this turn',
+    '황금 ×{0}': 'Gold ×{0}',
     '{0} 카드에 놓을 수 있어요.': 'You can drop it on a glowing card.',
     '같은 주사위를 한 번 더 누르면 잠가요.': 'Tap the same die again to lock it.',
     '{0} 카드에 놓거나, 한 번 더 눌러 잠그세요': 'Drop it on a glowing card, or tap it again to lock it',
@@ -3674,6 +3748,9 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     // round 12: a short bright sparkle for a well-played finish, and a little fanfare for a new record mid-run
     praise: () => { [988, 1318, 1760].forEach((f, i) => tone(f, 0.12, 'triangle', 0.04, 0, i * 0.06)); },
     record: () => { [523, 784, 1046].forEach((f, i) => tone(f, 0.16, 'square', 0.035, 0, i * 0.09)); tone(1568, 0.4, 'triangle', 0.04, 0, 0.3); },
+    gold: () => { [1568, 2093, 2637].forEach((f, i) => tone(f, 0.18, 'sine', 0.03, 0, i * 0.12)); },
+    goldGet: () => { [784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.14, 'triangle', 0.045, 0, i * 0.05)); tone(2637, 0.45, 'sine', 0.035, 0, 0.26); },
+    skin: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.2, 'triangle', 0.04, 0, i * 0.08)); },
     legend: () => { tone(98, 0.7, 'sine', 0.08, 130); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.5, 'triangle', 0.045, 0, 0.18 + i * 0.07)); tone(2093, 0.6, 'sine', 0.02, 0, 0.55); },
   };
   const buzz = ms => { if (!store.vib) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
@@ -4027,7 +4104,11 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     at(t, () => { el.querySelector('.sb').textContent = fmt(base); el.querySelector('.sm').textContent = ''; el.querySelector('.st').textContent = ''; el.className = 'score on'; restart(el.querySelector('.sb'), 'pop'); SFX.place(); });
     if (sum !== base) { t += 110; at(t, () => { const b = el.querySelector('.sb'); b.textContent = fmt(sum); restart(b, 'pop'); SFX.chain(2); }); }
     t += 110; at(t, () => { const m = el.querySelector('.sm'); m.textContent = mulTxt(mul); el.classList.add('m'); restart(m, 'pop'); SFX.chain(4); });
-    t += 120; at(t, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(total); el.classList.add('t'); el.classList.toggle('huge', big); el.style.setProperty('--sz', Math.min(2.2, 1 + Math.log10(Math.max(1, total)) * 0.18)); restart(s2, 'slam'); SFX.chain(Math.min(8, 4 + Math.floor(Math.log10(Math.max(1, total))))); });
+    // round 13: the total counts up from the base before it lands, so the multiplier is felt
+    const from = Math.min(sum, total), steps = total - from > 1 ? 6 : 0;
+    t += 120; at(t, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(steps ? from : total); el.classList.add('t'); el.classList.toggle('huge', big); el.style.setProperty('--sz', Math.min(2.2, 1 + Math.log10(Math.max(1, total)) * 0.18)); });
+    for (let k = 1; k <= steps; k++) at(t + k * 45, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(k === steps ? total : Math.round(from + (total - from) * k / steps)); if (k < steps) SFX.chain(Math.min(7, 1 + k)); });
+    t += steps * 45; at(t, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(total); restart(s2, 'slam'); SFX.chain(Math.min(8, 4 + Math.floor(Math.log10(Math.max(1, total))))); });
     at(t + 520, () => { el.classList.remove('on'); });
     return t + 60;
   }
@@ -4057,6 +4138,11 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     eb.disabled = !live;
     const nothingLeft = live && !S.dice.some((d, di) => S.cards.some((c, ci) => DD.canPlace(S, di, ci)));
     eb.classList.toggle('ready', nothingLeft && !canRoll);
+    // round 13: while the golden die's double damage lasts, a small tag says so on the stage
+    const st = $('stage'), gx = !!(S.stage && S.stage.gx && S.phase === 'turn');
+    let tg = $('gxtag');
+    if (st && gx && !tg) { tg = document.createElement('div'); tg.id = 'gxtag'; tg.className = 'gxtag'; tg.textContent = '황금 ×2'; st.appendChild(tg); }
+    if (tg && !gx) tg.remove();
   }
   let hintTimer = null;
   function updateHint(text, hot) {
@@ -4484,14 +4570,51 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     }).join('');
     return `<div class="sheet supg"><h2>강화</h2><p class="rbal">${UIC.rune}<b>${fmt(store.runes)}</b> 룬 · 쓰러져도 룬은 남아요</p>
       <div class="hlv"><b>${esc(H.name)} Lv ${fmt(L.lv)}</b><span>피해 ×${mulTxt(P.atk)} · 최대 체력 ×${mulTxt(P.hp)}</span><i style="--p:${L.need > 0 ? Math.round(L.into / L.need * 100) : 0}%"></i><small>다음 레벨까지 경험치 ${fmt(L.into)} / ${fmt(L.need)} · 스테이지를 깨면 쌓여요</small></div>
+      ${skinRowHtml()}
       <div class="ulist">${rows}</div>
       <p class="saveinfo">강화와 레벨에는 끝이 없어요. 다음 도전부터 바로 적용돼요.</p>
       <div class="row2"><button class="btn" id="upgClose">닫기</button></div></div>`;
   }
+  // ---------- dice look (round 13) ----------
+  // The dice change look as the permanent upgrades add up: wood, stone, silver, gold, platinum, then the platinum keeps
+  // turning through new colours every 25 levels, with no last look. Only looks: the dice roll the same.
+  const SKINS = [
+    { n: 0, name: '나무 주사위', d1: '#f8e4bc', d2: '#dcb27a', d3: '#b07c44', de: '#835426', p1: '#4a2a12', p2: '#1e0f05', gr: 'repeating-linear-gradient(97deg,#0000 0 5px,#6a3a141a 5px 7px,#0000 7px 12px)' },
+    { n: 5, name: '돌 주사위', d1: '#f1f2f4', d2: '#c6cad1', d3: '#959aa5', de: '#686e7a', p1: '#2e3340', p2: '#10131a', gr: 'radial-gradient(#3a40502a 1px,#0000 1.7px) 0 0/7px 7px' },
+    { n: 15, name: '은 주사위', d1: '#ffffff', d2: '#d6dee8', d3: '#9eacbf', de: '#738299', p1: '#2a3448', p2: '#0c111c', gr: 'linear-gradient(135deg,#fff0 34%,#ffffffc0 47%,#fff0 60%)' },
+    { n: 30, name: '금 주사위', d1: '#fff7cf', d2: '#f6cd55', d3: '#c48d24', de: '#8a5c10', p1: '#5a3204', p2: '#241200', gr: 'linear-gradient(135deg,#fff0 34%,#fffbe6c8 47%,#fff0 60%)' },
+    { n: 50, name: '백금 주사위', d1: '#ffffff', d2: '#e8eef8', d3: '#b5c0d6', de: '#8794b0', p1: '#25304e', p2: '#0a1022', gr: 'linear-gradient(135deg,#ffd6f000 30%,#c8f0ff88 44%,#ffe6b466 54%,#fff0 66%)' },
+  ];
+  const SKIN_STEP = 25;
+  const upgSum = () => DD.UPG_ORDER.reduce((t, id) => t + upgLv(id), 0);
+  function skinOf(sum) {
+    sum = Math.max(0, +sum || 0);
+    let i = 0; while (i + 1 < SKINS.length && sum >= SKINS[i + 1].n) i++;
+    const top = SKINS.length - 1, k = i === top ? Math.floor((sum - SKINS[top].n) / SKIN_STEP) : 0;
+    const name = k ? `${SKINS[top].name} +${fmt(k)}` : SKINS[i].name;
+    const nextAt = i < top ? SKINS[i + 1].n : SKINS[top].n + (k + 1) * SKIN_STEP;
+    const nextName = i < top ? SKINS[i + 1].name : `${SKINS[top].name} +${fmt(k + 1)}`;
+    let v = SKINS[i];
+    if (k) { const h = Math.round((200 + k * 47) % 360); v = { d1: `hsl(${h} 100% 97%)`, d2: `hsl(${h} 72% 86%)`, d3: `hsl(${h} 48% 68%)`, de: `hsl(${h} 38% 50%)`, p1: `hsl(${h} 45% 26%)`, p2: `hsl(${h} 55% 9%)`, gr: SKINS[top].gr }; }
+    return { i, k, id: i + k, name, left: Math.max(1, Math.ceil(nextAt - sum)), nextName, v };
+  }
+  function applySkin() {
+    const r = document.documentElement, v = skinOf(upgSum()).v;
+    ['d1', 'd2', 'd3', 'de', 'p1', 'p2', 'gr'].forEach(k => r.style.setProperty('--' + k, v[k]));
+  }
+  let skinUp = null, skinUpT = null;
+  function skinRowHtml() {
+    const sk = skinOf(upgSum());
+    return `<div class="skinrow"><span class="skinpv">${faceHtml(5)}</span><div><b>${esc(sk.name)}</b><small>강화 ${fmt(sk.left)}번 더 하면 <em>${esc(sk.nextName)}</em></small></div></div>`
+      + (skinUp ? `<div class="skinup" role="status"><span class="skinpv big">${faceHtml(6)}</span><b>주사위가 바뀌었어요!</b><small>${esc(skinUp)}</small></div>` : '');
+  }
   function buyUpg(id) {
     const lv = upgLv(id), c = DD.upgCost(id, lv);
     if (!DD.UPG[id] || store.runes < c) { SFX.bad(); return; }
+    const sk0 = skinOf(upgSum()).id;
     store.runes -= c; store.upg[id] = lv + 1; save(); SFX.place();
+    const sk1 = skinOf(upgSum());
+    if (sk1.id !== sk0) { applySkin(); skinUp = sk1.name; clearTimeout(skinUpT); skinUpT = setTimeout(() => { skinUp = null; const x = document.querySelector('.skinup'); if (x) x.remove(); }, 2800); SFX.skin(); }
     renderOverlay();
     const b = document.querySelector(`[data-upg="${id}"]`), r = b && b.closest('.urow'); if (r) { r.classList.remove('bump'); void r.offsetWidth; r.classList.add('bump'); }
   }
@@ -4735,6 +4858,42 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     st.appendChild(d); SFX.praise();
     setTimeout(() => d.remove(), 1500 * SPD());
   }
+  // ---------- golden die (round 13) ----------
+  // In about one fight of every two or three, a golden die drifts slowly across the stage once. One tap gives a small
+  // gift for this turn (the engine picks which: double damage or two more rerolls). Letting it pass costs nothing.
+  let goldTimer = null, goldTries = 0;
+  function goldClear() { clearTimeout(goldTimer); goldTimer = null; const g = $('golddie'); if (g) g.remove(); }
+  function goldSchedule() {
+    goldClear(); goldTries = 0;
+    if (!S || !S.stage || S.stage.gold !== 1) return;
+    goldTimer = setTimeout(goldSpawn, (1800 + Math.random() * 2400) * SPD());
+  }
+  function goldSpawn() {
+    goldTimer = null;
+    if (!S || !S.stage || S.stage.gold !== 1) return;
+    const st = $('stage');
+    if (mode !== 'play' || !st || S.phase !== 'turn' || help || menu || coach >= 0 || busy() || document.hidden) { if (++goldTries < 60) goldTimer = setTimeout(goldSpawn, 1000); return; }
+    const g = document.createElement('button'); g.id = 'golddie'; g.className = 'golddie'; g.type = 'button'; g.setAttribute('aria-label', '황금 주사위');
+    g.innerHTML = `<span class="gdf">${faceHtml(6)}</span>`;
+    g.addEventListener('click', goldClick);
+    g.addEventListener('animationend', e => { if (e.target === g) g.remove(); });
+    st.appendChild(g); SFX.gold();
+  }
+  function goldClick(e) {
+    if (e) e.stopPropagation();
+    const g = $('golddie'); if (!g || g.classList.contains('got')) return;
+    if (mode !== 'play' || !S || !S.stage || !DD.goldTap(S)) { g.remove(); return; }
+    drain(S);
+    g.style.left = g.offsetLeft + 'px'; g.style.opacity = getComputedStyle(g).opacity; g.classList.add('got'); setTimeout(() => g.remove(), 600);
+    const st = $('stage');
+    if (st) {
+      st.querySelectorAll('.praise').forEach(x => x.remove());
+      const d = document.createElement('div'); d.className = 'praise goldfx'; d.setAttribute('role', 'status');
+      d.innerHTML = `<b>황금 주사위!</b><small>${S.stage.gk === 'roll' ? '이번 턴 다시 굴리기 +2' : '이번 턴 피해 ×2'}</small>`;
+      st.appendChild(d); setTimeout(() => d.remove(), 1900 * SPD());
+    }
+    SFX.goldGet(); updateButtons(); updateDice(false); updateCards();
+  }
   // a new record in the middle of a run: the moment the run passes the old best stage, a flag goes up on the stage
   function recordMoment(old) {
     const st = $('stage'); if (!st) return;
@@ -4891,7 +5050,7 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
@@ -4938,6 +5097,7 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
     buildDice(); updateDice(true); updateCards(); updateHint(); updateButtons();
     const e = S.e;
     at(80, () => { SFX.roll(); if (e.boss) { SFX.door(); quake(10); } });
+    goldSchedule();
     if (S.stage) {
       const D = DD.stageAt(S.stage.id), nf = D.fights.length, last = D.n === 8 && S.stage.i === nf - 1;
       return banner(last ? '보스 등장' : e.elite ? '정예 등장' : DD.stageName(D.id) + (nf > 1 ? ` · ${S.stage.i + 1}/${nf}` : ''), last || e.elite ? e.name : `${DD.chapterAt(D.ch).name} · ${e.name}`, last || e.elite);
@@ -5268,7 +5428,8 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
   });
 
   const render = () => { if (mode === 'title') buildTitle(); else if (mode === 'boon') renderOverlay(); else { renderPlayAll(); renderOverlay(); } };
-  window.DDUI = { state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };
+  window.DDUI = { _goldSpawn: () => goldSpawn(), _skin: () => skinOf(upgSum()), buyUpg: id => buyUpg(id), state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };
+  applySkin();
   buildTitle();
   checkHash();
   window.addEventListener('hashchange', checkHash);
