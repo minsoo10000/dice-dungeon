@@ -1,0 +1,16 @@
+{
+  "name": "주사위 던전",
+  "short_name": "주사위 던전",
+  "description": "주사위를 굴려 카드에 놓고 10층 아래의 군주를 쓰러뜨리는 로그라이트. 한 번 열면 인터넷 없이도 돼요.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0810",
+  "theme_color": "#0b0810",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

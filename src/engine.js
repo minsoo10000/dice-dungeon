@@ -1,0 +1,694 @@
+(function (G) {
+  'use strict';
+  // ---------- RNG ----------
+  function rng(seed) {
+    let a = seed >>> 0;
+    const f = function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    f.int = n => Math.floor(f() * n);
+    f.pick = arr => arr[Math.floor(f() * arr.length)];
+    f.state = () => a; f.setState = v => { a = v >>> 0; };
+    return f;
+  }
+  function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+  // ---------- conditions ----------
+  const COND = {
+    any: { label: '아무 눈', ok: v => true, faces: [1, 2, 3, 4, 5, 6] },
+    even: { label: '짝수', ok: v => v % 2 === 0, faces: [2, 4, 6] },
+    odd: { label: '홀수', ok: v => v % 2 === 1, faces: [1, 3, 5] },
+    low: { label: '3 이하', ok: v => v <= 3, faces: [1, 2, 3] },
+    high: { label: '4 이상', ok: v => v >= 4, faces: [4, 5, 6] },
+    six: { label: '6만', ok: v => v === 6, faces: [6] },
+    one: { label: '1만', ok: v => v === 1, faces: [1] },
+  };
+
+  // ---------- cards ----------
+  // kind: atk / def / heal / util ; fx(s, v, lv). v already includes chain and relic bonuses.
+  const CARDS = {
+    blade:   { name: '칼날', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => hit(s, v + (lv - 1) * 2) },
+    shield:  { name: '방패', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => guard(s, v + (lv - 1) * 2) },
+    herb:    { name: '약초', kind: 'heal', cond: 'even', desc: lv => `체력 ${'눈÷2+' + lv} 회복`, fx: (s, v, lv) => heal(s, Math.floor(v / 2) + lv) },
+    great:   { name: '대검', kind: 'atk', cond: 'high', desc: lv => `눈×2 피해${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, fx: (s, v, lv) => hit(s, v * 2 + (lv - 1) * 3) },
+    dagger:  { name: '단검', kind: 'atk', cond: 'low', desc: lv => `눈+${2 + lv} 피해`, fx: (s, v, lv) => hit(s, v + 2 + lv) },
+    twin:    { name: '쌍날', kind: 'atk', cond: 'even', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) : ''} 피해를 두 번`, fx: (s, v, lv) => { hit(s, v + lv - 1); hit(s, v + lv - 1); } },
+    sting:   { name: '독침', kind: 'atk', cond: 'odd', desc: lv => `독 ${'눈÷2+' + lv} (매 턴 피해, 1씩 줄어듦)`, fx: (s, v, lv) => poisonE(s, Math.floor(v / 2) + lv) },
+    rampart: { name: '성벽', kind: 'def', cond: 'high', desc: lv => `눈×2 방어${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, fx: (s, v, lv) => guard(s, v * 2 + (lv - 1) * 3) },
+    thorn:   { name: '가시 갑옷', kind: 'def', cond: 'odd', desc: lv => `눈만큼 방어, 이번 턴 반격 ${1 + lv}`, fx: (s, v, lv) => { guard(s, v); s.p.thornsTurn += 1 + lv; } },
+    coin:    { name: '행운 동전', kind: 'util', cond: 'one', desc: lv => `다시 굴리기 +${lv + 1}`, fx: (s, v, lv) => { s.rerolls += lv + 1; ev(s, 'reroll+', lv + 1); } },
+    bomb:    { name: '육각 폭탄', kind: 'atk', cond: 'six', desc: lv => `${12 + lv * 4} 피해`, fx: (s, v, lv) => hit(s, 12 + lv * 4) },
+    leech:   { name: '흡혈 송곳', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해, 준 피해의 ${lv >= 2 ? '절반' : '3분의 1'} 회복`, fx: (s, v, lv) => { const d = hit(s, v); heal(s, Math.floor(d / (lv >= 2 ? 2 : 3))); } },
+    rage:    { name: '분노', kind: 'util', cond: 'low', desc: lv => `이번 전투 힘 +${lv} (공격마다 피해 +)`, fx: (s, v, lv) => { s.p.str += lv; ev(s, 'str', lv); } },
+    focus:   { name: '집중', kind: 'util', cond: 'any', desc: lv => `다음 공격 피해 +눈${lv > 1 ? '+' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => { s.p.charge += v + (lv - 1) * 2; ev(s, 'charge', v + (lv - 1) * 2); } },
+    frost:   { name: '서리', kind: 'util', cond: 'even', desc: lv => `적 약화 ${lv}턴 (적 공격 −40%)`, fx: (s, v, lv) => { s.e.weak += lv; ev(s, 'weak', lv); } },
+    bolt:    { name: '번개', kind: 'atk', cond: 'odd', desc: lv => `방어 무시 눈+${lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + lv * 2, true) },
+    rewind:  { name: '되감기', kind: 'util', cond: 'low', desc: lv => `다시 굴리기 +${lv}, 방어 ${lv * 2}`, fx: (s, v, lv) => { s.rerolls += lv; guard(s, lv * 2); ev(s, 'reroll+', lv); } },
+    aegis:   { name: '수호 문장', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 6이면 ${12 + lv * 3}`, fx: (s, v, lv, raw) => guard(s, raw === 6 ? 12 + lv * 3 : v + (lv - 1)) },
+    hammer:  { name: '망치질', kind: 'atk', cond: 'high', desc: lv => `눈 피해 + 적 방어 모두 부숨`, fx: (s, v, lv) => { if (s.e.block) ev(s, 'break', s.e.block); s.e.block = 0; hit(s, v + (lv - 1) * 2); } },
+    mirror:  { name: '거울 방패', kind: 'def', cond: 'even', desc: lv => `눈만큼 방어, 적 공격 의도면 ${lv + 1}배`, fx: (s, v, lv) => guard(s, isAttackIntent(s.e.intent) ? v * (lv + 1) : v) },
+    gamble:  { name: '도박꾼', kind: 'atk', cond: 'any', desc: lv => `5~6이면 눈×3, 아니면 눈÷2 피해`, fx: (s, v, lv, raw) => hit(s, raw >= 5 ? v * 3 + (lv - 1) * 3 : Math.ceil(v / 2)) },
+    tonic:   { name: '강장제', kind: 'heal', cond: 'odd', desc: lv => `체력 ${lv + 1} 회복, 방어 ${lv + 1}`, fx: (s, v, lv) => { heal(s, lv + 1); guard(s, lv + 1); } },
+    spark:   { name: '불씨', kind: 'atk', cond: 'one', desc: lv => `${4 + lv * 2} 피해, 독 ${lv + 1}`, fx: (s, v, lv) => { hit(s, 4 + lv * 2); poisonE(s, lv + 1); } },
+    vault:   { name: '보물상자', kind: 'util', cond: 'six', desc: lv => `방어 ${6 + lv * 2}, 힘 +1`, fx: (s, v, lv) => { guard(s, 6 + lv * 2); s.p.str += 1; ev(s, 'str', 1); } },
+    // new in v2
+    order:   { name: '순서의 검', kind: 'atk', cond: 'any', desc: lv => `눈 피해, 연계마다 +${2 + lv}`, fx: (s, v, lv) => hit(s, v + s.chain * (2 + lv)) },
+    flurry:  { name: '연타', kind: 'atk', cond: 'low', desc: lv => `눈+${lv} 피해, 연계 중이면 한 번 더`, fx: (s, v, lv) => { hit(s, v + lv); if (s.chain > 0 && s.e.hp > 0) hit(s, v + lv); } },
+    midas:   { name: '황금 손', kind: 'util', cond: 'six', desc: lv => `골드 +${10 + lv * 5}, ${3 + lv * 3} 피해`, fx: (s, v, lv) => { gainGold(s, 10 + lv * 5); hit(s, 3 + lv * 3); } },
+    bastion: { name: '방벽 돌격', kind: 'atk', cond: 'high', desc: lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv === 2 ? ' +2' : ''}`, fx: (s, v, lv) => hit(s, v + (lv >= 3 ? s.p.block : Math.floor(s.p.block / 2)) + (lv === 2 ? 2 : 0)) },
+    // new in v4: earned through achievements (see LOCKED_CARDS)
+    quake:   { name: '지진', kind: 'atk', cond: 'high', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) * 2 : ''} 피해, 적 약화 1턴`, fx: (s, v, lv) => { hit(s, v + (lv - 1) * 2); if (s.e.hp > 0) { s.e.weak += 1; ev(s, 'weak', 1); } } },
+    venom:   { name: '맹독', kind: 'atk', cond: 'even', desc: lv => `적에게 걸린 독만큼 독 추가${lv > 1 ? ' +' + (lv - 1) * 2 : ''} (최소 ${2 + lv})`, fx: (s, v, lv) => poisonE(s, Math.max(2 + lv, s.e.poison + (lv - 1) * 2)) },
+    link:    { name: '사슬 갑옷', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 연계마다 +${1 + lv}`, fx: (s, v, lv) => guard(s, v + s.chain * (1 + lv)) },
+    pierce:  { name: '관통창', kind: 'atk', cond: 'high', desc: lv => `방어 무시 눈+${2 + lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + 2 + lv * 2, true) },
+    blood:   { name: '피의 칼', kind: 'atk', cond: 'any', desc: lv => `체력 3을 잃고 눈×2${lv > 1 ? '+' + (lv - 1) * 3 : ''} 피해`, fx: (s, v, lv) => { const l = Math.min(3, s.p.hp - 1); if (l > 0) { s.p.hp -= l; ev(s, 'ehurt', l); } hit(s, v * 2 + (lv - 1) * 3); } },
+    cleanse: { name: '정화', kind: 'heal', cond: 'even', desc: lv => `내 독 모두 제거, 체력 ${lv + 2} 회복`, fx: (s, v, lv) => { if (s.p.poison) ev(s, 'cleanse', s.p.poison); s.p.poison = 0; heal(s, lv + 2); } },
+  };
+  const STARTER = ['blade', 'blade', 'shield', 'herb'];
+  // cards that only join the reward/shop pool once an achievement unlocks them (opts.unlocked)
+  const LOCKED_CARDS = ['quake', 'venom', 'link', 'pierce', 'blood'];
+  const cardPool = s => Object.keys(CARDS).filter(id => !STARTER.includes(id) && (!LOCKED_CARDS.includes(id) || (s.unlocked || []).includes(id)));
+  // starting characters: hp, starting cards, a perk, and how to unlock (checked by the UI against saved records)
+  const HEROES = {
+    wanderer:  { name: '모험가', hp: 50, cards: ['blade', 'blade', 'shield', 'herb'], perk: '특별한 능력 없이 균형 잡힌 시작', unlock: null },
+    guardian:  { name: '수호기사', hp: 54, cards: ['blade', 'blade', 'shield', 'thorn'], perk: '전투를 시작할 때 방어 5', unlock: { best: 4, text: '4층까지 가면 열려요' } },
+    gambler:   { name: '도박사', hp: 42, cards: ['gamble', 'blade', 'shield', 'coin'], perk: '턴마다 다시 굴리기 +1, 상점 15% 할인', unlock: { best: 7, text: '7층까지 가면 열려요' } },
+    alchemist: { name: '연금술사', hp: 40, cards: ['sting', 'blade', 'shield', 'herb'], perk: '독을 걸 때마다 +1', unlock: { wins: 1, text: '한 번 클리어하면 열려요' } },
+  };
+  const MAX_SLOTS = 6, MAX_LV = 3, CHAIN_MAX = 4;
+
+  // ---------- relics ----------
+  const RELICS = {
+    whet:    { name: '무딘 숫돌', desc: '모든 공격 피해 +1' },
+    shell:   { name: '거북 등껍질', desc: '전투 시작 시 방어 8' },
+    clover:  { name: '네잎 클로버', desc: '턴마다 다시 굴리기 +1' },
+    sixth:   { name: '여섯째 주사위', desc: '주사위가 6개' },
+    chalice: { name: '피의 성배', desc: '전투가 끝나면 체력 6 회복' },
+    vine:    { name: '가시 덩굴', desc: '맞을 때마다 반격 2' },
+    weight:  { name: '무거운 추', desc: '주사위에 1이 나오지 않음' },
+    jar:     { name: '독 항아리', desc: '독을 걸 때 +2' },
+    plate:   { name: '철갑', desc: '턴이 바뀌어도 방어 절반 유지' },
+    comet:   { name: '별똥별', desc: '턴마다 처음 놓는 주사위 +2' },
+    heart:   { name: '거인의 심장', desc: '최대 체력 +12' },
+    lens:    { name: '예언 렌즈', desc: '적 의도의 수치 −20%' },
+    // new in v2
+    ring:    { name: '사슬 고리', desc: '연계 효과 +1, 연계 최대치 +2' },
+    purse:   { name: '금화 주머니', desc: '전투에서 얻는 골드 +50%' },
+    glass:   { name: '모래시계', desc: '턴을 끝낼 때 안 쓴 주사위마다 방어 3' },
+    charm:   { name: '봉인 부적', desc: '주사위가 봉인되지 않음' },
+    phoenix: { name: '불사조 깃털', desc: '한 번 쓰러져도 체력 30%로 일어남' },
+    coupon:  { name: '단골 쿠폰', desc: '상점 가격 25% 할인' },
+    // new in v4
+    loaded:  { name: '납 주사위', desc: '턴마다 첫 주사위가 6으로 나옴' },
+    fang:    { name: '흡혈 이빨', desc: '한 번에 12 이상 피해를 주면 체력 2 회복' },
+  };
+
+  // ---------- enemies ----------
+  // intents: atk v | multi v n | block v | buff v | heal v | poison v | atkblock a b | seal n
+  // traits: armor (block at combat start), regen (heals each turn), spikes (you lose HP when you hit it), enrage (strength once at half HP)
+  const ENEMIES = {
+    slime:   { name: '젤리 덩어리', hp: 22, pat: [['atk', 6], ['block', 5], ['atk', 8]] },
+    rat:     { name: '이끼 쥐', hp: 18, pat: [['multi', 3, 3], ['atk', 7]] },
+    bat:     { name: '동굴 박쥐', hp: 20, pat: [['atk', 5], ['poison', 3], ['atk', 7]] },
+    archer:  { name: '해골 궁수', hp: 28, pat: [['atk', 9], ['multi', 3, 3], ['block', 6]] },
+    knight:  { name: '녹슨 기사', hp: 32, armor: 6, pat: [['block', 8], ['atk', 12], ['atkblock', 6, 6]] },
+    toad:    { name: '독두꺼비', hp: 30, pat: [['poison', 3], ['atk', 7], ['atk', 9]] },
+    shroom:  { name: '버섯 주술사', hp: 26, regen: 2, pat: [['buff', 2], ['atk', 8], ['seal', 1], ['atk', 7]] },
+    bandit:  { name: '동굴 도적', hp: 30, pat: [['atk', 8], ['multi', 4, 2], ['block', 7]] },
+    wolf:    { name: '그림자 늑대', hp: 38, pat: [['multi', 4, 3], ['atk', 13], ['buff', 2]] },
+    golem:   { name: '돌 거인', hp: 48, armor: 10, pat: [['block', 12], ['atk', 18], ['atk', 10]] },
+    wisp:    { name: '유령 불꽃', hp: 34, pat: [['atk', 11], ['seal', 1], ['poison', 4], ['multi', 5, 2]] },
+    spider:  { name: '거미 새끼 여왕', hp: 42, pat: [['poison', 4], ['atkblock', 8, 8], ['seal', 1], ['multi', 3, 4]] },
+    guard:   { name: '철가면 수문장', hp: 48, elite: 1, armor: 8, pat: [['block', 10], ['atk', 13], ['buff', 2], ['atk', 10]] },
+    snake:   { name: '쌍두 뱀', hp: 60, elite: 1, pat: [['multi', 5, 2], ['poison', 4], ['atk', 15], ['heal', 8]] },
+    crystal: { name: '수정 골렘', hp: 64, elite: 1, spikes: 1, pat: [['block', 12], ['atk', 17], ['seal', 2], ['multi', 5, 3], ['buff', 2]] },
+    mimic:   { name: '보물상자 미믹', hp: 40, armor: 4, pat: [['atk', 9], ['block', 8], ['multi', 4, 3], ['buff', 2]] },
+    lord:    { name: '주사위 군주', hp: 120, boss: 1, enrage: 3, pat: [['atk', 14], ['multi', 4, 4], ['seal', 2], ['block', 14], ['buff', 3], ['atk', 22]] },
+    witch:   { name: '시계탑 마녀', hp: 110, boss: 1, enrage: 2, pat: [['poison', 5], ['atk', 16], ['seal', 2], ['heal', 12], ['multi', 6, 3], ['atkblock', 12, 10]] },
+  };
+  const TRAITS = {
+    armor: n => `전투 시작 방어 ${n}`, regen: n => `매 턴 체력 ${n} 회복`,
+    spikes: n => `때릴 때마다 내 체력 −${n}`, enrage: n => `체력 절반 이하면 힘 +${n}`,
+  };
+  const FLOOR_POOL = {
+    1: ['slime', 'rat', 'bat'], 2: ['slime', 'rat', 'bat'], 3: ['guard'],
+    4: ['archer', 'knight', 'toad', 'shroom', 'bandit'], 5: ['archer', 'knight', 'toad', 'shroom', 'bandit'], 6: ['snake'],
+    7: ['wolf', 'golem', 'wisp', 'spider'], 8: ['wolf', 'golem', 'wisp', 'spider'], 9: ['crystal'], 10: ['lord', 'witch'],
+  };
+  const ELITE_DOOR = { 4: ['guard'], 5: ['guard'], 7: ['snake'], 8: ['snake'] };
+  const FLOORS = 10;
+  const ZONES = [null, '이끼 동굴', '이끼 동굴', '이끼 동굴', '잊힌 지하묘지', '잊힌 지하묘지', '잊힌 지하묘지', '불타는 심연', '불타는 심연', '불타는 심연', '군주의 왕좌'];
+  let HPMUL = 1.1; // v4: +10% enemy HP to balance the start blessing
+  // early floors hit harder than the base curve so the first zones are not a free walk
+  const TUNE = { dmg: [1, 1.7, 1.7, 1.28, 1.7, 1.6, 1.0, 1, 1, 1, 0.82], hp: [1, 1.4, 1.4, 1.15, 1.35, 1.3, 0.92, 1, 1, 1, 0.84] };
+  function isFork(f) { return f > 1 && f < FLOORS && f % 3 !== 0; }
+
+  // ---------- helpers ----------
+  function ev(s, type, v, extra) { s.events.push(Object.assign({ type, v }, extra || {})); }
+  function has(s, r) { return s.relics.includes(r); }
+  function isAttackIntent(it) { return it && (it.t === 'atk' || it.t === 'multi' || it.t === 'atkblock'); }
+  function hit(s, raw, pierce) {
+    let d = raw + s.p.str + (has(s, 'whet') ? 1 : 0) + s.p.charge; s.p.charge = 0;
+    d = Math.max(0, d);
+    let dealt = d;
+    if (!pierce && s.e.block > 0) { const b = Math.min(s.e.block, d); s.e.block -= b; dealt = d - b; }
+    s.e.hp = Math.max(0, s.e.hp - dealt);
+    s.stats.dmg += dealt; if (dealt > (s.stats.bigHit || 0)) s.stats.bigHit = dealt;
+    ev(s, 'hit', dealt, { raw: d });
+    if (dealt >= 12 && has(s, 'fang') && s.p.hp < s.p.maxHp) heal(s, 2);
+    const sp = ENEMIES[s.e.id].spikes;
+    if (sp && s.p.hp > 1) { const l = Math.min(sp, s.p.hp - 1); s.p.hp -= l; ev(s, 'spikes', l); }
+    checkEnrage(s);
+    return dealt;
+  }
+  function guard(s, v) { s.p.block += v; ev(s, 'block', v); }
+  function heal(s, v) { const before = s.p.hp; s.p.hp = Math.min(s.p.maxHp, s.p.hp + v); ev(s, 'heal', s.p.hp - before); }
+  function poisonE(s, v) { const n = v + (has(s, 'jar') ? 2 : 0) + (s.hero === 'alchemist' ? 1 : 0); s.e.poison += n; ev(s, 'poison', n); }
+  function gainGold(s, n) { s.gold += n; ev(s, 'gold', n); }
+  function checkEnrage(s) {
+    const d = ENEMIES[s.e.id];
+    if (d.enrage && !s.e.enraged && s.e.hp > 0 && s.e.hp <= s.e.maxHp / 2) { s.e.enraged = true; s.e.str += d.enrage; ev(s, 'enrage', d.enrage); }
+  }
+  function dead(s) {
+    if (s.p.hp > 0) return false;
+    if (has(s, 'phoenix') && !s.p.revived) { s.p.revived = true; s.p.hp = Math.round(s.p.maxHp * 0.3); ev(s, 'revive', s.p.hp); return false; }
+    s.phase = 'lost'; ev(s, 'lost'); return true;
+  }
+
+  function scaleIntent(s, it) {
+    const f = (1 + 0.08 * s.asc + (s.floor - 1) * 0.04) * TUNE.dmg[s.floor];
+    const m = v => Math.max(1, Math.round(v * f));
+    const out = { t: it[0] };
+    if (it[0] === 'multi') { out.v = m(it[1]); out.n = it[2]; }
+    else if (it[0] === 'atkblock') { out.v = m(it[1]); out.b = m(it[2]); }
+    else if (it[0] === 'buff' || it[0] === 'poison') { out.v = it[1] + Math.floor(s.asc / 2); }
+    else if (it[0] === 'seal') { out.v = it[1]; }
+    else out.v = m(it[1]);
+    return out;
+  }
+  function intentDamage(s, it) { // per hit after buffs/weak/lens
+    if (!isAttackIntent(it)) return 0;
+    let v = it.v + s.e.str;
+    if (s.e.weak > 0) v = Math.floor(v * 0.6);
+    if (has(s, 'lens')) v = Math.floor(v * 0.8);
+    return Math.max(0, v);
+  }
+  function intentTotal(s, it) { const per = intentDamage(s, it); return it && it.t === 'multi' ? per * it.n : per; }
+
+  // ---------- run lifecycle ----------
+  function newRun(seed, opts) {
+    opts = opts || {};
+    const s = {
+      seed: seed >>> 0, asc: opts.asc || 0, daily: !!opts.daily, hero: HEROES[opts.hero] ? opts.hero : 'wanderer', path: [],
+      floor: 1, phase: 'turn', turn: 0, events: [], log: [], gold: 0,
+      p: { hp: 0, maxHp: 0, block: 0, str: 0, charge: 0, thornsTurn: 0, poison: 0, sealNext: 0, revived: false },
+      cards: [],
+      relics: [], dice: [], rerolls: 0, firstPlaced: false, chain: 0, lastV: null,
+      e: null, rewards: null, doors: null, shop: null, event: null, room: null,
+      stats: { dmg: 0, turns: 0, kills: 0, gold: 0, bestChain: 0, bigHit: 0, poisonDmg: 0, elites: 0, shops: 0, flawless: 0 }, inp: '',
+      unlocked: (opts.unlocked || []).filter(id => LOCKED_CARDS.includes(id)), boons: null,
+    };
+    s.rng = rng(s.seed);
+    const H = HEROES[s.hero];
+    s.p.hp = s.p.maxHp = H.hp;
+    s.cards = H.cards.map(id => ({ id, lv: 1, used: false }));
+    if (s.asc >= 3) { s.p.maxHp -= 5; s.p.hp -= 5; }
+    if (opts.boon === false) startCombat(s);
+    else { s.phase = 'boon'; s.boons = makeBoons(s); }
+    return s;
+  }
+  function makeEnemy(s, forceId) {
+    const id = forceId || s.rng.pick(FLOOR_POOL[s.floor]);
+    const d = ENEMIES[id];
+    const hpF = HPMUL * TUNE.hp[s.floor] * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
+    const hp = Math.round(d.hp * hpF);
+    return { id, name: d.name, maxHp: hp, hp, block: d.armor || 0, str: 0, poison: 0, weak: 0, step: s.rng.int(d.boss ? 1 : d.pat.length), intent: null, elite: !!d.elite, boss: !!d.boss, enraged: false };
+  }
+  function nextIntent(s) {
+    const d = ENEMIES[s.e.id];
+    s.e.intent = scaleIntent(s, d.pat[s.e.step % d.pat.length]);
+    s.e.step++;
+  }
+  function startCombat(s, forceId) {
+    s.room = 'fight';
+    s.e = makeEnemy(s, forceId);
+    s.p.block = (has(s, 'shell') ? 8 : 0) + (s.hero === 'guardian' ? 5 : 0); s.p.str = 0; s.p.charge = 0; s.p.poison = 0; s.p.sealNext = 0;
+    s.turn = 0; s.phase = 'turn'; s.fightHp0 = s.p.hp;
+    nextIntent(s);
+    s.path.push(s.e.boss ? 'boss' : s.e.elite ? 'elite' : 'fight');
+    ev(s, 'combat', s.floor, { name: s.e.name, id: s.e.id });
+    startTurn(s);
+  }
+  function rollDie(s) { let v = 1 + s.rng.int(6); if (has(s, 'weight') && v === 1) v = 2 + s.rng.int(5); return v; }
+  function startTurn(s) {
+    s.turn++; s.stats.turns++;
+    s.p.thornsTurn = 0; s.firstPlaced = false; s.chain = 0; s.lastV = null;
+    const n = has(s, 'sixth') ? 6 : 5;
+    s.dice = []; for (let i = 0; i < n; i++) s.dice.push({ v: rollDie(s), lock: false, used: false, seal: false });
+    if (has(s, 'loaded')) s.dice[0].v = 6;
+    const seal = has(s, 'charm') ? 0 : Math.min(s.p.sealNext, n - 2);
+    if (s.p.sealNext && has(s, 'charm')) ev(s, 'charm', s.p.sealNext);
+    s.p.sealNext = 0;
+    for (let k = 0; k < seal; k++) { const free = s.dice.map((d, i) => i).filter(i => !s.dice[i].seal); s.dice[s.rng.pick(free)].seal = true; }
+    if (seal) ev(s, 'sealed', seal);
+    s.rerolls = 2 + (has(s, 'clover') ? 1 : 0) + (s.hero === 'gambler' ? 1 : 0) + (s.diceBoon && s.floor <= s.diceBoon ? 1 : 0);
+    s.cards.forEach(c => c.used = false);
+    ev(s, 'roll');
+  }
+  function toggleLock(s, i) { const d = s.dice[i]; if (!d || d.used || d.seal || s.phase !== 'turn') return false; d.lock = !d.lock; return true; }
+  function reroll(s) {
+    if (s.phase !== 'turn' || s.rerolls <= 0) return false;
+    const free = s.dice.filter(d => !d.used && !d.lock && !d.seal);
+    if (!free.length) return false;
+    free.forEach(d => d.v = rollDie(s));
+    s.rerolls--; ev(s, 'roll');
+    return true;
+  }
+  function chainFor(s, v) { return s.lastV != null && (v === s.lastV || v === s.lastV + 1); }
+  function canPlace(s, di, ci) {
+    const d = s.dice[di], c = s.cards[ci];
+    if (s.phase !== 'turn' || !d || !c || d.used || d.seal || c.used) return false;
+    return COND[CARDS[c.id].cond].ok(d.v);
+  }
+  function place(s, di, ci) {
+    if (!canPlace(s, di, ci)) return false;
+    const d = s.dice[di], c = s.cards[ci];
+    const raw = d.v;
+    const cmax = CHAIN_MAX + (has(s, 'ring') ? 2 : 0);
+    s.chain = chainFor(s, raw) ? Math.min(cmax, s.chain + 1) : 0;
+    s.lastV = raw;
+    s.stats.bestChain = Math.max(s.stats.bestChain, s.chain);
+    let v = raw + (s.chain ? s.chain + (has(s, 'ring') ? 1 : 0) : 0);
+    if (has(s, 'comet') && !s.firstPlaced) v += 2;
+    s.firstPlaced = true;
+    d.used = true; d.lock = false; c.used = true;
+    ev(s, 'place', v, { card: c.id, ci, di, chain: s.chain, raw });
+    CARDS[c.id].fx(s, v, c.lv, raw);
+    if (s.e.hp <= 0) win(s);
+    return true;
+  }
+  function endTurn(s) {
+    if (s.phase !== 'turn') return false;
+    if (has(s, 'glass')) { const n = s.dice.filter(d => !d.used && !d.seal).length; if (n) guard(s, n * 3); }
+    // enemy poison ticks at end of player turn
+    if (s.e.poison > 0) { s.e.hp = Math.max(0, s.e.hp - s.e.poison); ev(s, 'epoison', s.e.poison); s.stats.dmg += s.e.poison; s.stats.poisonDmg = (s.stats.poisonDmg || 0) + s.e.poison; s.e.poison--; if (s.e.hp <= 0) { win(s); return true; } checkEnrage(s); }
+    enemyAct(s);
+    if (dead(s)) return true;
+    if (s.e.hp <= 0) { win(s); return true; }
+    // player poison
+    if (s.p.poison > 0) { s.p.hp = Math.max(0, s.p.hp - s.p.poison); ev(s, 'ppoison', s.p.poison); s.p.poison--; if (dead(s)) return true; }
+    s.p.block = has(s, 'plate') ? Math.floor(s.p.block / 2) : 0;
+    if (s.e.weak > 0) s.e.weak--;
+    nextIntent(s);
+    startTurn(s);
+    return true;
+  }
+  function takeHit(s, dmg) {
+    const b = Math.min(s.p.block, dmg); s.p.block -= b; const d = dmg - b;
+    s.p.hp = Math.max(0, s.p.hp - d);
+    ev(s, 'hurt', d, { blocked: b });
+    const th = s.p.thornsTurn + (has(s, 'vine') ? 2 : 0);
+    if (th > 0 && s.e.hp > 0) { s.e.hp = Math.max(0, s.e.hp - th); ev(s, 'thorns', th); checkEnrage(s); }
+  }
+  function enemyAct(s) {
+    const it = s.e.intent; s.e.block = 0;
+    const d = ENEMIES[s.e.id];
+    if (d.regen && s.e.hp < s.e.maxHp) { const b = s.e.hp; s.e.hp = Math.min(s.e.maxHp, s.e.hp + d.regen); ev(s, 'eheal', s.e.hp - b); }
+    const per = intentDamage(s, it);
+    switch (it.t) {
+      case 'atk': takeHit(s, per); break;
+      case 'multi': for (let i = 0; i < it.n && s.p.hp > 0 && s.e.hp > 0; i++) takeHit(s, per); break;
+      case 'atkblock': takeHit(s, per); s.e.block += it.b; ev(s, 'eblock', it.b); break;
+      case 'block': s.e.block += it.v; ev(s, 'eblock', it.v); break;
+      case 'buff': s.e.str += it.v; ev(s, 'ebuff', it.v); break;
+      case 'heal': { const b = s.e.hp; s.e.hp = Math.min(s.e.maxHp, s.e.hp + it.v); ev(s, 'eheal', s.e.hp - b); break; }
+      case 'poison': s.p.poison += it.v; ev(s, 'epoisonp', it.v); break;
+      case 'seal': s.p.sealNext += it.v; ev(s, 'seal', it.v); break;
+    }
+  }
+  function win(s) {
+    if (s.phase !== 'turn') return;
+    s.stats.kills++;
+    if (s.e.elite) s.stats.elites++;
+    if (s.p.hp >= s.fightHp0) s.stats.flawless++;
+    ev(s, 'kill', s.floor, { name: s.e.name, id: s.e.id });
+    if (has(s, 'chalice')) heal(s, 6);
+    if (s.floor >= FLOORS) { s.phase = 'won'; ev(s, 'won'); return; }
+    const g = Math.round((s.e.elite ? 26 + s.rng.int(10) : 9 + s.rng.int(8) + s.floor) * (has(s, 'purse') ? 1.5 : 1));
+    gainGold(s, g); s.stats.gold += g; s.lastGold = g;
+    s.phase = 'reward';
+    s.rewards = makeRewards(s);
+  }
+  function makeRewards(s) {
+    const opts = [];
+    const pool = cardPool(s);
+    const elite = s.e.elite || s.e.id === 'mimic'; // v4: a mimic always guards a relic
+    if (pool.length) opts.push({ kind: 'card', id: s.rng.pick(pool) });
+    const rpool = Object.keys(RELICS).filter(r => !s.relics.includes(r));
+    if ((elite || s.rng() < 0.3) && rpool.length) opts.push({ kind: 'relic', id: s.rng.pick(rpool) });
+    else { const p2 = pool.filter(id => !opts.some(o => o.id === id)); if (p2.length) opts.push({ kind: 'card', id: s.rng.pick(p2) }); }
+    const up = s.cards.map((c, i) => i).filter(i => s.cards[i].lv < MAX_LV);
+    if (up.length && s.rng() < 0.6) opts.push({ kind: 'upgrade', ci: s.rng.pick(up) });
+    else opts.push({ kind: 'heal', v: Math.round(s.p.maxHp * 0.3) });
+    return opts;
+  }
+  function addCard(s, id, replaceIdx) {
+    if (s.cards.length >= MAX_SLOTS) {
+      if (replaceIdx == null || !s.cards[replaceIdx]) return false;
+      s.cards[replaceIdx] = { id, lv: 1, used: false };
+    } else s.cards.push({ id, lv: 1, used: false });
+    return true;
+  }
+  function addRelic(s, id) {
+    s.relics.push(id);
+    if (id === 'heart') { s.p.maxHp += 12; s.p.hp += 12; }
+    ev(s, 'relic', 0, { id });
+  }
+  function pickReward(s, i, replaceIdx) {
+    if (s.phase !== 'reward') return false;
+    const o = s.rewards[i]; if (!o) return false;
+    if (o.kind === 'card') { if (!addCard(s, o.id, replaceIdx)) return false; }
+    else if (o.kind === 'relic') addRelic(s, o.id);
+    else if (o.kind === 'upgrade') { s.cards[o.ci].lv++; }
+    else if (o.kind === 'heal') { s.p.hp = Math.min(s.p.maxHp, s.p.hp + o.v); }
+    return nextFloor(s);
+  }
+  function skipReward(s) { if (s.phase !== 'reward') return false; return nextFloor(s); }
+  function nextFloor(s) {
+    s.floor++; s.rewards = null; s.shop = null; s.event = null;
+    if (isFork(s.floor)) { s.phase = 'map'; s.room = null; s.doors = makeDoors(s); ev(s, 'map', s.floor); return true; }
+    s.doors = null; startCombat(s); return true;
+  }
+
+  // ---------- forks: choose the next room ----------
+  const ROOM_NAMES = { fight: '전투', elite: '정예', shop: '상점', rest: '모닥불', event: '수수께끼' };
+  function makeDoors(s) {
+    const pool = ['fight', 'fight', 'fight', 'event', 'event', 'shop', 'shop', 'rest', 'rest'];
+    if (ELITE_DOOR[s.floor]) pool.push('elite', 'elite');
+    const a = s.rng.pick(pool); let b = a, guardN = 20;
+    while (b === a && guardN--) b = s.rng.pick(pool);
+    if (b === a) b = a === 'fight' ? 'rest' : 'fight';
+    return [a, b].map(t => {
+      const d = { t };
+      if (t === 'fight') d.enemy = s.rng.pick(FLOOR_POOL[s.floor]);
+      if (t === 'elite') d.enemy = s.rng.pick(ELITE_DOOR[s.floor]);
+      return d;
+    });
+  }
+  function chooseDoor(s, i) {
+    if (s.phase !== 'map' || !s.doors || !s.doors[i]) return false;
+    const d = s.doors[i]; s.doors = null; s.room = d.t;
+    if (d.t === 'fight' || d.t === 'elite') { startCombat(s, d.enemy); return true; }
+    if (d.t === 'shop') { s.phase = 'shop'; s.shop = makeShop(s); s.stats.shops++; }
+    else if (d.t === 'rest') { s.phase = 'rest'; }
+    else if (d.t === 'event') { s.phase = 'event'; s.event = makeEvent(s); }
+    s.path.push(d.t);
+    ev(s, 'room', 0, { t: d.t });
+    return true;
+  }
+  function leaveRoom(s) {
+    if (s.phase !== 'shop' && s.phase !== 'rest' && s.phase !== 'event') return false;
+    if (s.phase === 'event' && s.event && s.event.fight) { const id = s.event.fight; s.event = null; startCombat(s, id); return true; }
+    return nextFloor(s);
+  }
+
+  // ---------- shop ----------
+  function price(s, v) { return Math.round(v * (has(s, 'coupon') ? 0.75 : 1) * (s.hero === 'gambler' ? 0.85 : 1)); }
+  function makeShop(s) {
+    const pool = cardPool(s);
+    const items = [];
+    for (let k = 0; k < 3; k++) { const left = pool.filter(id => !items.some(o => o.id === id)); items.push({ kind: 'card', id: s.rng.pick(left), price: price(s, 36 + s.rng.int(4) * 5) }); }
+    const rpool = Object.keys(RELICS).filter(r => !s.relics.includes(r));
+    if (rpool.length) items.push({ kind: 'relic', id: s.rng.pick(rpool), price: price(s, 90 + s.rng.int(4) * 10) });
+    items.push({ kind: 'upgrade', price: price(s, 45) });
+    items.push({ kind: 'remove', price: price(s, 30) });
+    items.push({ kind: 'heal', v: 15, price: price(s, 28) });
+    return { items };
+  }
+  function canBuy(s, i) {
+    if (s.phase !== 'shop') return false;
+    const it = s.shop.items[i]; if (!it || it.sold || s.gold < it.price) return false;
+    if (it.kind === 'upgrade') return s.cards.some(c => c.lv < MAX_LV);
+    if (it.kind === 'remove') return s.cards.length > 3;
+    if (it.kind === 'heal') return s.p.hp < s.p.maxHp;
+    return true;
+  }
+  // arg: replace index (card when slots are full) or target card index (upgrade, remove)
+  function buy(s, i, arg) {
+    if (!canBuy(s, i)) return false;
+    const it = s.shop.items[i];
+    if (it.kind === 'card') { if (!addCard(s, it.id, arg)) return false; }
+    else if (it.kind === 'relic') addRelic(s, it.id);
+    else if (it.kind === 'upgrade') { const c = s.cards[arg]; if (!c || c.lv >= MAX_LV) return false; c.lv++; }
+    else if (it.kind === 'remove') { if (!s.cards[arg]) return false; s.cards.splice(arg, 1); }
+    else if (it.kind === 'heal') { heal(s, it.v); }
+    s.gold -= it.price; it.sold = true;
+    ev(s, 'buy', it.price, { kind: it.kind });
+    return true;
+  }
+
+  // ---------- rest ----------
+  function rest(s, what, ci) {
+    if (s.phase !== 'rest') return false;
+    if (what === 'heal') heal(s, Math.round(s.p.maxHp * 0.35));
+    else if (what === 'upgrade') { const c = s.cards[ci]; if (!c || c.lv >= MAX_LV) return false; c.lv++; ev(s, 'upgrade', c.lv, { ci }); }
+    else return false;
+    return nextFloor(s);
+  }
+
+  // ---------- events ----------
+  const EVENTS = {
+    fate: { name: '운명의 주사위', text: '돌 제단 위에 사람 머리만 한 주사위가 놓여 있어요.',
+      opts: s => [{ t: '굴린다 · 1~2 체력 −8, 3~4 골드 +40, 5~6 유물', ok: true }, { t: '지나간다', ok: true }],
+      pick: (s, i) => {
+        if (i !== 0) return '주사위를 두고 지나갔어요.';
+        const r = 1 + s.rng.int(6); s.event.roll = r;
+        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}이 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
+        if (r <= 4) { gainGold(s, 40); return `${r}이 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
+        const rp = Object.keys(RELICS).filter(x => !s.relics.includes(x));
+        if (!rp.length) { gainGold(s, 60); return `${r}이 나왔어요. 골드 60을 얻었어요.`; }
+        const id = s.rng.pick(rp); addRelic(s, id); return `${r}이 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
+      } },
+    altar: { name: '피의 제단', text: '붉은 제단이 조용히 맥박처럼 빛나요.',
+      opts: s => [{ t: '체력 7을 바쳐 카드 둘을 강화', ok: s.p.hp > 7 }, { t: '지나간다', ok: true }],
+      pick: (s, i) => {
+        if (i !== 0) return '제단을 지나쳤어요.';
+        s.p.hp -= 7; ev(s, 'ehurt', 7);
+        const names = [];
+        for (let k = 0; k < 2; k++) { const up = s.cards.map((c, j) => j).filter(j => s.cards[j].lv < MAX_LV); if (!up.length) break; const j = s.rng.pick(up); s.cards[j].lv++; names.push(CARDS[s.cards[j].id].name); }
+        if (!names.length) { gainGold(s, 30); return '강화할 카드가 없어 골드 30을 받았어요.'; }
+        return `「${names.join('」, 「')}」 카드가 강화됐어요.`;
+      } },
+    spring: { name: '맑은 샘', text: '이끼 사이로 차가운 샘물이 솟아요.',
+      opts: s => [{ t: '마신다 · 체력 40% 회복', ok: true }, { t: '몸을 담근다 · 최대 체력 +5', ok: true }],
+      pick: (s, i) => {
+        if (i === 0) { heal(s, Math.round(s.p.maxHp * 0.4)); return '몸이 가벼워졌어요.'; }
+        s.p.maxHp += 5; s.p.hp += 5; ev(s, 'heal', 5); return '최대 체력이 5 늘었어요.';
+      } },
+    armory: { name: '버려진 무기고', text: '녹슨 무기 사이에 아직 쓸 만한 게 보여요.',
+      opts: s => [{ t: s.cards.length >= MAX_SLOTS ? '무기를 손질한다 · 무작위 공격 카드 강화' : '무기를 챙긴다 · 무작위 공격 카드', ok: true }, { t: '고철을 판다 · 골드 +45', ok: true }],
+      pick: (s, i) => {
+        if (i === 1) { gainGold(s, 45); return '고철을 팔아 골드 45를 얻었어요.'; }
+        if (s.cards.length >= MAX_SLOTS) {
+          const up = s.cards.map((c, j) => j).filter(j => s.cards[j].lv < MAX_LV && CARDS[s.cards[j].id].kind === 'atk');
+          if (!up.length) { gainGold(s, 30); return '손질할 무기가 없어 골드 30을 받았어요.'; }
+          const j = s.rng.pick(up); s.cards[j].lv++; return `「${CARDS[s.cards[j].id].name}」을 강화했어요.`;
+        }
+        const atk = cardPool(s).filter(id => CARDS[id].kind === 'atk');
+        const id = s.rng.pick(atk); addCard(s, id); return `「${CARDS[id].name}」 카드를 얻었어요.`;
+      } },
+    gambler: { name: '해골 도박꾼', text: '해골이 주사위 컵을 흔들며 웃어요. "한 판 할 텐가?"',
+      opts: s => [{ t: '골드 25를 건다 · 4 이상이면 +60', ok: s.gold >= 25 }, { t: '지나간다', ok: true }],
+      pick: (s, i) => {
+        if (i !== 0) return '"겁쟁이 같으니." 해골이 투덜거려요.';
+        const r = 1 + s.rng.int(6); s.event.roll = r;
+        if (r >= 4) { gainGold(s, 60); return `${r}! 골드 60을 땄어요.`; }
+        s.gold -= 25; ev(s, 'buy', 25); return `${r}… 골드 25를 잃었어요.`;
+      } },
+  };
+  EVENTS.smith = { name: '떠돌이 대장장이', text: '모루 앞의 난쟁이가 망치를 들어 보여요. "골드만 내면 제대로 손봐 주지."',
+    opts: s => [{ t: '골드 35 · 가장 약한 카드를 2단계 강화', ok: s.gold >= 35 && s.cards.some(c => c.lv < MAX_LV) }, { t: '체력 4를 내고 가장 약한 카드 강화', ok: s.p.hp > 4 && s.cards.some(c => c.lv < MAX_LV) }, { t: '지나간다', ok: true }],
+    pick: (s, i) => {
+      if (i === 2) return '"다음에 또 보자고." 대장장이가 손을 흔들어요.';
+      const up = s.cards.map((c, j) => j).filter(j => s.cards[j].lv < MAX_LV);
+      const j = up.reduce((m, k) => s.cards[k].lv < s.cards[m].lv ? k : m, up[0]);
+      const c = s.cards[j];
+      if (i === 0) { s.gold -= 35; ev(s, 'buy', 35); c.lv = Math.min(MAX_LV, c.lv + 2); }
+      else { s.p.hp -= 4; ev(s, 'ehurt', 4); c.lv++; }
+      ev(s, 'upgrade', c.lv, { ci: j });
+      return `「${CARDS[c.id].name}」 카드가 ${c.lv}레벨이 됐어요.`;
+    } };
+  EVENTS.chest = { name: '수상한 보물상자', text: '금테 두른 상자가 혼자 덩그러니 놓여 있어요. 뚜껑이 살짝 들썩인 것 같기도 하고요.',
+    opts: s => [{ t: '연다 · 유물일 수도, 괴물일 수도', ok: true }, { t: '발로 차 본다 · 골드 +15', ok: true }],
+    pick: (s, i) => {
+      if (i === 1) { gainGold(s, 15); return '상자가 끽 소리를 내며 동전을 토해 냈어요. 골드 15.'; }
+      const rp = Object.keys(RELICS).filter(x => !s.relics.includes(x));
+      if (s.rng() < 0.5 && rp.length) { const id = s.rng.pick(rp); addRelic(s, id); return `상자 안에 유물 「${RELICS[id].name}」이 있었어요!`; }
+      s.event.fight = 'mimic'; return '상자가 이빨을 드러냈어요! 미믹이에요. 이기면 유물을 꼭 얻어요.';
+    } };
+  function makeEvent(s) { const id = s.rng.pick(Object.keys(EVENTS)); return { id, done: false, result: null, roll: null }; }
+  function eventOptions(s) { return s.event ? EVENTS[s.event.id].opts(s) : []; }
+  function eventChoose(s, i) {
+    if (s.phase !== 'event' || !s.event || s.event.done) return false;
+    const o = eventOptions(s)[i]; if (!o || !o.ok) return false;
+    s.event.result = EVENTS[s.event.id].pick(s, i); s.event.done = true;
+    ev(s, 'eventdone', i);
+    return true;
+  }
+
+  // ---------- start-of-run blessing: pick one of three ----------
+  const BOONS = {
+    relic: { t: '무작위 유물 하나', ok: s => Object.keys(RELICS).some(r => r !== 'phoenix' && !s.relics.includes(r)) },
+    gold:  { t: '골드 60', ok: () => true },
+    maxhp: { t: '최대 체력 +8', ok: () => true },
+    forge: { t: '무작위 시작 카드 하나 강화', ok: () => true },
+    card:  { t: '무작위 카드 하나', ok: s => s.cards.length < MAX_SLOTS },
+    pact:  { t: '최대 체력 −10, 대신 유물 둘', ok: s => s.p.maxHp > 30 },
+    dice:  { t: '1~5층 동안 다시 굴리기 +1', ok: () => true },
+  };
+  function makeBoons(s) {
+    const keys = Object.keys(BOONS).filter(k => BOONS[k].ok(s)), out = [];
+    while (out.length < 3 && keys.length) out.push(keys.splice(s.rng.int(keys.length), 1)[0]);
+    return out;
+  }
+  function chooseBoon(s, i) {
+    if (s.phase !== 'boon' || !s.boons || !s.boons[i]) return false;
+    const k = s.boons[i];
+    const relicPool = () => Object.keys(RELICS).filter(r => r !== 'phoenix' && !s.relics.includes(r));
+    if (k === 'relic') addRelic(s, s.rng.pick(relicPool()));
+    else if (k === 'gold') gainGold(s, 60);
+    else if (k === 'maxhp') { s.p.maxHp += 8; s.p.hp += 8; ev(s, 'heal', 8); }
+    else if (k === 'forge') { const idx = s.cards.map((c, j) => j); for (let n = 0; n < 1 && idx.length; n++) { const j = idx.splice(s.rng.int(idx.length), 1)[0]; s.cards[j].lv++; } }
+    else if (k === 'card') { const id = s.rng.pick(cardPool(s)); addCard(s, id); ev(s, 'gotcard', 0, { id }); }
+    else if (k === 'pact') { s.p.maxHp -= 10; s.p.hp = Math.min(s.p.hp, s.p.maxHp); addRelic(s, s.rng.pick(relicPool())); addRelic(s, s.rng.pick(relicPool())); }
+    else if (k === 'dice') s.diceBoon = 5;
+    s.boon = k; s.boons = null;
+    ev(s, 'boon', 0, { k });
+    startCombat(s);
+    return true;
+  }
+
+  // ---------- save / score ----------
+  function serialize(s) {
+    const o = {};
+    for (const k in s) if (k !== 'rng' && k !== 'events') o[k] = s[k];
+    o.v = 3; o.rngState = s.rng.state();
+    return JSON.stringify(o);
+  }
+  function restore(json) {
+    try {
+      const o = typeof json === 'string' ? JSON.parse(json) : json;
+      if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
+      const s = Object.assign({}, o); delete s.v; delete s.rngState;
+      s.events = []; s.rng = rng(s.seed); s.rng.setState(o.rngState);
+      if (!HEROES[s.hero]) s.hero = 'wanderer';
+      if (!s.path) s.path = [];
+      s.stats = Object.assign({ bigHit: 0, poisonDmg: 0, elites: 0, shops: 0, flawless: 0 }, s.stats);
+      if (!s.unlocked) s.unlocked = [];
+      if (s.fightHp0 == null) s.fightHp0 = s.p.hp;
+      if (typeof s.inp !== 'string') s.inp = null; // a run saved before input logging cannot make a share code
+      return s;
+    } catch (e) { return null; }
+  }
+  function score(s) {
+    const won = s.phase === 'won';
+    return Math.max(0, (won ? 10 : s.floor - 1) * 100 + s.stats.kills * 20 + s.stats.bestChain * 25 + Math.floor(s.stats.gold / 2) + (won ? 300 + s.p.hp * 5 : 0) + s.asc * 100 * (won ? 2 : 1));
+  }
+
+  // second wind: one extra life per run, offered by the UI (e.g. after a rewarded ad)
+  function canRevive(s) { return !!s && s.phase === 'lost' && !s.secondWind; }
+  function revive(s) {
+    if (!canRevive(s)) return false;
+    s.secondWind = true; s.phase = 'turn';
+    s.p.hp = Math.max(1, Math.round(s.p.maxHp * 0.5)); s.p.poison = 0; s.p.block = 0;
+    ev(s, 'revive', s.p.hp, { second: true });
+    if (s.e.hp <= 0) { win(s); return true; }
+    if (s.e.weak > 0) s.e.weak--;
+    nextIntent(s);
+    startTurn(s);
+    return true;
+  }
+
+  function drain(s) { const e = s.events; s.events = []; return e; }
+  // ---------- today's run: the same run for everyone on the same date (device date) ----------
+  function dayKey(date) { const d = date || new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function validDay(k) { const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100, t = new Date(y, m - 1, d); return y >= 2000 && y <= 9999 && t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d; }
+  function daySeed(k) { return hashStr('dd-daily-' + k); }
+  function dailySeed(date) { return daySeed(dayKey(date)); }
+  // The rules of a daily run. Part of share code version DD1: never change them, add DD2 instead.
+  function newDaily(k) { const s = newRun(daySeed(k), { daily: true, hero: 'wanderer', asc: 0, unlocked: [] }); s.dayKey = k; return s; }
+
+  // ---------- input log: every successful player action is written to s.inp ----------
+  // One letter per action, then a fixed number of base-36 digits ('_' = no value).
+  // Replaying the same letters on the same seed gives the same run, so a result can be checked.
+  const ACTS = {
+    O: [1, (s, a) => chooseBoon(s, a[0])],
+    L: [1, (s, a) => toggleLock(s, a[0])],
+    R: [0, s => reroll(s)],
+    P: [2, (s, a) => place(s, a[0], a[1])],
+    E: [0, s => endTurn(s)],
+    W: [2, (s, a) => pickReward(s, a[0], a[1])],
+    S: [0, s => skipReward(s)],
+    D: [1, (s, a) => chooseDoor(s, a[0])],
+    X: [0, s => leaveRoom(s)],
+    B: [2, (s, a) => buy(s, a[0], a[1])],
+    H: [0, s => rest(s, 'heal')],
+    U: [1, (s, a) => rest(s, 'upgrade', a[0])],
+    V: [1, (s, a) => eventChoose(s, a[0])],
+    Z: [0, s => revive(s)],
+  };
+  const encN = n => n == null ? '_' : (Number.isInteger(n) && n >= 0 && n < 36 ? n.toString(36) : null);
+  function act(s, code, args) {
+    const A = ACTS[code]; if (!A) return false;
+    const a = (args || []).slice(0, A[0]); while (a.length < A[0]) a.push(undefined);
+    const enc = a.map(encN); if (enc.some(x => x == null)) return false;
+    const ok = A[1](s, a);
+    if (ok && s.inp !== null) s.inp = (s.inp || '') + code + enc.join('');
+    return ok;
+  }
+  // replay a log on a fresh run; returns the run, or null if any step is not allowed
+  function replay(s, inp) {
+    let i = 0;
+    while (i < inp.length) {
+      const code = inp[i++], A = ACTS[code]; if (!A || i + A[0] > inp.length) return null;
+      const a = []; for (let n = 0; n < A[0]; n++) { const c = inp[i++]; if (c === '_') a.push(undefined); else { const v = parseInt(c, 36); if (!(v >= 0)) return null; a.push(v); } }
+      if (!act(s, code, a)) return null;
+      s.events = [];
+    }
+    return s;
+  }
+  // share code: DD1-<YYYYMMDD>-<score>-<inputs>-<check>. The check only catches copy mistakes; the replay is the real proof.
+  const CODE_V = 'DD1';
+  const codeCheck = body => (hashStr(body) % 1679616).toString(36).padStart(4, '0');
+  function shareCode(s) {
+    if (!s || !s.daily || !s.dayKey || typeof s.inp !== 'string' || (s.phase !== 'won' && s.phase !== 'lost')) return null;
+    const body = [CODE_V, s.dayKey, score(s), s.inp || ''].join('-');
+    return body + '-' + codeCheck(body);
+  }
+  // Pure: no DOM, no storage. A future server can run this same function on a pasted code.
+  function verifyCode(code) {
+    const m = /^(DD\d+)-(\d{8})-(\d{1,7})-([0-9a-z_A-Z]{0,20000})-([0-9a-z]{4})$/.exec(String(code || '').trim());
+    if (!m) return { ok: false, err: 'form' };
+    const [, ver, dk, sc, inp, chk] = m;
+    if (ver !== CODE_V) return { ok: false, err: 'version', ver };
+    if (codeCheck([ver, dk, sc, inp].join('-')) !== chk) return { ok: false, err: 'check' };
+    const k = +dk; if (!validDay(k)) return { ok: false, err: 'date' };
+    const s = newDaily(k);
+    if (!replay(s, inp)) return { ok: false, err: 'replay', day: k };
+    if (s.phase !== 'won' && s.phase !== 'lost') return { ok: false, err: 'unfinished', day: k };
+    const real = score(s);
+    if (real !== +sc) return { ok: false, err: 'score', day: k, claimed: +sc, score: real };
+    return { ok: true, day: k, score: real, floor: s.floor, won: s.phase === 'won', kills: s.stats.kills, bestChain: s.stats.bestChain, path: s.path.slice() };
+  }
+
+  G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
+    serialize, restore, score, canRevive, LOCKED_CARDS, BOONS,
+    newRun, canPlace, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
+    isFork, canBuy, eventOptions, chainFor,
+    // player actions (recorded into s.inp)
+    act, replay, shareCode, verifyCode, CODE_V,
+    chooseBoon: (s, i) => act(s, 'O', [i]), toggleLock: (s, i) => act(s, 'L', [i]), reroll: s => act(s, 'R'),
+    place: (s, di, ci) => act(s, 'P', [di, ci]), endTurn: s => act(s, 'E'), pickReward: (s, i, r) => act(s, 'W', [i, r]),
+    skipReward: s => act(s, 'S'), chooseDoor: (s, i) => act(s, 'D', [i]), leaveRoom: s => act(s, 'X'), buy: (s, i, a) => act(s, 'B', [i, a]),
+    rest: (s, what, ci) => what === 'heal' ? act(s, 'H') : what === 'upgrade' ? act(s, 'U', [ci]) : false,
+    eventChoose: (s, i) => act(s, 'V', [i]), revive: s => act(s, 'Z'),
+    _setHpMul: v => { HPMUL = v; }, _tune: TUNE };
+})(typeof window !== 'undefined' ? window : globalThis);
