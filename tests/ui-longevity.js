@@ -9,7 +9,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function boot(url, saved, run, map) {
   const errors = [];
-  const dom = new JSDOM(html, { url: url || 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
+  const dom = new JSDOM(html, { url: url || 'http://localhost/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) { Object.defineProperty(w.navigator, 'languages', { value: ['ko-KR'], configurable: true }); Object.defineProperty(w.navigator, 'language', { value: 'ko-KR', configurable: true }); 
     w.onerror = m => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' '));
     if (saved) w.localStorage.setItem('diceDungeon.v1', saved);
     if (run) w.localStorage.setItem('diceDungeon.run', run);

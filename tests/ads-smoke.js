@@ -8,7 +8,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function boot(src, url) {
   const errors = [];
-  const dom = new JSDOM(src, { url, runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) { w.onerror = m => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' ')); w.localStorage.setItem('diceDungeon.v1', JSON.stringify({ tut: true })); } });
+  const dom = new JSDOM(src, { url, runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) { Object.defineProperty(w.navigator, 'languages', { value: ['ko-KR'], configurable: true }); Object.defineProperty(w.navigator, 'language', { value: 'ko-KR', configurable: true });  w.onerror = m => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' ')); w.localStorage.setItem('diceDungeon.v1', JSON.stringify({ tut: true })); } });
   const w = dom.window;
   return { w, d: w.document, errors, click: el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true })), idle: async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) await wait(50); await wait(30); } };
 }

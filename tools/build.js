@@ -15,6 +15,7 @@ function build() { return `<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="주사위 던전">
+<meta name="description" content="주사위를 굴려 카드에 놓고 몬스터를 쓰러뜨리는 턴제 로그라이트 웹 게임">
 <title>주사위 던전</title>
 <meta name="claude:search" content="주사위 던전은 주사위를 굴려 카드에 놓아 몬스터와 싸우는 턴제 로그라이트 웹 게임이에요. 직접 그린 몬스터 18종과 지역마다 바뀌는 던전 배경, 3D로 굴러가는 주사위, 타격 효과와 피해 숫자가 있어요. 같은 눈이나 1 큰 눈을 이어 놓는 연계, 주사위 봉인, 갈림길에서 고르는 상점·모닥불·이벤트 방, 골드와 유물로 10층 군주까지 내려가요. 휴대폰 터치와 키보드로 할 수 있어요. 덱빌딩, 주사위 게임, roguelite.">
 <script>
@@ -41,6 +42,11 @@ ${fs.readFileSync(B + 'save.js', 'utf8')}
 </script>
 <script id="engine">
 ${fs.readFileSync(B + 'engine.js', 'utf8')}
+</script>
+<script id="i18n">
+${fs.readFileSync(B + 'i18n-data.js', 'utf8')}
+${fs.readFileSync(B + 'i18n-ui.js', 'utf8')}
+${fs.readFileSync(B + 'i18n.js', 'utf8')}
 </script>
 <script id="ui">
 ${ui}

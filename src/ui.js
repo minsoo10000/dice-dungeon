@@ -10,6 +10,10 @@
   const KEY = SV.KEY;
   // records go through DDSAVE.migrate: old saves get missing fields, unknown fields are kept (see src/save.js)
   const store = SV.migrate((() => { try { return LS && LS.getItem(KEY); } catch (e) { return null; } })());
+  // Korean or English: the player's pick, else the browser's language (Korean only when the browser prefers it)
+  const I18N = window.I18N || { set: () => 'ko', detect: () => 'ko', t: x => x, lang: 'ko' };
+  I18N.set(I18N.detect(store.lang));
+  const EN = () => I18N.lang === 'en';
   const HUB = /(^|\.)github\.io$/.test(location.hostname);
   // ask the browser to keep our storage (Safari may clear it after 7 days without a visit unless the game is on the home screen)
   let persistAsked = false;
@@ -294,6 +298,7 @@
   }
   function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
   window.addEventListener('resize', sizeStage);
+  window.addEventListener('resize', () => fitDice());
   function updateTop() {
     if (!$('map')) return;
     if (S.stage) return updateTopStage();
@@ -401,6 +406,15 @@
     const box = $('dice'); if (!box) return;
     box.innerHTML = S.dice.map((d, i) => `<button class="die" data-die="${i}" aria-label="주사위"><span class="badge lk">${UIC.lock}</span><span class="badge sl">${UIC.seal}</span>${cubeHtml()}</button>`).join('');
     ang = S.dice.map(() => ({ x: 0, y: 0 }));
+    fitDice();
+  }
+  // six or more dice on a narrow phone: shrink the whole row so every die stays on screen (zoom keeps taps and the 3D cube in step)
+  function fitDice() {
+    const box = $('dice'); if (!box || !box.parentElement) return;
+    const n = box.children.length, cs = getComputedStyle(box.parentElement);
+    const room = box.parentElement.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 8;
+    const need = n * 52 + (n - 1) * 9;
+    box.style.zoom = room > 0 && need > room ? String(Math.max(0.6, room / need).toFixed(3)) : '';
   }
   function updateDice(spin) {
     const box = $('dice'); if (!box) return;
@@ -621,7 +635,7 @@
     const code = lastEnd && lastEnd.code;
     if (code && /^https?:$/.test(location.protocol)) { lines.push('같은 판으로 나한테 도전해 봐요!'); lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code); }
     else if (HUB) lines.push(location.origin + location.pathname);
-    return lines.join('\n');
+    return EN() ? I18N.t(lines.join('\n')) : lines.join('\n'); // the share sheet and the clipboard are not the page
   }
   async function doShare(btn) {
     const text = shareText();
@@ -633,6 +647,7 @@
   function menuHtml() {
     const inRun = !!S && mode !== 'title' && mode !== 'over';
     return `<div class="sheet"><h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
+      <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
       <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
@@ -815,9 +830,19 @@
   // big numbers stay short on a phone: 12,345 · 12.3만 · 1.2억
   // big numbers: 12,345 · 12.3만 · 4.5억 · 6.7조 … up to 극 (10^48), then 1.2e60. Nothing is capped, so this must read any size.
   const NUM_UNITS = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극'];
+  // in English: 123,456 · 1.23M · 4.5B · 6.7T · then Qa, Qi, Sx, Sp, Oc, No, Dc … and 1.2e60 past those
+  const EN_UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'Ud', 'Dd', 'Td', 'Qad'];
+  function fmtEn(n) {
+    if (n < 1e6) return Math.round(n).toLocaleString('en-US');
+    const k = Math.floor(Math.log10(n) / 3);
+    if (k >= EN_UNITS.length) { const e = Math.floor(Math.log10(n)); return (Math.floor(n / Math.pow(10, e - 1)) / 10) + 'e' + e; }
+    const v = n / Math.pow(10, 3 * k);
+    return (v >= 100 ? Math.floor(v) : v >= 10 ? Math.floor(v * 10) / 10 : Math.floor(v * 100) / 100) + EN_UNITS[k];
+  }
   function fmt(n) {
     n = +n || 0; if (n < 0) return '-' + fmt(-n);
     if (!isFinite(n)) n = Number.MAX_VALUE;
+    if (EN()) return fmtEn(n);
     if (n < 1e5) return Math.round(n).toLocaleString('en-US');
     const k = Math.floor(Math.log10(n) / 4);
     if (k >= NUM_UNITS.length) { const e = Math.floor(Math.log10(n)); return (Math.floor(n / Math.pow(10, e - 1)) / 10) + 'e' + e; }
@@ -870,7 +895,7 @@
     if (lk.length) return `${DD.HEROES[lk[0]].name}: 한 번 클리어하면 열려요`;
     const P = [['chain4', S.stats.bestChain, 4, '최고 연계'], ['big30', S.stats.bigHit, 30, '한 방 피해'], ['poison', S.stats.poisonDmg, 50, '독 피해'], ['elite2', S.stats.elites, 2, '정예 처치'], ['rich', S.stats.gold, 200, '전투 골드'], ['flawless', S.stats.flawless, 4, '무결점 전투']]
       .filter(p => !store.ach[p[0]] && p[1] > 0).sort((a, b) => b[1] / b[2] - a[1] / a[2]);
-    if (P.length) { const p = P[0], A = ACH.find(a => a.id === p[0]); return `업적 「${A.t}」: 이번 판 ${p[3]} ${p[1]} / ${p[2]}${A.card ? ' · 이루면 새 카드' : ''}`; }
+    if (P.length) { const p = P[0], A = ACH.find(a => a.id === p[0]); return EN() ? `Achievement "${I18N.t(A.t)}": ${I18N.t(p[3])} ${p[1]} / ${p[2]} this run${A.card ? ' · unlocks a new card' : ''}` : `업적 「${A.t}」: 이번 판 ${p[3]} ${p[1]} / ${p[2]}${A.card ? ' · 이루면 새 카드' : ''}`; }
     const left = Object.keys(DD.SYN).length - codexCount();
     if (left) return `조합 도감: 아직 못 찾은 조합이 ${left}개 있어요`;
     if (store.ascMax < 10) return store.ascMax ? `승천 ${store.ascMax}단계를 클리어하면 ${store.ascMax + 1}단계가 열려요` : '한 번 클리어하면 승천 1단계가 열려요';
@@ -901,7 +926,7 @@
     const r = SV.readBackup(text);
     if (!r.ok) { backup.msg = BK_ERR[r.err] || BK_ERR.json; return renderOverlay(); }
     const d = r.entries[KEY] ? JSON.parse(r.entries[KEY]) : SV.defaults();
-    const when = r.createdAt && !isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toLocaleString('ko-KR') : '';
+    const when = r.createdAt && !isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toLocaleString(EN() ? 'en-US' : 'ko-KR') : '';
     backup = { view: 'confirm', entries: r.entries, preview: d, when, hasRun: r.entries[RUN_KEY] != null || r.entries[MAP_KEY] != null };
     renderOverlay();
   }
@@ -986,18 +1011,36 @@
   }
 
   function helpHtml() {
+    if (EN()) return helpHtmlEn();
     return `<div class="sheet help"><h2>하는 법</h2>
       <p>매 턴 주사위 5개가 굴러가요. 주사위를 골라 카드에 놓으면 바로 효과가 나요. 카드마다 받을 수 있는 눈이 그려져 있고, 한 턴에 한 번씩 써요.</p>
       <h3>다시 굴리기와 잠금</h3><p>턴마다 두 번 다시 굴릴 수 있어요. 지킬 주사위는 한 번 더 눌러 잠가요.</p>
       <h3>연계</h3><p>방금 놓은 주사위와 <b>같은 눈</b>이나 <b>1 큰 눈</b>을 이어 놓으면 연계가 쌓여요. 연계 1마다 효과 수치 +1 (최대 +4). 예: 3 → 4 → 4 → 5. 이어 놓을 수 있는 주사위는 주황색으로 빛나요.</p>
       <h3>적의 다음 행동</h3><p>적 머리 위에 다음 행동이 보여요. 공격이면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요. <b>봉인</b>은 다음 턴 주사위 몇 개를 얼려 못 쓰게 해요.</p>
       <h3>모험 지도</h3><p>처음 화면의 <b>모험 지도</b>는 6장 48개 스테이지를 1-1부터 한 번에 가는 도전이에요. 한 스테이지는 전투 1~3번이고, 장마다 8번째에 보스가 있어요. 체력, 카드, 강화, 유물이 쓰러질 때까지 계속 이어지고, 스테이지를 깰 때마다 체력이 조금 차요(장 보스 뒤에는 절반). 쓰러지면 다음 도전은 1-1부터지만 별, 최고 기록, 열린 영웅은 남아요. 별 4개마다 최대 체력 +1, 장 보스를 처음 쓰러뜨릴 때마다 카드 강화나 유물이 시작 보너스로 붙어요. 별은 셋: 깨기, 체력 3분의 1 이상 남기기, 스테이지마다 다른 목표. 진행은 저장되니 언제든 닫았다가 이어서 해요.</p>
+      <h3>족보와 유물 칸</h3><p>모험 지도에서는 턴에 처음 주사위를 놓을 때 굴린 주사위로 <b>족보</b>가 정해져요(원 페어, 풀하우스, 스트레이트…). 그 턴의 공격은 (기본 피해 + 족보 보너스) × 배율로 한꺼번에 터져요. 보상에서 <b>족보 책</b>을 고르면 그 족보가 끝없이 세져요. 유물은 <b>5칸</b>까지 들고 가고, 꽉 차면 하나와 바꿔요. 칸은 강화에서 늘려요.</p>
       <h3>10층 던전과 갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
       <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
       <h3>조합</h3><p>어떤 카드와 유물을 함께 가지면 작은 보너스가 켜져요. 켜진 조합은 유물 줄에 보이고, 처음 찾은 조합은 <b>도감</b>에 남아요.</p>
       <h3>오늘의 판, 이번 주 도전, 친구 도전</h3><p>오늘의 판과 이번 주 도전은 모두가 같은 던전을 돌아요. 이번 주 도전에는 그 주만의 규칙이 하나 붙어요. 판이 끝나면 <b>친구에게 도전장 보내기</b>로 링크를 보내 보세요. 받은 사람은 같은 판을 그대로 하고 점수를 견줄 수 있어요.</p>
       <h3>저장</h3><p>진행은 자동으로 저장돼요. 창을 닫았다가 다시 열면 처음 화면에서 <b>이어하기</b>를 누르세요.</p>
       <div class="row2"><button class="btn pri" id="closeHelp">알겠어요</button></div></div>`;
+  }
+
+  function helpHtmlEn() {
+    return `<div class="sheet help"><h2>How to play</h2>
+      <p>Every turn you roll 5 dice. Pick a die, drop it on a card, and the card fires right away. Each card shows which numbers it accepts, and each card works once per turn.</p>
+      <h3>Rerolls and locks</h3><p>You get two rerolls every turn. Tap a die you like once more to lock it before you reroll.</p>
+      <h3>Chains</h3><p>Follow the die you just placed with <b>the same number</b> or <b>one higher</b> to build a chain. Every chain step adds +1 to the card's effect (up to +4). For example: 3 → 4 → 4 → 5. Dice that keep the chain going glow orange.</p>
+      <h3>What the enemy does next</h3><p>The enemy's next move floats above its head. If it's about to attack, block. If it's turtling up, try poison or an attack that ignores block. <b>Seal</b> freezes a few of your dice for the next turn.</p>
+      <h3>The adventure map</h3><p>The <b>adventure map</b> on the title screen is one long run through 6 chapters and 48 stages, starting at 1-1. A stage is 1 to 3 fights, and every chapter ends with a boss on stage 8. Your HP, cards, upgrades and relics carry over until you fall, and clearing a stage heals you a little (half after a chapter boss). If you fall, the next run starts again at 1-1, but your stars, best record and unlocked heroes stay. Every 4 stars give +1 max HP, and each chapter boss you beat for the first time adds a card upgrade or a relic to your starting bonus. Each stage has three stars: clear it, finish with at least a third of your HP, and hit that stage's own goal. Your progress is saved, so close the game any time and pick it up later.</p>
+      <h3>Dice hands and relic slots</h3><p>On the map, the dice you rolled make a <b>hand</b> the moment you place your first die in a turn (Pair, Full House, Straight…). That turn, every attack hits for (base damage + hand bonus) × multiplier, revealed all at once. Pick a <b>Hand Book</b> from rewards to level a hand up, with no limit. You can carry <b>5 relics</b>; when they're full, swap one out. Get more slots from upgrades.</p>
+      <h3>The 10-floor dungeon and its forks</h3><p>Clear a floor to earn a reward and gold. On the next floor you pick one of two doors: Fight, Elite (relic), Shop, Campfire (heal or upgrade) or Mystery. Floors 3, 6 and 9 are elites, and floor 10 is the boss.</p>
+      <p>Keyboard: <kbd>1</kbd>–<kbd>6</kbd> dice, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> cards, <kbd>L</kbd> lock, <kbd>Space</kbd> reroll, <kbd>Enter</kbd> end turn, <kbd>M</kbd> sound</p>
+      <h3>Combos</h3><p>Some cards and relics light up a small bonus when you hold them together. Active combos show in your relic row, and every combo you discover is saved in the <b>Codex</b>.</p>
+      <h3>Daily run, weekly challenge, friend challenge</h3><p>In the daily run and the weekly challenge, everyone plays the same dungeon. The weekly challenge adds one twist that lasts all week. When a run ends, tap <b>Challenge a friend</b> to send a link. Your friend plays the exact same run and can try to beat your score.</p>
+      <h3>Saving</h3><p>Your progress saves by itself. Close the window, come back later and tap <b>Continue</b> on the title screen.</p>
+      <div class="row2"><button class="btn pri" id="closeHelp">Got it</button></div></div>`;
   }
 
   // ---------- effects ----------
@@ -1474,6 +1517,7 @@
     if (id === 'menuBtn' || id === 'setBtn') { menu = true; quitArm = false; return renderOverlay(); }
     if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
     if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
+    if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
     if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake') {
       if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
       save(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();
@@ -1499,7 +1543,7 @@
     if (id === 'weekClose') { weekOpen = false; return renderOverlay(); }
     if (id === 'weekPlay') { weekOpen = false; return startRun('weekly'); }
     if (id === 'vPlay') { const r = verify; if (!r || !r.ok) return; verify = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} return startRun('challenge', { ver: r.ver, spec: r.spec, score: r.score }); }
-    if (t.dataset.syn != null) { const C = DD.SYN[t.dataset.syn]; return updateHint(`조합 「${C.name}」: ${C.desc}`, true); }
+    if (t.dataset.syn != null) { const C = DD.SYN[t.dataset.syn]; return updateHint(`조합 「${C.name}」 · ${C.desc}`, true); }
     if (id === 'closeAch') { achOpen = false; return renderOverlay(); }
     if (t.dataset.boon != null) return pickBoon(+t.dataset.boon);
     if (id === 'quitBtn') { if (!quitArm) { quitArm = true; return renderOverlay(); } quitArm = false; menu = false; help = false; clearTimers(); clearRun(); coachEnd(false); hideOv(); mode = 'title'; S = null; return buildTitle(); }

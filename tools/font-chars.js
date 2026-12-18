@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 function usedChars() {
-  const t = ['engine.js', 'ui.js', 'ads.js', 'art.js', 'save.js'].map(f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8')).join('');
+  const t = ['engine.js', 'ui.js', 'ads.js', 'art.js', 'save.js', 'i18n-data.js', 'i18n-ui.js', 'i18n.js'].map(f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8')).join('');
   return new Set([...t].filter(c => c.codePointAt(0) > 127));
 }
 function missing() {

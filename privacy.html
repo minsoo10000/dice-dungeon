@@ -17,7 +17,8 @@ ul{padding-left:20px}hr{border:0;border-top:1px solid #43374f;margin:36px 0}
 </head>
 <body>
 <main>
-<a class="back" href="./">← 게임으로 돌아가기</a>
+<a class="back" id="back" href="./">← 게임으로 돌아가기</a>
+<div id="ko">
 <h1>개인정보 처리방침</h1>
 <p class="mute">주사위 던전 · 시행일 2026년 12월 18일</p>
 
@@ -43,7 +44,7 @@ ul{padding-left:20px}hr{border:0;border-top:1px solid #43374f;margin:36px 0}
 <li>맞춤 광고는 <a href="https://adssettings.google.com" rel="noopener">Google 광고 설정</a>에서 끌 수 있어요.</li>
 <li>유럽경제지역(EEA), 영국, 스위스에서는 광고가 나오기 전에 동의 여부를 묻는 창이 보여요.</li>
 </ul>
-<p>광고를 끝까지 보면 쓰러진 전투를 한 번 이어 갈 수 있는 보상형 광고가 있어요. 보지 않아도 게임은 그대로 할 수 있어요.</p>
+<p>광고는 게임을 하는 동안에는 나오지 않고, 쓰러졌을 때, 스테이지 사이, 결과 화면에서만 나와요. 광고를 끝까지 보면 쓰러진 전투를 한 번 이어 갈 수 있는 보상형 광고도 있어요. 보지 않아도 게임은 그대로 할 수 있어요.</p>
 
 <h2>4. 어린이</h2>
 <p>이 게임은 어린이를 대상으로 만든 서비스가 아니고, 어린이의 개인정보를 일부러 모으지 않아요.</p>
@@ -51,22 +52,38 @@ ul{padding-left:20px}hr{border:0;border-top:1px solid #43374f;margin:36px 0}
 <h2>5. 바뀌는 경우와 문의</h2>
 <p>이 방침이 바뀌면 이 페이지를 고치고 시행일을 새로 적어요. 궁금한 점은 <a href="https://github.com/minsoo10000/dice-dungeon/issues" rel="noopener">GitHub 이슈</a>로 남겨 주세요.</p>
 
-<hr>
-<h1 lang="en">Privacy policy</h1>
-<p class="mute" lang="en">Dice Dungeon · effective December 18, 2026</p>
-<div lang="en">
+</div>
+<hr id="sep">
+<div id="en" lang="en">
+<h1>Privacy policy</h1>
+<p class="mute">Dice Dungeon · effective December 18, 2026</p>
 <p>Dice Dungeon is a free web game made by an individual. There are no accounts, and the game does not ask for or collect personal information. The operator runs no server of its own.</p>
 <h2>1. What is stored on your device</h2>
 <p>The game keeps your best floor and score, wins, unlocked heroes, daily-run records, settings (sound, vibration, fast animations, screen shake) and the run in progress in your browser's localStorage. It stays on your device and is never sent to the operator. It also stores the game files so the game opens without internet (service worker cache). Clearing this site's data in your browser removes it. Backups you make in Settings stay with you and are never sent to the operator. The check link in a shared daily result holds only the date, the score and the moves made in the game, no personal data.</p>
 <h2>2. Hosting</h2>
 <p>The game is served by GitHub Pages, which may process access logs such as IP addresses. See the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub General Privacy Statement</a>.</p>
 <h2>3. Advertising (Google)</h2>
-<p>When the operator turns ads on, this site uses Google's advertising services (Google AdSense and H5 Games Ads). Google and its partners may use cookies or device identifiers to serve and measure ads, prevent fraud, and show personalized ads based on your visits to this and other sites. Learn <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses information from sites that use its services</a>, and turn off personalized ads in <a href="https://adssettings.google.com" rel="noopener">Google Ad Settings</a>. Visitors in the EEA, the UK and Switzerland are asked for consent before ads load. Watching an optional rewarded ad lets you continue a lost fight once per run; the game is fully playable without it.</p>
+<p>When the operator turns ads on, this site uses Google's advertising services (Google AdSense and H5 Games Ads). Google and its partners may use cookies or device identifiers to serve and measure ads, prevent fraud, and show personalized ads based on your visits to this and other sites. Learn <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses information from sites that use its services</a>, and turn off personalized ads in <a href="https://adssettings.google.com" rel="noopener">Google Ad Settings</a>. Visitors in the EEA, the UK and Switzerland are asked for consent before ads load. Ads never show while you play: only when you fall, between stages and on the results screen. Watching an optional rewarded ad lets you continue a lost fight once per run; the game is fully playable without it.</p>
 <h2>4. Children</h2>
 <p>The game is not directed at children and does not knowingly collect children's personal information.</p>
 <h2>5. Changes and contact</h2>
 <p>If this policy changes, this page and its effective date will be updated. Questions can be left as a <a href="https://github.com/minsoo10000/dice-dungeon/issues" rel="noopener">GitHub issue</a>.</p>
 </div>
 </main>
+<script>
+// English first unless the game (or else the browser) is set to Korean
+(function () {
+  var pick = '';
+  try { pick = (JSON.parse(localStorage.getItem('diceDungeon.v1') || '{}').lang) || ''; } catch (e) {}
+  var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  var ko = pick ? pick === 'ko' : /^ko\b/i.test(String(ls[0] || ''));
+  if (ko) return;
+  var m = document.querySelector('main'), en = document.getElementById('en'), sep = document.getElementById('sep');
+  m.insertBefore(en, document.getElementById('ko')); m.insertBefore(sep, document.getElementById('ko'));
+  document.documentElement.lang = 'en'; document.title = 'Privacy policy · Dice Dungeon';
+  document.getElementById('back').textContent = '← Back to the game';
+  document.getElementById('ko').setAttribute('lang', 'ko');
+})();
+</script>
 </body>
 </html>

@@ -133,6 +133,16 @@
       hexbomb:   { name: 'Blessing of Six', desc: 'Hex Bomb +6 damage' },
       sand:      { name: 'Slow Sand', desc: 'Hourglass gives 4 block per die' },
       chainmail: { name: 'Linked Armor', desc: 'Chain Mail: +2 more block per chain' },
+      starwhet:  { name: 'Honed Star', desc: 'Comet gives your first die +4' },
+      ironheart: { name: 'Iron Heart', desc: '8 more block when a fight starts' },
+      luckring:  { name: 'Lucky Loop', desc: 'Chain bonus +1 more' },
+      poisonjar: { name: 'Poison Garden', desc: 'Thorns also add 1 poison' },
+    },
+
+    // engine HANDS[id].name (dice hands in map runs)
+    hands: {
+      none: 'No hand', pair: 'Pair', two: 'Two Pair', three: 'Three of a Kind', run4: 'Straight',
+      full: 'Full House', run5: 'Big Straight', four: 'Four of a Kind', five: 'Five Dice',
     },
 
     // engine MUTS[id].name / .desc (weekly twists)
@@ -255,6 +265,7 @@
       def:  { name: 'Defense', d: 'Block gained', t: L => `+${L * 10}%` },
       heal: { name: 'Recovery', d: 'Heal after each stage', t: L => `${Math.round(healAt(L) * 100)}%` },
       rune: { name: 'Rune Finder', d: 'Runes earned', t: L => `+${L * 10}%` },
+      slot: { name: 'Relic Slots', d: 'Relic slots', t: L => `${5 + L} slots` },
     },
 
     // text the engine builds inside functions, not in a data table

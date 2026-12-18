@@ -41,7 +41,7 @@ setTimeout(() => { console.log('FAIL the browser check timed out'); process.exit
   await page.goto(base, { waitUntil: 'load' });
   check(await page.$('#newBtn') !== null, 'the game opens with outside requests blocked');
   const man = await page.evaluate(async () => { const r = await fetch('manifest.webmanifest'); const j = await r.json(); const ok = await Promise.all(j.icons.map(i => fetch(i.src).then(x => x.ok))); return { name: j.name, icons: ok.every(Boolean), apple: (await fetch('icons/apple-touch-icon.png')).ok }; });
-  check(man.name === '주사위 던전' && man.icons && man.apple, 'manifest and all icons load');
+  check(man.name.includes('주사위 던전') && man.name.includes('Dice Dungeon') && man.icons && man.apple, 'manifest and all icons load');
   const sw = await page.evaluate(async () => { const reg = await navigator.serviceWorker.ready; return reg.scope; });
   check(sw === base, 'the offline helper is installed for /dice-dungeon/ only');
   await page.reload({ waitUntil: 'load' });
