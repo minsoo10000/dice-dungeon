@@ -456,5 +456,20 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   pk.relics = pk.relics.filter(r => r !== 'whet'); check(DD.shineN(pk) === 0, 'shine counts only relics still in the bag');
 }
 
+// 8. round 12: the engine marks a finish on exactly the HP left, and a fight won without losing HP
+{
+  const a = DD.newChain({ seed: 11 }); a.e.block = 0; a.e.hp = 99999; a.dice.forEach(d => { d.v = 6; }); DD.drain(a);
+  const atk = a.cards.findIndex(c => DD.CARDS[c.id].kind === 'atk'), s0 = DD.serialize(a);
+  DD.place(a, 0, atk); const h0 = DD.drain(a).find(e => e.type === 'hit');
+  check(h0 && h0.v > 0 && !h0.exact, 'a hit that leaves HP is not marked as spot on');
+  const b = DD.restore(s0); b.e.hp = h0.v; DD.place(b, 0, atk); const be = DD.drain(b);
+  const bk = be.find(e => e.type === 'kill');
+  check(be.some(e => e.type === 'hit' && e.exact) && bk && bk.flawless === true, 'a finish on exactly the HP left is marked, and a fight with no HP lost is flawless');
+  const c = DD.restore(s0); c.e.hp = h0.v - 1; DD.place(c, 0, atk); const ce = DD.drain(c);
+  check(ce.some(e => e.type === 'kill') && !ce.some(e => e.exact), 'an overkill is not spot on');
+  const d = DD.restore(s0); d.p.hp -= 1; d.e.hp = 1; DD.place(d, 0, atk); const dk = DD.drain(d).find(e => e.type === 'kill');
+  check(dk && dk.flawless === false, 'a fight where HP was lost is not flawless');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

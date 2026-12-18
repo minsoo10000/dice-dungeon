@@ -135,6 +135,9 @@
     bad: () => tone(140, 0.08, 'square', 0.04),
     door: () => { tone(90, 0.4, 'sawtooth', 0.04, 60); noise(0.3, 0.04, 400); },
     // a legendary hand: a low swell, then a bright rising chord that rings out
+    // round 12: a short bright sparkle for a well-played finish, and a little fanfare for a new record mid-run
+    praise: () => { [988, 1318, 1760].forEach((f, i) => tone(f, 0.12, 'triangle', 0.04, 0, i * 0.06)); },
+    record: () => { [523, 784, 1046].forEach((f, i) => tone(f, 0.16, 'square', 0.035, 0, i * 0.09)); tone(1568, 0.4, 'triangle', 0.04, 0, 0.3); },
     legend: () => { tone(98, 0.7, 'sine', 0.08, 130); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.5, 'triangle', 0.045, 0, 0.18 + i * 0.07)); tone(2093, 0.6, 'sine', 0.02, 0, 0.55); },
   };
   const buzz = ms => { if (!store.vib) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
@@ -176,6 +179,9 @@
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
 
   const SHARE_IC = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+  // 을/를 after a stage name like 1-8 or 탑 3층: by how the last digit or syllable is read
+  function josa2(w) { const c = String(w).slice(-1); if (/\d/.test(c)) return '013678'.includes(c) ? '을' : '를'; return josa(String(w)); }
+  const FLAG_IC = '<svg class="flag" viewBox="0 0 24 32" width="30" height="40" aria-hidden="true"><path d="M5 2v29" stroke="#e8d7b0" stroke-width="2.4" stroke-linecap="round"/><path class="fl" d="M6 3h14l-4 5 4 5H6z" fill="#ffd36b" stroke="#b97a1f" stroke-width="1.2" stroke-linejoin="round"/><circle cx="5" cy="31" r="2" fill="#b97a1f"/></svg>';
   function josa(w) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; }
   function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   const fmtDay = k => String(k).replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3');
@@ -695,7 +701,7 @@
     const inRun = !!S && mode !== 'title' && mode !== 'over';
     return `<div class="sheet"><h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
-      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}</div>
+      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
@@ -845,11 +851,14 @@
         const d = DD.stageAt(e.id), prev = d.tower ? 0 : stStars(e.id), heroes = Object.keys(DD.HEROES).filter(unlocked), lv0 = heroLv(S.hero).lv;
         if (!d.tower) { store.stages[e.id] = prev | e.v; S.stage.nw = (S.stage.nw || 0) + starN(e.v & ~prev); }
         if (d.idx + 1 > store.chainBest) store.chainBest = d.idx + 1;
+        // round 12: the first stage in this run past the best from before it started is a record, told right away
+        const b0 = S.stage.best0 || 0;
+        if (b0 > 0 && d.idx + 1 > b0 && !S.stage.rec) { S.stage.rec = d.idx + 1; e.rec = DD.stageName(b0 - 1); }
         store.runes = DD.fin(store.runes + (e.runes || 0)); store.heroXp[S.hero] = DD.fin((store.heroXp[S.hero] || 0) + (e.xp || 0));
         const lv = heroLv(S.hero).lv;
         // the season badge: most stages cleared in one run during this season (only for a run that started in it)
         const sea = DD.seasonOf(); if (S.stage.ss === sea.key) store.seasons[sea.id] = Math.max(store.seasons[sea.id] || 0, DD.chainCleared(S));
-        stageNote = { id: e.id, bits: e.v, fresh: e.v & ~prev, heal: 0, runes: e.runes || 0, lv: lv > lv0 ? lv : 0, tower: d.tower, unlocks: Object.keys(DD.HEROES).filter(id => unlocked(id) && !heroes.includes(id)), ach: checkAch(S) };
+        stageNote = { id: e.id, bits: e.v, fresh: e.v & ~prev, heal: 0, runes: e.runes || 0, lv: lv > lv0 ? lv : 0, tower: d.tower, rec: e.rec || '', unlocks: Object.keys(DD.HEROES).filter(id => unlocked(id) && !heroes.includes(id)), ach: checkAch(S) };
         after = true; save();
       } else if (e.type === 'mapClear') { store.chainWins++; save(); }
       else if (after && e.type === 'heal') { stageNote.heal = e.v; after = false; }
@@ -860,6 +869,7 @@
     const D = DD.stageAt(sc[0]), N = DD.stageAt(S.stage.id), NC = DD.chapterAt(N.ch);
     const head = D.idx === STG.length - 1 ? `지도의 모든 장을 깼어요! 이제 끝없는 탑이에요.` : D.n === 8 && !D.tower ? `${D.ch}장 보스를 쓰러뜨렸어요. 다음은 ${N.ch}장 · ${esc(NC.name)}` : `다음: ${DD.stageName(N.id)} · ${esc(NC.name)}`;
     return `<div class="sclear">${D.tower ? '' : starsHtml(n.bits, 'mid')}<p>${n.runes ? `${UIC.rune}룬 +${fmt(n.runes)} · ` : ''}${n.fresh && !D.tower ? `새 별 ${starN(n.fresh)}개 · ` : ''}${n.heal ? `체력 +${fmt(n.heal)} · ` : ''}${head}</p>
+      ${n.rec ? `<div class="unlock rec">${FLAG_IC}<span><b>신기록!</b> 지난 최고 ${esc(n.rec)}${josa2(n.rec)} 넘었어요.</span></div>` : ''}
       ${n.lv ? `<div class="unlock lvup">${UIC.upgrade}<span><b>${esc(DD.HEROES[S.hero].name)} Lv ${fmt(n.lv)}!</b> 다음 도전부터 피해와 최대 체력이 ${fmt(4 * (n.lv - 1))}% 늘어요.</span></div>` : ''}
       ${n.unlocks.map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 다음 도전부터 고를 수 있어요.</span></div>`).join('')}${achUnlockHtml(n.ach)}</div>`;
   }
@@ -1177,6 +1187,28 @@
     burst('hero', ['#ffd36b', '#fff1b0', '#ffb347'], 36, { up: true, speed: 4, grav: -0.02, life: 70 });
     setTimeout(() => d.remove(), (REDUCE ? 900 : 1500) * SPD());
   }
+  // round 12: praise for a well-played moment. Text and a soft sound only: no shake, no camera move, no zoom.
+  // The same praise shows at most once every few seconds, and the settings can turn it off.
+  const praiseAt = {};
+  function praise(t1, t2) {
+    const st = $('stage'); if (!st || !store.praise) return;
+    const now = Date.now(); if (praiseAt[t1] && now - praiseAt[t1] < 4000) return; praiseAt[t1] = now;
+    const old = st.querySelector('.praise'); if (old) old.remove();
+    const d = document.createElement('div'); d.className = 'praise'; d.setAttribute('role', 'status');
+    d.innerHTML = `<b>${esc(t1)}</b>${t2 ? `<small>${esc(t2)}</small>` : ''}`;
+    st.appendChild(d); SFX.praise();
+    setTimeout(() => d.remove(), 1500 * SPD());
+  }
+  // a new record in the middle of a run: the moment the run passes the old best stage, a flag goes up on the stage
+  function recordMoment(old) {
+    const st = $('stage'); if (!st) return;
+    st.querySelectorAll('.recfx,.praise').forEach(x => x.remove()); // the record takes the praise's place
+    const d = document.createElement('div'); d.className = 'recfx'; d.setAttribute('role', 'status');
+    d.innerHTML = `${FLAG_IC}<div><b>신기록!</b><small>지난 최고 ${esc(old)}${josa2(old)} 넘었어요</small></div>`;
+    st.appendChild(d); SFX.record(); buzz([15, 40, 15]);
+    if (!REDUCE) burst('hero', ['#ffd36b', '#fff1b0', '#7fe0ff'], 28, { up: true, speed: 4, grav: -0.02 });
+    setTimeout(() => d.remove(), (REDUCE ? 1100 : 1800) * SPD());
+  }
   function burst(id, color, n, opt) { const p = unitPt(id, opt && opt.fy); fx.burst(p.x, p.y, color, Math.min(60, n), opt); } // the number grows, the sparks don't
 
   // particle layer
@@ -1224,7 +1256,7 @@
   // ---------- event playback ----------
   // Plays the engine's events with timing. V (the stage's view) is updated step by step; returns the total time.
   function play(evs, t0) {
-    let t = t0 || 0, lunged = false, enemyPhase = false;
+    let t = t0 || 0, lunged = false, enemyPhase = false, exact = false, praised = false;
     const stage = () => updateStage();
     const startEnemy = () => { if (enemyPhase) return; enemyPhase = true; at(t, () => { V.e.block = 0; restart($('intent'), 'fire'); stage(); }); t += 160; };
     for (const e of evs) {
@@ -1235,6 +1267,7 @@
         case 'hit': {
           if (!lunged) { lunged = true; at(t, () => { anim('hero', 'lunge'); SFX.swing(); }); t += 130; }
           const v = e.v, blocked = e.raw - e.v;
+          if (e.exact) exact = true;
           if (e.calc) t = scoreShow(e.calc, e.raw, t);
           at(t, () => {
             V.e.hp = Math.max(0, V.e.hp - v); V.e.block = Math.max(0, V.e.block - blocked);
@@ -1282,8 +1315,12 @@
         case 'kill': {
           const boss = V.e && V.e.boss;
           at(t, () => { V.e.hp = 0; stage(); hitStop(30); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
-          t += 950; break;
+          // round 12: praise a finish that lands on exactly the HP left, and a fight won without losing any HP
+          praised = !!(exact || e.flawless) && store.praise;
+          if (exact || e.flawless) { const ex = exact, fl = e.flawless; at(t + 260, () => ex ? praise('딱 맞췄다!', fl ? '무피해!' : '남은 체력에 딱 맞는 마무리') : praise('무피해!', '체력을 하나도 안 잃었어요')); }
+          exact = false; t += 950; break;
         }
+        case 'stageClear': if (e.rec) { const old = e.rec; if (praised) t += 600; at(t, () => recordMoment(old)); t += REDUCE ? 700 : 1200; } break;
         case 'lost': at(t, () => { $('hero') && $('hero').classList.add('dead'); SFX.lose(); }); t += 1200; break;
         case 'won': at(t, () => { SFX.win(); burst('hero', ['#ffd36b', '#fff1b0', '#ff9a4a'], 80, { up: true, speed: 8 }); }); t += 900; break;
         case 'roll': {
@@ -1615,8 +1652,8 @@
     if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
     if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
     if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
-    if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake') {
-      if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
+    if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake' || id === 'tgPraise') {
+      if (id === 'tgPraise') store.praise = !store.praise; if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
       save(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();
     }
     if (id === 'shareBtn') return doShare(t);

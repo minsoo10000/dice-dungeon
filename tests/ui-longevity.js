@@ -260,6 +260,30 @@ function boot(url, saved, run, map) {
     check(!old.d.getElementById('contBtn') && old.errors.length === 0, 'a stage try saved by round 7 does not show as a run to continue');
     check(errors.length === 0, 'start bonus: no script errors' + (errors.length ? ': ' + errors[0] : ''));
   }
+  {
+    // round 12: a spot-on, flawless finish of the stage that beats the old best shows praise and the record flag
+    const { w, d, errors, click } = boot(null, JSON.stringify({ schema: 7, chainBest: 1, tut: true, stages: { '1-1': 1 } }));
+    w.DDUI.startRun('stage'); await wait(900);
+    const S = w.DDUI.state().S, D = w.DD.stageAt(S.stage.id);
+    S.stage.done = [['1-1', 1]]; S.stage.id = '1-2'; S.stage.i = w.DD.stageAt('1-2').fights.length - 1;
+    S.e.block = 0; S.e.hp = 99999; S.dice.forEach(x => { x.v = 6; x.seal = 0; });
+    const atk = S.cards.findIndex(c => w.DD.CARDS[c.id].kind === 'atk');
+    const probe = w.DD.restore(w.DD.serialize(S)); w.DD.place(probe, 0, atk); const dealt = w.DD.drain(probe).find(e => e.type === 'hit').v;
+    S.e.hp = dealt;
+    w.DDUI.selectDie(0); w.DDUI.placeOn(atk);
+    let pr = '', rec = '';
+    for (let k = 0; k < 60 && !(pr && rec); k++) { await wait(100); const p = d.querySelector('.praise'), r = d.querySelector('.recfx'); if (p) pr = p.textContent; if (r) rec = r.textContent; }
+    check(D && pr.includes('딱 맞췄다!') && pr.includes('무피해!'), 'a finish on exactly the HP left, with no HP lost, says 딱 맞췄다! and 무피해! (' + pr + ')');
+    check(rec.includes('신기록!') && rec.includes('1-1을 넘었어요'), 'passing the old best mid-run puts up the record flag (' + rec + ')');
+    for (let k = 0; k < 40 && w.DDUI.state().mode !== 'reward'; k++) await wait(100);
+    const ur = d.querySelector('.unlock.rec');
+    check(ur && ur.textContent.includes('신기록!') && w.DDUI.state().S.stage.rec === 2 && w.DDUI.state().store.chainBest === 2, 'the stage clear sheet shows the record too, and the run remembers it was told');
+    click(d.getElementById('setBtn') || d.getElementById('menuBtn'));
+    const tp = d.getElementById('tgPraise');
+    if (tp) { click(tp); }
+    check(tp && w.DDUI.state().store.praise === false, 'settings can turn the praise off');
+    check(errors.length === 0, 'praise and record: no script errors' + (errors.length ? ': ' + errors[0] : ''));
+  }
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
   process.exit(failures ? 1 : 0);
 })();

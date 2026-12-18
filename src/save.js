@@ -21,7 +21,7 @@
     return {
       schema: SCHEMA, best: 0, wins: 0, runs: 0, ascMax: 0, asc: 0, bestScore: 0,
       daily: {}, heroBest: {}, heroScore: {}, ach: {}, played: {}, codex: {}, weekly: {}, stages: {}, chainBest: 0, chainRuns: 0, chainWins: 0, runes: 0, upg: {}, heroXp: {}, hands: {}, handBest: {}, vars: {}, seasons: {}, mapBest: 0, mapCode: '',
-      hero: 'wanderer', muted: false, vib: true, shake: true, fast: false, tut: false, lang: ''
+      hero: 'wanderer', muted: false, vib: true, shake: true, fast: false, praise: true, tut: false, lang: ''
     };
   }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }

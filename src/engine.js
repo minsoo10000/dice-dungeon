@@ -239,10 +239,12 @@
     } else if (s.pw) d = fin(Math.round(d * s.pw.atk));
     let dealt = d;
     if (!pierce && s.e.block > 0) { const b = Math.min(s.e.block, d); s.e.block -= b; dealt = d - b; }
+    const hp0 = s.e.hp; // round 12: a finishing hit that lands on exactly the HP left is marked, for the "spot on" praise
     s.e.hp = Math.max(0, s.e.hp - dealt);
     s.stats.dmg += dealt; if (dealt > (s.stats.bigHit || 0)) s.stats.bigHit = dealt;
     if (s.stage && dealt > s.stage.pk.bigHit) s.stage.pk.bigHit = dealt;
-    ev(s, 'hit', dealt, calc ? { raw: d, calc } : { raw: d });
+    const xt = dealt > 0 && dealt === hp0 ? { exact: true } : null;
+    ev(s, 'hit', dealt, Object.assign(calc ? { raw: d, calc } : { raw: d }, xt));
     if (dealt >= (sy(s, 'twinfang') ? 8 : 12) && has(s, 'fang') && s.p.hp < s.p.maxHp) heal(s, 2);
     const sp = ENEMIES[s.e.id].spikes;
     if (sp && s.p.hp > 1) { const l = Math.min(sp, s.p.hp - 1); s.p.hp -= l; ev(s, 'spikes', l); }
@@ -428,8 +430,9 @@
     if (s.phase !== 'turn') return;
     s.stats.kills++;
     if (s.e.elite) s.stats.elites++;
-    if (s.p.hp >= s.fightHp0) s.stats.flawless++;
-    ev(s, 'kill', s.floor, { name: s.e.name, id: s.e.id });
+    const fl = s.p.hp >= s.fightHp0;
+    if (fl) s.stats.flawless++;
+    ev(s, 'kill', s.floor, { name: s.e.name, id: s.e.id, flawless: fl });
     if (has(s, 'chalice')) heal(s, 6);
     if (s.stage) { // the adventure map: stages in a row, a reward after every fight, no gold and no forks
       const D = stageDef(s);
