@@ -36,6 +36,9 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
     const d = SV.migrate(g);
     check(d.schema === SV.SCHEMA && d.best === 0 && typeof d.daily === 'object', `garbage in storage (${JSON.stringify(g)}) gives clean records`);
   }
+  check(typeof b.codex === 'object' && typeof b.weekly === 'object' && (c2 => typeof c2 === 'object' && !Array.isArray(c2) && !Object.keys(c2).length)(SV.migrate({ schema: 2, best: 5, codex: [1] }).codex), 'schema 2 saves get an empty codex and weekly records');
+  const w = { schema: 2, weekly: {} }; for (let i = 0; i < 90; i++) w.weekly[String(20270104 + i * 100)] = { floor: 1, won: false };
+  check(Object.keys(SV.migrate(w).weekly).length === 60, 'weekly records are trimmed to the last 60 weeks');
   const twice = SV.migrate(JSON.stringify(SV.migrate(fx('save-v1-round4.json'))));
   check(JSON.stringify(twice) === JSON.stringify(b), 'migrating twice changes nothing');
   const many = { daily: {} }; for (let i = 0; i < 400; i++) many.daily['2027-' + String(1 + (i % 12)).padStart(2, '0') + '-' + String(i).padStart(3, '0')] = { floor: 1, won: false };
@@ -100,17 +103,53 @@ function playDaily(k) {
   check(DD.verifyCode(withCheck(body(parts[2], parts[3].slice(0, 40)))).ok === false, 'a run cut short does not verify');
   check(DD.verifyCode(withCheck(body(parts[2], 'P99' + parts[3]))).err === 'replay', 'an impossible move does not verify');
   check(DD.verifyCode(code.slice(0, 30)).err === 'form' && DD.verifyCode('').err === 'form', 'a cut link fails as a broken code');
-  check(DD.verifyCode('DD2' + code.slice(3)).err === 'version', 'a code from newer rules says so');
+  check(DD.verifyCode('DD9' + code.slice(3)).err === 'version', 'a code from newer rules says so');
   check(DD.verifyCode(withCheck(body(parts[2], parts[3], '20270229'))).err === 'date', 'a date that does not exist fails');
   check(DD.verifyCode('  ' + code + '\n').ok, 'spaces around a pasted code are fine');
   // a normal run and a run saved before input logging make no code
-  const normal = DD.newRun(7, { boon: false }); check(DD.shareCode(normal) === null, 'only finished daily runs have a code');
+  const normal = DD.newRun(7, { boon: false }); check(DD.shareCode(normal) === null, 'an unfinished run has no code');
   const old = DD.newDaily(20261218); const json = JSON.parse(DD.serialize(old)); delete json.inp;
   const back = DD.restore(JSON.stringify(json));
   back.phase === 'boon' ? DD.chooseBoon(back, 0) : DD.reroll(back);
   check(back.inp === null && DD.shareCode(Object.assign(back, { phase: 'lost' })) === null, 'a daily run saved before this version keeps playing but makes no code');
   const mid = DD.newDaily(20261218); DD.chooseBoon(mid, 1); const r2 = DD.restore(DD.serialize(mid));
   check(r2.inp === mid.inp && r2.inp.length > 0, 'the input log survives save and continue');
+}
+
+// ---------- 5b. DD2 (round 6): every kind of run has a code; weekly twists; combos ----------
+function playOut(s) { let g = 6000; while (s.phase !== 'won' && s.phase !== 'lost' && g--) { if (s.phase === 'turn') botTurn(DD, s); else if (s.phase === 'reward') botReward(DD, s); else botRoom(DD, s); DD.drain(s); } return s; }
+{
+  const fixtures = JSON.parse(fx('dd2-codes.json'));
+  fixtures.codes.forEach(f => {
+    const r = DD.verifyCode(f.code), e = f.expect;
+    check(r.ok && r.spec === f.spec && r.kind === e.kind && r.score === e.score && r.floor === e.floor && r.won === e.won && (r.mut || null) === e.mut && r.hero === e.hero && r.asc === e.asc, `fixed DD2 code for ${f.spec} still verifies (${e.kind}${e.mut ? ' ' + e.mut : ''}, ${e.score} points)`);
+  });
+  check(new Set(fixtures.codes.map(f => f.expect.mut).filter(Boolean)).size === DD.MUT_ORDER.length, 'the fixtures cover every weekly twist');
+  // the week starts on Monday, and the twist rotates without repeating two weeks in a row
+  check(DD.weekKey(new Date(2026, 11, 14)) === 20261214 && DD.weekKey(new Date(2026, 11, 20, 23, 59)) === 20261214 && DD.weekKey(new Date(2026, 11, 21)) === 20261221, 'a week runs Monday to Sunday');
+  check(DD.weekKey(new Date(2041, 0, 2)) === 20401231 && DD.weekKey(new Date(2040, 2, 1)) === 20400227, 'weeks cross years and leap days');
+  let same = 0, prev = null, seen = new Set();
+  for (let i = 0; i < 52 * 15; i++) { const d = new Date(2026, 11, 14 + i * 7), wk = DD.weekKey(d), m = DD.weekMut(wk); if (m === prev) same++; prev = m; seen.add(m); if (!DD.isMonday(wk)) same += 1000; }
+  check(same === 0 && seen.size === DD.MUT_ORDER.length, 'from 2026 to 2041 every week starts on a Monday and no twist repeats two weeks in a row');
+  check(DD.weekMut(20261214) === 'chain' && DD.weekMut(20400227) === DD.MUT_ORDER[(Math.round((Date.UTC(2040, 1, 27) - Date.UTC(2026, 11, 14)) / 6048e5)) % 6], 'the twist of a week is fixed by its date');
+  // codes for each kind
+  const kinds = [DD.newDaily(20330615, 2), DD.newWeekly(20330613), DD.newRun(123456789, { hero: 'guardian', asc: 2, unlocked: ['quake', 'pierce'] })];
+  kinds.forEach(s0 => { const s = playOut(s0), code = DD.shareCode(s), r = DD.verifyCode(code); check(code.startsWith('DD2-' + DD.specOf(s) + '-') && r.ok && r.score === DD.score(s), `a played ${r.kind} run's DD2 code verifies (${DD.specOf(s)})`); });
+  check(DD.specOf(kinds[2]) === 's' + (123456789).toString(36) + '.1.2.' + (1 + 8).toString(36), 'a free run spec keeps seed, hero, ascension and unlocked cards');
+  const f = DD.fromSpec(DD.specOf(kinds[2])); check(f.hero === 'guardian' && f.asc === 2 && f.unlocked.join() === 'quake,pierce' && f.seed === 123456789, 'a spec rebuilds the same start');
+  check(DD.fromSpec('w20261215') === null && DD.fromSpec('d20270229') === null && DD.fromSpec('s1.9.0.0') === null && DD.fromSpec('s1.0.11.0') === null && DD.fromSpec('x') === null, 'bad specs (not a Monday, no such day, no such hero, ascension too high) build nothing');
+  const w = playOut(DD.newWeekly(20330613)), wc = DD.shareCode(w), wp = wc.split('-');
+  const wcheck = b => b + '-' + (DD.hashStr(b) % 1679616).toString(36).padStart(4, '0');
+  check(DD.verifyCode(wcheck(['DD2', 'w20330620', wp[2], wp[3]].join('-'))).ok === false, 'the same inputs in another week do not verify');
+  check(DD.verifyCode(wcheck(['DD2', 'w20330614', wp[2], wp[3]].join('-'))).err === 'date', 'a week that does not start on Monday fails');
+  check(DD.verifyCode(wcheck(['DD2', wp[1], +wp[2] + 100, wp[3]].join('-'))).err === 'score', 'a raised weekly score fails');
+  check(DD.verifyCode(wcheck(['DD1', 'w20330613', wp[2], wp[3]].join('-'))).err === 'form', 'DD1 takes only dates');
+  // the same day under DD1 and DD2 keeps the same seed; old rules stay reachable
+  const d1 = DD.newDaily(20261218), d2 = DD.newDaily(20261218, 2);
+  check(d1.seed === d2.seed && d1.rv === 1 && d2.rv === 2 && !d1.syn && Array.isArray(d2.syn), 'DD1 and DD2 dailies share the seed; only DD2 has combos');
+  // a run saved by round 5 (no rv) keeps the old rules
+  const r5 = JSON.parse(DD.serialize(DD.newDaily(20261218))); delete r5.rv; delete r5.syn;
+  const back5 = DD.restore(JSON.stringify(r5)); check(!back5.rv && !back5.syn && DD.specOf(back5) === 'd20261218', 'a run saved before round 6 keeps the old rules and its DD1 code path');
 }
 
 // ---------- 6. nothing in the engine reads the clock or Math.random during play ----------

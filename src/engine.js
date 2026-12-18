@@ -35,12 +35,12 @@
     rampart: { name: '성벽', kind: 'def', cond: 'high', desc: lv => `눈×2 방어${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, fx: (s, v, lv) => guard(s, v * 2 + (lv - 1) * 3) },
     thorn:   { name: '가시 갑옷', kind: 'def', cond: 'odd', desc: lv => `눈만큼 방어, 이번 턴 반격 ${1 + lv}`, fx: (s, v, lv) => { guard(s, v); s.p.thornsTurn += 1 + lv; } },
     coin:    { name: '행운 동전', kind: 'util', cond: 'one', desc: lv => `다시 굴리기 +${lv + 1}`, fx: (s, v, lv) => { s.rerolls += lv + 1; ev(s, 'reroll+', lv + 1); } },
-    bomb:    { name: '육각 폭탄', kind: 'atk', cond: 'six', desc: lv => `${12 + lv * 4} 피해`, fx: (s, v, lv) => hit(s, 12 + lv * 4) },
-    leech:   { name: '흡혈 송곳', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해, 준 피해의 ${lv >= 2 ? '절반' : '3분의 1'} 회복`, fx: (s, v, lv) => { const d = hit(s, v); heal(s, Math.floor(d / (lv >= 2 ? 2 : 3))); } },
+    bomb:    { name: '육각 폭탄', kind: 'atk', cond: 'six', desc: lv => `${12 + lv * 4} 피해`, fx: (s, v, lv) => hit(s, 12 + lv * 4 + (sy(s, 'hexbomb') ? 6 : 0)) },
+    leech:   { name: '흡혈 송곳', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해, 준 피해의 ${lv >= 2 ? '절반' : '3분의 1'} 회복`, fx: (s, v, lv) => { const d = hit(s, v); heal(s, Math.floor(d / (lv >= 2 ? 2 : 3)) + (sy(s, 'pact') ? 2 : 0)); } },
     rage:    { name: '분노', kind: 'util', cond: 'low', desc: lv => `이번 전투 힘 +${lv} (공격마다 피해 +)`, fx: (s, v, lv) => { s.p.str += lv; ev(s, 'str', lv); } },
     focus:   { name: '집중', kind: 'util', cond: 'any', desc: lv => `다음 공격 피해 +눈${lv > 1 ? '+' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => { s.p.charge += v + (lv - 1) * 2; ev(s, 'charge', v + (lv - 1) * 2); } },
     frost:   { name: '서리', kind: 'util', cond: 'even', desc: lv => `적 약화 ${lv}턴 (적 공격 −40%)`, fx: (s, v, lv) => { s.e.weak += lv; ev(s, 'weak', lv); } },
-    bolt:    { name: '번개', kind: 'atk', cond: 'odd', desc: lv => `방어 무시 눈+${lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + lv * 2, true) },
+    bolt:    { name: '번개', kind: 'atk', cond: 'odd', desc: lv => `방어 무시 눈+${lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + lv * 2 + (s.chain > 0 && sy(s, 'thunder') ? 4 : 0), true) },
     rewind:  { name: '되감기', kind: 'util', cond: 'low', desc: lv => `다시 굴리기 +${lv}, 방어 ${lv * 2}`, fx: (s, v, lv) => { s.rerolls += lv; guard(s, lv * 2); ev(s, 'reroll+', lv); } },
     aegis:   { name: '수호 문장', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 6이면 ${12 + lv * 3}`, fx: (s, v, lv, raw) => guard(s, raw === 6 ? 12 + lv * 3 : v + (lv - 1)) },
     hammer:  { name: '망치질', kind: 'atk', cond: 'high', desc: lv => `눈 피해 + 적 방어 모두 부숨`, fx: (s, v, lv) => { if (s.e.block) ev(s, 'break', s.e.block); s.e.block = 0; hit(s, v + (lv - 1) * 2); } },
@@ -52,14 +52,14 @@
     // new in v2
     order:   { name: '순서의 검', kind: 'atk', cond: 'any', desc: lv => `눈 피해, 연계마다 +${2 + lv}`, fx: (s, v, lv) => hit(s, v + s.chain * (2 + lv)) },
     flurry:  { name: '연타', kind: 'atk', cond: 'low', desc: lv => `눈+${lv} 피해, 연계 중이면 한 번 더`, fx: (s, v, lv) => { hit(s, v + lv); if (s.chain > 0 && s.e.hp > 0) hit(s, v + lv); } },
-    midas:   { name: '황금 손', kind: 'util', cond: 'six', desc: lv => `골드 +${10 + lv * 5}, ${3 + lv * 3} 피해`, fx: (s, v, lv) => { gainGold(s, 10 + lv * 5); hit(s, 3 + lv * 3); } },
-    bastion: { name: '방벽 돌격', kind: 'atk', cond: 'high', desc: lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv === 2 ? ' +2' : ''}`, fx: (s, v, lv) => hit(s, v + (lv >= 3 ? s.p.block : Math.floor(s.p.block / 2)) + (lv === 2 ? 2 : 0)) },
+    midas:   { name: '황금 손', kind: 'util', cond: 'six', desc: lv => `골드 +${10 + lv * 5}, ${3 + lv * 3} 피해`, fx: (s, v, lv) => { gainGold(s, 10 + lv * 5 + (sy(s, 'goldrush') ? 10 : 0)); hit(s, 3 + lv * 3); } },
+    bastion: { name: '방벽 돌격', kind: 'atk', cond: 'high', desc: lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv === 2 ? ' +2' : ''}`, fx: (s, v, lv) => hit(s, v + (lv >= 3 || sy(s, 'phalanx') ? s.p.block : Math.floor(s.p.block / 2)) + (lv === 2 ? 2 : 0)) },
     // new in v4: earned through achievements (see LOCKED_CARDS)
     quake:   { name: '지진', kind: 'atk', cond: 'high', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) * 2 : ''} 피해, 적 약화 1턴`, fx: (s, v, lv) => { hit(s, v + (lv - 1) * 2); if (s.e.hp > 0) { s.e.weak += 1; ev(s, 'weak', 1); } } },
     venom:   { name: '맹독', kind: 'atk', cond: 'even', desc: lv => `적에게 걸린 독만큼 독 추가${lv > 1 ? ' +' + (lv - 1) * 2 : ''} (최소 ${2 + lv})`, fx: (s, v, lv) => poisonE(s, Math.max(2 + lv, s.e.poison + (lv - 1) * 2)) },
-    link:    { name: '사슬 갑옷', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 연계마다 +${1 + lv}`, fx: (s, v, lv) => guard(s, v + s.chain * (1 + lv)) },
+    link:    { name: '사슬 갑옷', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 연계마다 +${1 + lv}`, fx: (s, v, lv) => guard(s, v + s.chain * (1 + lv + (sy(s, 'chainmail') ? 2 : 0))) },
     pierce:  { name: '관통창', kind: 'atk', cond: 'high', desc: lv => `방어 무시 눈+${2 + lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + 2 + lv * 2, true) },
-    blood:   { name: '피의 칼', kind: 'atk', cond: 'any', desc: lv => `체력 3을 잃고 눈×2${lv > 1 ? '+' + (lv - 1) * 3 : ''} 피해`, fx: (s, v, lv) => { const l = Math.min(3, s.p.hp - 1); if (l > 0) { s.p.hp -= l; ev(s, 'ehurt', l); } hit(s, v * 2 + (lv - 1) * 3); } },
+    blood:   { name: '피의 칼', kind: 'atk', cond: 'any', desc: lv => `체력 3을 잃고 눈×2${lv > 1 ? '+' + (lv - 1) * 3 : ''} 피해`, fx: (s, v, lv) => { const l = Math.min(3, s.p.hp - 1); if (l > 0) { s.p.hp -= l; ev(s, 'ehurt', l); } hit(s, v * 2 + (lv - 1) * 3); if (sy(s, 'fury')) { s.p.str += 1; ev(s, 'str', 1); } } },
     cleanse: { name: '정화', kind: 'heal', cond: 'even', desc: lv => `내 독 모두 제거, 체력 ${lv + 2} 회복`, fx: (s, v, lv) => { if (s.p.poison) ev(s, 'cleanse', s.p.poison); s.p.poison = 0; heal(s, lv + 2); } },
   };
   const STARTER = ['blade', 'blade', 'shield', 'herb'];
@@ -137,6 +137,42 @@
   const FLOORS = 10;
   const ZONES = [null, '이끼 동굴', '이끼 동굴', '이끼 동굴', '잊힌 지하묘지', '잊힌 지하묘지', '잊힌 지하묘지', '불타는 심연', '불타는 심연', '불타는 심연', '군주의 왕좌'];
   let HPMUL = 1.1; // v4: +10% enemy HP to balance the start blessing
+
+  // ---------- rules versions ----------
+  // rv 1: the rules behind share code DD1 (launch to round 5). Never change them: old codes replay with them.
+  // rv 2 (round 6): card and relic combos, weekly rules, share code DD2 for every kind of run.
+  // A run saved without rv is rv 1. Any later rule change adds rv 3 and DD3 and keeps the older paths.
+  const RULES = 2;
+  const rvOf = s => s.rv || 1;
+  // combos (rv 2): having all the listed cards in the deck and relics in the bag turns on a small bonus
+  const SYN = {
+    poison:    { name: '독 묻은 칼', cards: ['sting', 'blade'], desc: '독이 걸린 적에게 공격 피해 +2' },
+    iron:      { name: '철벽', cards: ['shield', 'rampart'], desc: '방어를 얻을 때마다 +1' },
+    lucky:     { name: '행운의 손', cards: ['coin', 'gamble'], desc: '전투 첫 턴에 다시 굴리기 +2' },
+    thunder:   { name: '천둥 연계', cards: ['bolt', 'order'], desc: '연계 중에 쓰는 번개 피해 +4' },
+    frostbite: { name: '동상', cards: ['frost', 'sting'], desc: '약해진 적은 독 피해 +2' },
+    fury:      { name: '피 끓는 분노', cards: ['rage', 'blood'], desc: '피의 칼을 쓰면 이번 전투 힘 +1' },
+    pact:      { name: '피의 계약', cards: ['leech'], relics: ['chalice'], desc: '흡혈 송곳 회복 +2' },
+    goldrush:  { name: '황금광', cards: ['midas'], relics: ['purse'], desc: '황금 손 골드 +10' },
+    phalanx:   { name: '방진 돌격', cards: ['bastion'], relics: ['plate'], desc: '방벽 돌격이 늘 내 방어 전부만큼 피해' },
+    twinfang:  { name: '쌍둥이 이빨', cards: ['twin'], relics: ['fang'], desc: '흡혈 이빨이 8 이상 피해에도 발동' },
+    crown:     { name: '가시 왕관', cards: ['thorn'], relics: ['vine'], desc: '반격 피해 +2' },
+    hexbomb:   { name: '여섯의 축복', cards: ['bomb'], relics: ['sixth'], desc: '육각 폭탄 피해 +6' },
+    sand:      { name: '느린 모래', cards: ['rewind'], relics: ['glass'], desc: '모래시계 방어가 주사위마다 4' },
+    chainmail: { name: '사슬 갑주', cards: ['link'], relics: ['ring'], desc: '사슬 갑옷이 연계마다 방어 +2 더' },
+  };
+  const sy = (s, id) => rvOf(s) >= 2 && !!(s.syn && s.syn.indexOf(id) >= 0);
+  // weekly rules (rv 2): one twist per week, the same for everyone. The order is part of DD2: never reorder.
+  const MUTS = {
+    swift: { name: '서두르는 손', desc: '턴마다 다시 굴리기 +1, 대신 적 체력 +8%' },
+    glass: { name: '유리 대포', desc: '모든 공격 피해 +3, 대신 최대 체력 40% 감소' },
+    chain: { name: '연계 축제', desc: '연계 최대치 +3, 연계 효과 +1, 대신 적 체력 +20%' },
+    rich:  { name: '부자 출발', desc: '골드 120으로 시작, 대신 상점 가격 +25%' },
+    relic: { name: '유물 사냥', desc: '무작위 유물 둘로 시작, 대신 최대 체력 −15' },
+    heavy: { name: '무거운 주사위', desc: '주사위에 1과 2가 나오지 않음, 대신 적 공격 +15%' },
+  };
+  const MUT_ORDER = ['chain', 'glass', 'rich', 'heavy', 'swift', 'relic'];
+  const mut = (s, id) => rvOf(s) >= 2 && s.mut === id;
   // early floors hit harder than the base curve so the first zones are not a free walk
   const TUNE = { dmg: [1, 1.7, 1.7, 1.28, 1.7, 1.6, 1.0, 1, 1, 1, 0.82], hp: [1, 1.4, 1.4, 1.15, 1.35, 1.3, 0.92, 1, 1, 1, 0.84] };
   function isFork(f) { return f > 1 && f < FLOORS && f % 3 !== 0; }
@@ -146,20 +182,20 @@
   function has(s, r) { return s.relics.includes(r); }
   function isAttackIntent(it) { return it && (it.t === 'atk' || it.t === 'multi' || it.t === 'atkblock'); }
   function hit(s, raw, pierce) {
-    let d = raw + s.p.str + (has(s, 'whet') ? 1 : 0) + s.p.charge; s.p.charge = 0;
+    let d = raw + s.p.str + (has(s, 'whet') ? 1 : 0) + s.p.charge + (mut(s, 'glass') ? 3 : 0) + (sy(s, 'poison') && s.e.poison > 0 ? 2 : 0); s.p.charge = 0;
     d = Math.max(0, d);
     let dealt = d;
     if (!pierce && s.e.block > 0) { const b = Math.min(s.e.block, d); s.e.block -= b; dealt = d - b; }
     s.e.hp = Math.max(0, s.e.hp - dealt);
     s.stats.dmg += dealt; if (dealt > (s.stats.bigHit || 0)) s.stats.bigHit = dealt;
     ev(s, 'hit', dealt, { raw: d });
-    if (dealt >= 12 && has(s, 'fang') && s.p.hp < s.p.maxHp) heal(s, 2);
+    if (dealt >= (sy(s, 'twinfang') ? 8 : 12) && has(s, 'fang') && s.p.hp < s.p.maxHp) heal(s, 2);
     const sp = ENEMIES[s.e.id].spikes;
     if (sp && s.p.hp > 1) { const l = Math.min(sp, s.p.hp - 1); s.p.hp -= l; ev(s, 'spikes', l); }
     checkEnrage(s);
     return dealt;
   }
-  function guard(s, v) { s.p.block += v; ev(s, 'block', v); }
+  function guard(s, v) { if (sy(s, 'iron')) v += 1; s.p.block += v; ev(s, 'block', v); }
   function heal(s, v) { const before = s.p.hp; s.p.hp = Math.min(s.p.maxHp, s.p.hp + v); ev(s, 'heal', s.p.hp - before); }
   function poisonE(s, v) { const n = v + (has(s, 'jar') ? 2 : 0) + (s.hero === 'alchemist' ? 1 : 0); s.e.poison += n; ev(s, 'poison', n); }
   function gainGold(s, n) { s.gold += n; ev(s, 'gold', n); }
@@ -174,7 +210,7 @@
   }
 
   function scaleIntent(s, it) {
-    const f = (1 + 0.08 * s.asc + (s.floor - 1) * 0.04) * TUNE.dmg[s.floor];
+    const f = (1 + 0.08 * s.asc + (s.floor - 1) * 0.04) * TUNE.dmg[s.floor] * (mut(s, 'heavy') ? 1.15 : 1);
     const m = v => Math.max(1, Math.round(v * f));
     const out = { t: it[0] };
     if (it[0] === 'multi') { out.v = m(it[1]); out.n = it[2]; }
@@ -205,12 +241,18 @@
       e: null, rewards: null, doors: null, shop: null, event: null, room: null,
       stats: { dmg: 0, turns: 0, kills: 0, gold: 0, bestChain: 0, bigHit: 0, poisonDmg: 0, elites: 0, shops: 0, flawless: 0 }, inp: '',
       unlocked: (opts.unlocked || []).filter(id => LOCKED_CARDS.includes(id)), boons: null,
+      rv: opts.rv === 1 ? 1 : RULES,
     };
+    if (s.rv >= 2) { s.syn = []; if (MUTS[opts.mut]) s.mut = opts.mut; }
     s.rng = rng(s.seed);
     const H = HEROES[s.hero];
     s.p.hp = s.p.maxHp = H.hp;
     s.cards = H.cards.map(id => ({ id, lv: 1, used: false }));
     if (s.asc >= 3) { s.p.maxHp -= 5; s.p.hp -= 5; }
+    if (mut(s, 'glass')) s.p.hp = s.p.maxHp = Math.round(s.p.maxHp * 0.6);
+    if (mut(s, 'rich')) s.gold = 120;
+    if (mut(s, 'relic')) { s.p.hp = s.p.maxHp -= 15; for (let k = 0; k < 2; k++) addRelic(s, s.rng.pick(Object.keys(RELICS).filter(r => r !== 'phoenix' && !s.relics.includes(r)))); }
+    refreshSyn(s);
     if (opts.boon === false) startCombat(s);
     else { s.phase = 'boon'; s.boons = makeBoons(s); }
     return s;
@@ -219,7 +261,7 @@
     const id = forceId || s.rng.pick(FLOOR_POOL[s.floor]);
     const d = ENEMIES[id];
     const hpF = HPMUL * TUNE.hp[s.floor] * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
-    const hp = Math.round(d.hp * hpF);
+    const hp = Math.round(d.hp * hpF * (mut(s, 'swift') ? 1.08 : mut(s, 'chain') ? 1.2 : 1));
     return { id, name: d.name, maxHp: hp, hp, block: d.armor || 0, str: 0, poison: 0, weak: 0, step: s.rng.int(d.boss ? 1 : d.pat.length), intent: null, elite: !!d.elite, boss: !!d.boss, enraged: false };
   }
   function nextIntent(s) {
@@ -237,7 +279,7 @@
     ev(s, 'combat', s.floor, { name: s.e.name, id: s.e.id });
     startTurn(s);
   }
-  function rollDie(s) { let v = 1 + s.rng.int(6); if (has(s, 'weight') && v === 1) v = 2 + s.rng.int(5); return v; }
+  function rollDie(s) { let v = 1 + s.rng.int(6); if (has(s, 'weight') && v === 1) v = 2 + s.rng.int(5); if (v <= 2 && mut(s, 'heavy')) v = 3 + s.rng.int(4); return v; }
   function startTurn(s) {
     s.turn++; s.stats.turns++;
     s.p.thornsTurn = 0; s.firstPlaced = false; s.chain = 0; s.lastV = null;
@@ -249,7 +291,7 @@
     s.p.sealNext = 0;
     for (let k = 0; k < seal; k++) { const free = s.dice.map((d, i) => i).filter(i => !s.dice[i].seal); s.dice[s.rng.pick(free)].seal = true; }
     if (seal) ev(s, 'sealed', seal);
-    s.rerolls = 2 + (has(s, 'clover') ? 1 : 0) + (s.hero === 'gambler' ? 1 : 0) + (s.diceBoon && s.floor <= s.diceBoon ? 1 : 0);
+    s.rerolls = 2 + (has(s, 'clover') ? 1 : 0) + (s.hero === 'gambler' ? 1 : 0) + (s.diceBoon && s.floor <= s.diceBoon ? 1 : 0) + (mut(s, 'swift') ? 1 : 0) + (s.turn === 1 && sy(s, 'lucky') ? 2 : 0);
     s.cards.forEach(c => c.used = false);
     ev(s, 'roll');
   }
@@ -272,11 +314,11 @@
     if (!canPlace(s, di, ci)) return false;
     const d = s.dice[di], c = s.cards[ci];
     const raw = d.v;
-    const cmax = CHAIN_MAX + (has(s, 'ring') ? 2 : 0);
+    const cmax = CHAIN_MAX + (has(s, 'ring') ? 2 : 0) + (mut(s, 'chain') ? 3 : 0);
     s.chain = chainFor(s, raw) ? Math.min(cmax, s.chain + 1) : 0;
     s.lastV = raw;
     s.stats.bestChain = Math.max(s.stats.bestChain, s.chain);
-    let v = raw + (s.chain ? s.chain + (has(s, 'ring') ? 1 : 0) : 0);
+    let v = raw + (s.chain ? s.chain + (has(s, 'ring') ? 1 : 0) + (mut(s, 'chain') ? 1 : 0) : 0);
     if (has(s, 'comet') && !s.firstPlaced) v += 2;
     s.firstPlaced = true;
     d.used = true; d.lock = false; c.used = true;
@@ -287,9 +329,9 @@
   }
   function endTurn(s) {
     if (s.phase !== 'turn') return false;
-    if (has(s, 'glass')) { const n = s.dice.filter(d => !d.used && !d.seal).length; if (n) guard(s, n * 3); }
+    if (has(s, 'glass')) { const n = s.dice.filter(d => !d.used && !d.seal).length; if (n) guard(s, n * (sy(s, 'sand') ? 4 : 3)); }
     // enemy poison ticks at end of player turn
-    if (s.e.poison > 0) { s.e.hp = Math.max(0, s.e.hp - s.e.poison); ev(s, 'epoison', s.e.poison); s.stats.dmg += s.e.poison; s.stats.poisonDmg = (s.stats.poisonDmg || 0) + s.e.poison; s.e.poison--; if (s.e.hp <= 0) { win(s); return true; } checkEnrage(s); }
+    if (s.e.poison > 0) { const pd = s.e.poison + (s.e.weak > 0 && sy(s, 'frostbite') ? 2 : 0); s.e.hp = Math.max(0, s.e.hp - pd); ev(s, 'epoison', pd); s.stats.dmg += pd; s.stats.poisonDmg = (s.stats.poisonDmg || 0) + pd; s.e.poison--; if (s.e.hp <= 0) { win(s); return true; } checkEnrage(s); }
     enemyAct(s);
     if (dead(s)) return true;
     if (s.e.hp <= 0) { win(s); return true; }
@@ -305,7 +347,7 @@
     const b = Math.min(s.p.block, dmg); s.p.block -= b; const d = dmg - b;
     s.p.hp = Math.max(0, s.p.hp - d);
     ev(s, 'hurt', d, { blocked: b });
-    const th = s.p.thornsTurn + (has(s, 'vine') ? 2 : 0);
+    let th = s.p.thornsTurn + (has(s, 'vine') ? 2 : 0); if (th > 0 && sy(s, 'crown')) th += 2;
     if (th > 0 && s.e.hp > 0) { s.e.hp = Math.max(0, s.e.hp - th); ev(s, 'thorns', th); checkEnrage(s); }
   }
   function enemyAct(s) {
@@ -355,12 +397,21 @@
       if (replaceIdx == null || !s.cards[replaceIdx]) return false;
       s.cards[replaceIdx] = { id, lv: 1, used: false };
     } else s.cards.push({ id, lv: 1, used: false });
+    refreshSyn(s);
     return true;
   }
   function addRelic(s, id) {
     s.relics.push(id);
     if (id === 'heart') { s.p.maxHp += 12; s.p.hp += 12; }
     ev(s, 'relic', 0, { id });
+    refreshSyn(s);
+  }
+  // turns combos on or off after the deck or the relics change; a newly complete combo sends a 'syn' event
+  function refreshSyn(s) {
+    if (rvOf(s) < 2) return;
+    const ids = s.cards.map(c => c.id), was = s.syn || [];
+    s.syn = Object.keys(SYN).filter(k => (SYN[k].cards || []).every(c => ids.includes(c)) && (SYN[k].relics || []).every(r => s.relics.includes(r)));
+    s.syn.forEach(k => { if (!was.includes(k)) ev(s, 'syn', 0, { id: k }); });
   }
   function pickReward(s, i, replaceIdx) {
     if (s.phase !== 'reward') return false;
@@ -411,7 +462,7 @@
   }
 
   // ---------- shop ----------
-  function price(s, v) { return Math.round(v * (has(s, 'coupon') ? 0.75 : 1) * (s.hero === 'gambler' ? 0.85 : 1)); }
+  function price(s, v) { return Math.round(v * (has(s, 'coupon') ? 0.75 : 1) * (s.hero === 'gambler' ? 0.85 : 1) * (mut(s, 'rich') ? 1.25 : 1)); }
   function makeShop(s) {
     const pool = cardPool(s);
     const items = [];
@@ -438,7 +489,7 @@
     if (it.kind === 'card') { if (!addCard(s, it.id, arg)) return false; }
     else if (it.kind === 'relic') addRelic(s, it.id);
     else if (it.kind === 'upgrade') { const c = s.cards[arg]; if (!c || c.lv >= MAX_LV) return false; c.lv++; }
-    else if (it.kind === 'remove') { if (!s.cards[arg]) return false; s.cards.splice(arg, 1); }
+    else if (it.kind === 'remove') { if (!s.cards[arg]) return false; s.cards.splice(arg, 1); refreshSyn(s); }
     else if (it.kind === 'heal') { heal(s, it.v); }
     s.gold -= it.price; it.sold = true;
     ev(s, 'buy', it.price, { kind: it.kind });
@@ -613,8 +664,44 @@
   function validDay(k) { const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100, t = new Date(y, m - 1, d); return y >= 2000 && y <= 9999 && t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d; }
   function daySeed(k) { return hashStr('dd-daily-' + k); }
   function dailySeed(date) { return daySeed(dayKey(date)); }
-  // The rules of a daily run. Part of share code version DD1: never change them, add DD2 instead.
-  function newDaily(k) { const s = newRun(daySeed(k), { daily: true, hero: 'wanderer', asc: 0, unlocked: [] }); s.dayKey = k; return s; }
+  // The rules of a daily run. newDaily(k) with no rv is the DD1 daily: never change it. The game plays rv 2 dailies (DD2).
+  function newDaily(k, rv) { const s = newRun(daySeed(k), { daily: true, hero: 'wanderer', asc: 0, unlocked: [], rv: rv === 2 ? 2 : 1 }); s.dayKey = k; return s; }
+  // ---------- this week's challenge (rv 2): weeks start on Monday (device date) ----------
+  function keyDate(k) { return new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100); }
+  function weekOf(k) { const d = keyDate(k); return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7)); }
+  function weekKey(date) { return weekOf(dayKey(date)); }
+  function isMonday(k) { return validDay(k) && keyDate(k).getDay() === 1; }
+  // the twist rotates through MUT_ORDER, counted in whole weeks from Monday 2026-12-14
+  function weekMut(wk) { const d = keyDate(wk), n = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 14)) / 6048e5); return MUT_ORDER[((n % MUT_ORDER.length) + MUT_ORDER.length) % MUT_ORDER.length]; }
+  function newWeekly(wk) { const s = newRun(hashStr('dd-weekly-' + wk), { hero: 'wanderer', asc: 0, unlocked: [], rv: 2, mut: weekMut(wk) }); s.weekly = true; s.weekKey = wk; return s; }
+  // ---------- run specs (DD2): enough to rebuild the very same start anywhere ----------
+  // d<YYYYMMDD> daily · w<YYYYMMDD of Monday> weekly · s<seed base36>.<hero>.<ascension>.<unlocked cards bits>
+  const HERO_ORDER = ['wanderer', 'guardian', 'gambler', 'alchemist']; // part of DD2: only ever append
+  function specOf(s) {
+    if (!s) return null;
+    if (rvOf(s) < 2) return s.daily && s.dayKey ? 'd' + s.dayKey : null;
+    if (s.weekly) return 'w' + s.weekKey;
+    if (s.daily) return 'd' + s.dayKey;
+    const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
+    return 's' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + s.asc + '.' + mask.toString(36);
+  }
+  function fromSpec(spec) {
+    let m = /^d(\d{8})$/.exec(spec || '');
+    if (m) return validDay(+m[1]) ? newDaily(+m[1], 2) : null;
+    if ((m = /^w(\d{8})$/.exec(spec || ''))) return isMonday(+m[1]) ? newWeekly(+m[1]) : null;
+    if ((m = /^s([0-9a-z]{1,7})\.(\d)\.(\d{1,2})\.([0-9a-v])$/.exec(spec || ''))) {
+      const seed = parseInt(m[1], 36), hero = HERO_ORDER[+m[2]], asc = +m[3], mask = parseInt(m[4], 36);
+      if (!(seed <= 0xffffffff) || !hero || asc > 10) return null;
+      return newRun(seed, { hero, asc, rv: 2, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)) });
+    }
+    return null;
+  }
+  // a fresh run for a code's version and spec (DD1 = the old daily rules)
+  function runFor(ver, spec) {
+    if (ver === 'DD1') { const k = +String(spec || '').replace(/^d/, ''); return /^d?\d{8}$/.test(spec || '') && validDay(k) ? newDaily(k, 1) : null; }
+    if (ver === 'DD2') return fromSpec(spec);
+    return null;
+  }
 
   // ---------- input log: every successful player action is written to s.inp ----------
   // One letter per action, then a fixed number of base-36 digits ('_' = no value).
@@ -655,28 +742,35 @@
     }
     return s;
   }
-  // share code: DD1-<YYYYMMDD>-<score>-<inputs>-<check>. The check only catches copy mistakes; the replay is the real proof.
-  const CODE_V = 'DD1';
+  // share codes. The check only catches copy mistakes; the replay is the real proof.
+  //  DD1-<YYYYMMDD>-<score>-<inputs>-<check>   daily runs with rv 1 rules (launch to round 5)
+  //  DD2-<spec>-<score>-<inputs>-<check>       any run with rv 2 rules (daily, weekly or free; see specOf)
+  const CODE_V = 'DD2';
   const codeCheck = body => (hashStr(body) % 1679616).toString(36).padStart(4, '0');
   function shareCode(s) {
-    if (!s || !s.daily || !s.dayKey || typeof s.inp !== 'string' || (s.phase !== 'won' && s.phase !== 'lost')) return null;
-    const body = [CODE_V, s.dayKey, score(s), s.inp || ''].join('-');
+    if (!s || typeof s.inp !== 'string' || (s.phase !== 'won' && s.phase !== 'lost')) return null;
+    let body;
+    if (rvOf(s) < 2) { if (!s.daily || !s.dayKey) return null; body = ['DD1', s.dayKey, score(s), s.inp].join('-'); }
+    else { const sp = specOf(s); if (!sp) return null; body = ['DD2', sp, score(s), s.inp].join('-'); }
     return body + '-' + codeCheck(body);
   }
   // Pure: no DOM, no storage. A future server can run this same function on a pasted code.
   function verifyCode(code) {
-    const m = /^(DD\d+)-(\d{8})-(\d{1,7})-([0-9a-z_A-Z]{0,20000})-([0-9a-z]{4})$/.exec(String(code || '').trim());
+    const m = /^(DD\d+)-([0-9a-z.]{1,40})-(\d{1,7})-([0-9a-z_A-Z]{0,20000})-([0-9a-z]{4})$/.exec(String(code || '').trim());
     if (!m) return { ok: false, err: 'form' };
-    const [, ver, dk, sc, inp, chk] = m;
-    if (ver !== CODE_V) return { ok: false, err: 'version', ver };
-    if (codeCheck([ver, dk, sc, inp].join('-')) !== chk) return { ok: false, err: 'check' };
-    const k = +dk; if (!validDay(k)) return { ok: false, err: 'date' };
-    const s = newDaily(k);
-    if (!replay(s, inp)) return { ok: false, err: 'replay', day: k };
-    if (s.phase !== 'won' && s.phase !== 'lost') return { ok: false, err: 'unfinished', day: k };
+    const [, ver, spec, sc, inp, chk] = m;
+    if (ver !== 'DD1' && ver !== 'DD2') return { ok: false, err: 'version', ver };
+    if (ver === 'DD1' && !/^\d{8}$/.test(spec)) return { ok: false, err: 'form' };
+    if (codeCheck([ver, spec, sc, inp].join('-')) !== chk) return { ok: false, err: 'check' };
+    const dm = /^d?(\d{8})$/.exec(spec), day = dm && (ver === 'DD1' || spec[0] === 'd') ? +dm[1] : undefined;
+    const s = runFor(ver, spec);
+    if (!s) return { ok: false, err: /^[dw]?\d{8}$/.test(spec) ? 'date' : 'form' };
+    if (!replay(s, inp)) return { ok: false, err: 'replay', day };
+    if (s.phase !== 'won' && s.phase !== 'lost') return { ok: false, err: 'unfinished', day };
     const real = score(s);
-    if (real !== +sc) return { ok: false, err: 'score', day: k, claimed: +sc, score: real };
-    return { ok: true, day: k, score: real, floor: s.floor, won: s.phase === 'won', kills: s.stats.kills, bestChain: s.stats.bestChain, path: s.path.slice() };
+    if (real !== +sc) return { ok: false, err: 'score', day, claimed: +sc, score: real };
+    return { ok: true, ver, spec: ver === 'DD1' ? spec : spec, kind: s.weekly ? 'weekly' : s.daily ? 'daily' : 'free', day, week: s.weekKey, mut: s.mut, hero: s.hero, asc: s.asc,
+      score: real, floor: s.floor, won: s.phase === 'won', kills: s.stats.kills, bestChain: s.stats.bestChain, path: s.path.slice() };
   }
 
   G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
@@ -684,7 +778,7 @@
     newRun, canPlace, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
-    act, replay, shareCode, verifyCode, CODE_V,
+    act, replay, shareCode, verifyCode, CODE_V, RULES, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
     chooseBoon: (s, i) => act(s, 'O', [i]), toggleLock: (s, i) => act(s, 'L', [i]), reroll: s => act(s, 'R'),
     place: (s, di, ci) => act(s, 'P', [di, ci]), endTurn: s => act(s, 'E'), pickReward: (s, i, r) => act(s, 'W', [i, r]),
     skipReward: s => act(s, 'S'), chooseDoor: (s, i) => act(s, 'D', [i]), leaveRoom: s => act(s, 'X'), buy: (s, i, a) => act(s, 'B', [i, a]),
