@@ -471,5 +471,50 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(dk && dk.flawless === false, 'a fight where HP was lost is not flawless');
 }
 
+// 9. round 13: golden die, first-run pair
+{
+  const B = require('./bot.js');
+  const step = r => { if (r.phase === 'turn') B.botTurn(DD, r); else if (r.phase === 'reward') B.botReward(DD, r); else B.botRoom(DD, r); return DD.drain(r); };
+  // play until the run ends; tapGold: tap the golden die at the start of each golden fight
+  const play = (r, tapGold, log) => { let k = 0, gf = -1; while (r.phase !== 'won' && r.phase !== 'lost' && k++ < 20000) {
+    if (r.phase === 'turn' && r.stage.gf !== gf) { gf = r.stage.gf; if (log) log.push(r.stage.gold); if (tapGold && r.stage.gold === 1) DD.goldTap(r); }
+    step(r); } return r; };
+  // how often: every two or three fights, never the first
+  const log = []; play(DD.newChain({ seed: 41 }), false, log);
+  let gaps = [], last = 0; log.forEach((g, i) => { if (g) { gaps.push(i + 1 - last); last = i + 1; } });
+  check(log.length > 6 && log[0] === 0 && gaps.every((g, i) => i === 0 ? g >= 2 && g <= 3 : g >= 2 && g <= 3), `a golden die comes every 2 or 3 fights, never in the first (${gaps.join(',')})`);
+  // tapping it changes nothing about the rolls: the dice come from the same rng either way
+  const g1 = DD.newChain({ seed: 52 }), g2 = DD.newChain({ seed: 52 });
+  let k = 0; while (!(g1.phase === 'turn' && g1.stage.gold === 1) && k++ < 3000) { step(g1); step(g2); }
+  check(g1.stage.gold === 1 && g2.stage.gold === 1 && JSON.stringify(g1.dice) === JSON.stringify(g2.dice), 'two runs on one seed reach the same golden fight');
+  const r0 = g1.rerolls, kind = g1.stage.gk;
+  check(DD.GOLD_KINDS.includes(kind) && DD.goldTap(g1) === true && DD.goldTap(g1) === false && g1.stage.gold === 2, 'the golden die can be tapped once per fight');
+  check(kind === 'roll' ? g1.rerolls === r0 + 2 : g1.stage.gx === 1, 'its gift is two rerolls or double damage this turn (' + kind + ')');
+  check(DD.goldTap(DD.newChain({ seed: 52 })) === false, 'no golden die, no tap');
+  // double damage: the same hit is twice as strong (before block)
+  { const a = DD.newChain({ seed: 11 }); a.e.block = 0; a.e.hp = 99999; a.dice.forEach(d => { d.v = 6; }); DD.drain(a);
+    const atk = a.cards.findIndex(c => DD.CARDS[c.id].kind === 'atk'), s0 = DD.serialize(a);
+    DD.place(a, 0, atk); const h1 = DD.drain(a).find(e => e.type === 'hit');
+    const b = DD.restore(s0); b.stage.gold = 1; b.stage.gk = 'x2'; DD.goldTap(b); DD.place(b, 0, atk); const h2 = DD.drain(b).find(e => e.type === 'hit');
+    check(h1 && h2 && Math.abs(h2.v - h1.v * 2) <= 1 && h2.calc.hm === h1.calc.hm * 2, `double damage doubles the hit (${h1 && h1.v} → ${h2 && h2.v})`);
+    DD.endTurn(b); check(b.phase !== 'turn' || !b.stage.gx, 'double damage ends with the turn'); }
+  // a run where the golden die was tapped still makes a share code that replays and checks out
+  { const r = play(DD.newChain({ seed: 63 }), true), c = DD.shareCode(r), v = DD.verifyCode(c);
+    check(/G/.test(r.inp) && v.ok && v.score === DD.mapScore(r), 'a run with golden taps makes a code that checks out'); }
+  // first run: the first two rolls of the first fight always hold a pair; the flag rides in the code
+  let allPair = true, other = 0;
+  for (let i = 0; i < 200; i++) {
+    const f = DD.newChain({ seed: 5000 + i, first: true }); if (DD.handOf(f.dice.map(d => d.v)) === 'none') allPair = false;
+    const atk = f.cards.findIndex(c => DD.CARDS[c.id].kind === 'atk'); f.e.hp = 99999; DD.place(f, 0, atk); DD.endTurn(f);
+    if (f.phase === 'turn' && f.turn === 2 && DD.handOf(f.dice.map(d => d.v)) === 'none') allPair = false;
+    if (DD.handOf(DD.newChain({ seed: 5000 + i }).dice.map(d => d.v)) === 'none') other++;
+  }
+  check(allPair && other > 5, `a first run starts with a pair on its first two rolls (${other} of 200 other runs did not)`);
+  const fr = DD.newChain({ seed: 77, first: true }), spec = DD.specOf(fr);
+  check(/\.1$/.test(spec) && DD.fromMapSpec(spec).stage.nb === 1 && !DD.fromMapSpec(DD.specOf(DD.newChain({ seed: 77 }))).stage.nb, 'the first-run mark rides in the run spec');
+  { const c = DD.shareCode(play(DD.newChain({ seed: 78, first: true }), true)), v = DD.verifyCode(c); check(v.ok, 'a first run makes a code that checks out'); }
+  const old = DD.newChain({ seed: 79 }); check(!/\.1$/.test(DD.specOf(old)) && DD.fromMapSpec(DD.specOf(old)), 'specs without the mark still read as before');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

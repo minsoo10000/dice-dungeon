@@ -235,7 +235,9 @@
       const h = handVal(s, s.hand ? s.hand.id : 'none'), pa = (s.pw ? s.pw.atk : 1) * (1 + RELIC_SHINE * shineN(s));
       if (s.hand && LEGEND.includes(s.hand.id)) pierce = true; // a legendary hand: every hit this turn ignores block
       calc = { base: raw, add, hb: h.b, hm: h.m, pw: pa, hand: s.hand ? s.hand.id : 'none' };
-      d = fin(Math.round((d + h.b) * h.m * pa));
+      const gx = s.stage.gx ? 2 : 1; // round 13: the golden die's double damage for this turn
+      if (gx > 1) calc.hm = fin(h.m * gx);
+      d = fin(Math.round((d + h.b) * h.m * gx * pa));
     } else if (s.pw) d = fin(Math.round(d * s.pw.atk));
     let dealt = d;
     if (!pierce && s.e.block > 0) { const b = Math.min(s.e.block, d); s.e.block -= b; dealt = d - b; }
@@ -339,10 +341,12 @@
   function rollDie(s) { let v = 1 + s.rng.int(6); if (has(s, 'weight') && v === 1) v = 2 + s.rng.int(5); if (v <= 2 && mut(s, 'heavy')) v = 3 + s.rng.int(4); return v; }
   function startTurn(s) {
     s.turn++; s.stats.turns++;
-    s.p.thornsTurn = 0; s.firstPlaced = false; s.chain = 0; s.lastV = null; if (s.stage) s.hand = null;
+    s.p.thornsTurn = 0; s.firstPlaced = false; s.chain = 0; s.lastV = null; if (s.stage) { s.hand = null; s.stage.gx = 0; }
     const n = has(s, 'sixth') ? 6 : 5;
     s.dice = []; for (let i = 0; i < n; i++) s.dice.push({ v: rollDie(s), lock: false, used: false, seal: false });
     if (has(s, 'loaded')) s.dice[0].v = 6;
+    // round 13: a player's very first run starts with a pair on the first two rolls, so the first hand scores at once
+    if (s.stage && s.stage.nb && !s.stage.done.length && s.stage.i === 0 && s.turn <= 2 && handOf(s.dice.map(x => x.v)) === 'none') s.dice[1].v = s.dice[0].v;
     const seal = has(s, 'charm') ? 0 : Math.min(s.p.sealNext, n - 2);
     if (s.p.sealNext && has(s, 'charm')) ev(s, 'charm', s.p.sealNext);
     s.p.sealNext = 0;
@@ -847,7 +851,28 @@
   function stageBegin(s) { s.stage.i = 0; s.stage.b = { turns: s.stats.turns, flawless: s.stats.flawless }; s.stage.pk = { bestChain: 0, bigHit: 0 }; }
   function stageFight(s) {
     const f = stageDef(s).fights[s.stage.i];
+    goldPlan(s);
     s.floor = f.f; startCombat(s, f.id);
+  }
+  // ---------- golden die (round 13, adventure map only) ----------
+  // Every two or three fights a golden die drifts across the screen; a tap on it gives one small gift for that turn.
+  // Which fights have one comes from a hash of the seed and the fight number, never from the dice rng, so the rolls stay
+  // the same whether or not it is tapped. Missing it costs nothing.
+  const GOLD_KINDS = ['x2', 'roll'];
+  function goldPlan(s) {
+    const st = s.stage, n = st.gf = fin((st.gf || 0) + 1), gap = n - (st.gl || 0);
+    const due = n >= 2 && gap >= 2 && (gap >= 3 || hashStr('gold.' + s.seed + '.' + n) % 2 === 0);
+    st.gold = due ? 1 : 0;
+    if (due) { st.gl = n; st.gk = GOLD_KINDS[hashStr('goldk.' + s.seed + '.' + n) % GOLD_KINDS.length]; }
+  }
+  function goldTap(s) {
+    const st = s.stage;
+    if (!st || st.gold !== 1 || s.phase !== 'turn' || !s.e || s.e.hp <= 0) return false;
+    st.gold = 2;
+    if (st.gk === 'roll') { s.rerolls += 2; ev(s, 'reroll+', 2); }
+    else st.gx = 1; // every hit this turn deals double
+    ev(s, 'gold', 0, { kind: st.gk });
+    return true;
   }
   const STAGE_HEAL = 0.15, BOSS_HEAL = 0.5;
   // ---------- dice hands (round 10, adventure map only) ----------
@@ -977,6 +1002,7 @@
     s.pw = power(up, lv);
     s.stage = { id: STAGES[0].id, i: 0, run: 1, done: [], bonus, up, lv, runes: 0, xp: 0, hl: {}, hc: {}, shine: [] };
     if (SEASONS[opts.season]) s.stage.ss = opts.season;
+    if (opts.first) s.stage.nb = 1;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -997,16 +1023,16 @@
     const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
     if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1);
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})$/.exec(spec || '');
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3] });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {
@@ -1058,6 +1084,7 @@
     X: [0, s => leaveRoom(s)],
     B: [2, (s, a) => buy(s, a[0], a[1])],
     H: [0, s => rest(s, 'heal')],
+    G: [0, s => goldTap(s)], // round 13: the golden die
     U: [1, (s, a) => rest(s, 'upgrade', a[0])],
     V: [1, (s, a) => eventChoose(s, a[0])],
     Z: [0, s => revive(s)],
@@ -1123,11 +1150,11 @@
     newRun, canPlace, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
-    act, replay, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
+    act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
     chooseBoon: (s, i) => act(s, 'O', [i]), toggleLock: (s, i) => act(s, 'L', [i]), reroll: s => act(s, 'R'),
     place: (s, di, ci) => act(s, 'P', [di, ci]), endTurn: s => act(s, 'E'), pickReward: (s, i, r) => act(s, 'W', [i, r]),
     skipReward: s => act(s, 'S'), chooseDoor: (s, i) => act(s, 'D', [i]), leaveRoom: s => act(s, 'X'), buy: (s, i, a) => act(s, 'B', [i, a]),
     rest: (s, what, ci) => what === 'heal' ? act(s, 'H') : what === 'upgrade' ? act(s, 'U', [ci]) : false,
-    eventChoose: (s, i) => act(s, 'V', [i]), revive: s => act(s, 'Z'),
+    eventChoose: (s, i) => act(s, 'V', [i]), revive: s => act(s, 'Z'), goldTap: s => act(s, 'G'),
     _setHpMul: v => { HPMUL = v; }, _tune: TUNE };
 })(typeof window !== 'undefined' ? window : globalThis);

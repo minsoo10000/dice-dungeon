@@ -141,6 +141,9 @@
     // round 12: a short bright sparkle for a well-played finish, and a little fanfare for a new record mid-run
     praise: () => { [988, 1318, 1760].forEach((f, i) => tone(f, 0.12, 'triangle', 0.04, 0, i * 0.06)); },
     record: () => { [523, 784, 1046].forEach((f, i) => tone(f, 0.16, 'square', 0.035, 0, i * 0.09)); tone(1568, 0.4, 'triangle', 0.04, 0, 0.3); },
+    gold: () => { [1568, 2093, 2637].forEach((f, i) => tone(f, 0.18, 'sine', 0.03, 0, i * 0.12)); },
+    goldGet: () => { [784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.14, 'triangle', 0.045, 0, i * 0.05)); tone(2637, 0.45, 'sine', 0.035, 0, 0.26); },
+    skin: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.2, 'triangle', 0.04, 0, i * 0.08)); },
     legend: () => { tone(98, 0.7, 'sine', 0.08, 130); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.5, 'triangle', 0.045, 0, 0.18 + i * 0.07)); tone(2093, 0.6, 'sine', 0.02, 0, 0.55); },
   };
   const buzz = ms => { if (!store.vib) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
@@ -494,7 +497,11 @@
     at(t, () => { el.querySelector('.sb').textContent = fmt(base); el.querySelector('.sm').textContent = ''; el.querySelector('.st').textContent = ''; el.className = 'score on'; restart(el.querySelector('.sb'), 'pop'); SFX.place(); });
     if (sum !== base) { t += 110; at(t, () => { const b = el.querySelector('.sb'); b.textContent = fmt(sum); restart(b, 'pop'); SFX.chain(2); }); }
     t += 110; at(t, () => { const m = el.querySelector('.sm'); m.textContent = mulTxt(mul); el.classList.add('m'); restart(m, 'pop'); SFX.chain(4); });
-    t += 120; at(t, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(total); el.classList.add('t'); el.classList.toggle('huge', big); el.style.setProperty('--sz', Math.min(2.2, 1 + Math.log10(Math.max(1, total)) * 0.18)); restart(s2, 'slam'); SFX.chain(Math.min(8, 4 + Math.floor(Math.log10(Math.max(1, total))))); });
+    // round 13: the total counts up from the base before it lands, so the multiplier is felt
+    const from = Math.min(sum, total), steps = total - from > 1 ? 6 : 0;
+    t += 120; at(t, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(steps ? from : total); el.classList.add('t'); el.classList.toggle('huge', big); el.style.setProperty('--sz', Math.min(2.2, 1 + Math.log10(Math.max(1, total)) * 0.18)); });
+    for (let k = 1; k <= steps; k++) at(t + k * 45, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(k === steps ? total : Math.round(from + (total - from) * k / steps)); if (k < steps) SFX.chain(Math.min(7, 1 + k)); });
+    t += steps * 45; at(t, () => { const s2 = el.querySelector('.st'); s2.textContent = fmt(total); restart(s2, 'slam'); SFX.chain(Math.min(8, 4 + Math.floor(Math.log10(Math.max(1, total))))); });
     at(t + 520, () => { el.classList.remove('on'); });
     return t + 60;
   }
@@ -524,6 +531,11 @@
     eb.disabled = !live;
     const nothingLeft = live && !S.dice.some((d, di) => S.cards.some((c, ci) => DD.canPlace(S, di, ci)));
     eb.classList.toggle('ready', nothingLeft && !canRoll);
+    // round 13: while the golden die's double damage lasts, a small tag says so on the stage
+    const st = $('stage'), gx = !!(S.stage && S.stage.gx && S.phase === 'turn');
+    let tg = $('gxtag');
+    if (st && gx && !tg) { tg = document.createElement('div'); tg.id = 'gxtag'; tg.className = 'gxtag'; tg.textContent = '황금 ×2'; st.appendChild(tg); }
+    if (tg && !gx) tg.remove();
   }
   let hintTimer = null;
   function updateHint(text, hot) {
@@ -951,14 +963,51 @@
     }).join('');
     return `<div class="sheet supg"><h2>강화</h2><p class="rbal">${UIC.rune}<b>${fmt(store.runes)}</b> 룬 · 쓰러져도 룬은 남아요</p>
       <div class="hlv"><b>${esc(H.name)} Lv ${fmt(L.lv)}</b><span>피해 ×${mulTxt(P.atk)} · 최대 체력 ×${mulTxt(P.hp)}</span><i style="--p:${L.need > 0 ? Math.round(L.into / L.need * 100) : 0}%"></i><small>다음 레벨까지 경험치 ${fmt(L.into)} / ${fmt(L.need)} · 스테이지를 깨면 쌓여요</small></div>
+      ${skinRowHtml()}
       <div class="ulist">${rows}</div>
       <p class="saveinfo">강화와 레벨에는 끝이 없어요. 다음 도전부터 바로 적용돼요.</p>
       <div class="row2"><button class="btn" id="upgClose">닫기</button></div></div>`;
   }
+  // ---------- dice look (round 13) ----------
+  // The dice change look as the permanent upgrades add up: wood, stone, silver, gold, platinum, then the platinum keeps
+  // turning through new colours every 25 levels, with no last look. Only looks: the dice roll the same.
+  const SKINS = [
+    { n: 0, name: '나무 주사위', d1: '#f8e4bc', d2: '#dcb27a', d3: '#b07c44', de: '#835426', p1: '#4a2a12', p2: '#1e0f05', gr: 'repeating-linear-gradient(97deg,#0000 0 5px,#6a3a141a 5px 7px,#0000 7px 12px)' },
+    { n: 5, name: '돌 주사위', d1: '#f1f2f4', d2: '#c6cad1', d3: '#959aa5', de: '#686e7a', p1: '#2e3340', p2: '#10131a', gr: 'radial-gradient(#3a40502a 1px,#0000 1.7px) 0 0/7px 7px' },
+    { n: 15, name: '은 주사위', d1: '#ffffff', d2: '#d6dee8', d3: '#9eacbf', de: '#738299', p1: '#2a3448', p2: '#0c111c', gr: 'linear-gradient(135deg,#fff0 34%,#ffffffc0 47%,#fff0 60%)' },
+    { n: 30, name: '금 주사위', d1: '#fff7cf', d2: '#f6cd55', d3: '#c48d24', de: '#8a5c10', p1: '#5a3204', p2: '#241200', gr: 'linear-gradient(135deg,#fff0 34%,#fffbe6c8 47%,#fff0 60%)' },
+    { n: 50, name: '백금 주사위', d1: '#ffffff', d2: '#e8eef8', d3: '#b5c0d6', de: '#8794b0', p1: '#25304e', p2: '#0a1022', gr: 'linear-gradient(135deg,#ffd6f000 30%,#c8f0ff88 44%,#ffe6b466 54%,#fff0 66%)' },
+  ];
+  const SKIN_STEP = 25;
+  const upgSum = () => DD.UPG_ORDER.reduce((t, id) => t + upgLv(id), 0);
+  function skinOf(sum) {
+    sum = Math.max(0, +sum || 0);
+    let i = 0; while (i + 1 < SKINS.length && sum >= SKINS[i + 1].n) i++;
+    const top = SKINS.length - 1, k = i === top ? Math.floor((sum - SKINS[top].n) / SKIN_STEP) : 0;
+    const name = k ? `${SKINS[top].name} +${fmt(k)}` : SKINS[i].name;
+    const nextAt = i < top ? SKINS[i + 1].n : SKINS[top].n + (k + 1) * SKIN_STEP;
+    const nextName = i < top ? SKINS[i + 1].name : `${SKINS[top].name} +${fmt(k + 1)}`;
+    let v = SKINS[i];
+    if (k) { const h = Math.round((200 + k * 47) % 360); v = { d1: `hsl(${h} 100% 97%)`, d2: `hsl(${h} 72% 86%)`, d3: `hsl(${h} 48% 68%)`, de: `hsl(${h} 38% 50%)`, p1: `hsl(${h} 45% 26%)`, p2: `hsl(${h} 55% 9%)`, gr: SKINS[top].gr }; }
+    return { i, k, id: i + k, name, left: Math.max(1, Math.ceil(nextAt - sum)), nextName, v };
+  }
+  function applySkin() {
+    const r = document.documentElement, v = skinOf(upgSum()).v;
+    ['d1', 'd2', 'd3', 'de', 'p1', 'p2', 'gr'].forEach(k => r.style.setProperty('--' + k, v[k]));
+  }
+  let skinUp = null, skinUpT = null;
+  function skinRowHtml() {
+    const sk = skinOf(upgSum());
+    return `<div class="skinrow"><span class="skinpv">${faceHtml(5)}</span><div><b>${esc(sk.name)}</b><small>강화 ${fmt(sk.left)}번 더 하면 <em>${esc(sk.nextName)}</em></small></div></div>`
+      + (skinUp ? `<div class="skinup" role="status"><span class="skinpv big">${faceHtml(6)}</span><b>주사위가 바뀌었어요!</b><small>${esc(skinUp)}</small></div>` : '');
+  }
   function buyUpg(id) {
     const lv = upgLv(id), c = DD.upgCost(id, lv);
     if (!DD.UPG[id] || store.runes < c) { SFX.bad(); return; }
+    const sk0 = skinOf(upgSum()).id;
     store.runes -= c; store.upg[id] = lv + 1; save(); SFX.place();
+    const sk1 = skinOf(upgSum());
+    if (sk1.id !== sk0) { applySkin(); skinUp = sk1.name; clearTimeout(skinUpT); skinUpT = setTimeout(() => { skinUp = null; const x = document.querySelector('.skinup'); if (x) x.remove(); }, 2800); SFX.skin(); }
     renderOverlay();
     const b = document.querySelector(`[data-upg="${id}"]`), r = b && b.closest('.urow'); if (r) { r.classList.remove('bump'); void r.offsetWidth; r.classList.add('bump'); }
   }
@@ -1202,6 +1251,42 @@
     st.appendChild(d); SFX.praise();
     setTimeout(() => d.remove(), 1500 * SPD());
   }
+  // ---------- golden die (round 13) ----------
+  // In about one fight of every two or three, a golden die drifts slowly across the stage once. One tap gives a small
+  // gift for this turn (the engine picks which: double damage or two more rerolls). Letting it pass costs nothing.
+  let goldTimer = null, goldTries = 0;
+  function goldClear() { clearTimeout(goldTimer); goldTimer = null; const g = $('golddie'); if (g) g.remove(); }
+  function goldSchedule() {
+    goldClear(); goldTries = 0;
+    if (!S || !S.stage || S.stage.gold !== 1) return;
+    goldTimer = setTimeout(goldSpawn, (1800 + Math.random() * 2400) * SPD());
+  }
+  function goldSpawn() {
+    goldTimer = null;
+    if (!S || !S.stage || S.stage.gold !== 1) return;
+    const st = $('stage');
+    if (mode !== 'play' || !st || S.phase !== 'turn' || help || menu || coach >= 0 || busy() || document.hidden) { if (++goldTries < 60) goldTimer = setTimeout(goldSpawn, 1000); return; }
+    const g = document.createElement('button'); g.id = 'golddie'; g.className = 'golddie'; g.type = 'button'; g.setAttribute('aria-label', '황금 주사위');
+    g.innerHTML = `<span class="gdf">${faceHtml(6)}</span>`;
+    g.addEventListener('click', goldClick);
+    g.addEventListener('animationend', e => { if (e.target === g) g.remove(); });
+    st.appendChild(g); SFX.gold();
+  }
+  function goldClick(e) {
+    if (e) e.stopPropagation();
+    const g = $('golddie'); if (!g || g.classList.contains('got')) return;
+    if (mode !== 'play' || !S || !S.stage || !DD.goldTap(S)) { g.remove(); return; }
+    drain(S);
+    g.style.left = g.offsetLeft + 'px'; g.style.opacity = getComputedStyle(g).opacity; g.classList.add('got'); setTimeout(() => g.remove(), 600);
+    const st = $('stage');
+    if (st) {
+      st.querySelectorAll('.praise').forEach(x => x.remove());
+      const d = document.createElement('div'); d.className = 'praise goldfx'; d.setAttribute('role', 'status');
+      d.innerHTML = `<b>황금 주사위!</b><small>${S.stage.gk === 'roll' ? '이번 턴 다시 굴리기 +2' : '이번 턴 피해 ×2'}</small>`;
+      st.appendChild(d); setTimeout(() => d.remove(), 1900 * SPD());
+    }
+    SFX.goldGet(); updateButtons(); updateDice(false); updateCards();
+  }
   // a new record in the middle of a run: the moment the run passes the old best stage, a flag goes up on the stage
   function recordMoment(old) {
     const st = $('stage'); if (!st) return;
@@ -1358,7 +1443,7 @@
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
@@ -1405,6 +1490,7 @@
     buildDice(); updateDice(true); updateCards(); updateHint(); updateButtons();
     const e = S.e;
     at(80, () => { SFX.roll(); if (e.boss) { SFX.door(); quake(10); } });
+    goldSchedule();
     if (S.stage) {
       const D = DD.stageAt(S.stage.id), nf = D.fights.length, last = D.n === 8 && S.stage.i === nf - 1;
       return banner(last ? '보스 등장' : e.elite ? '정예 등장' : DD.stageName(D.id) + (nf > 1 ? ` · ${S.stage.i + 1}/${nf}` : ''), last || e.elite ? e.name : `${DD.chapterAt(D.ch).name} · ${e.name}`, last || e.elite);
@@ -1735,7 +1821,8 @@
   });
 
   const render = () => { if (mode === 'title') buildTitle(); else if (mode === 'boon') renderOverlay(); else { renderPlayAll(); renderOverlay(); } };
-  window.DDUI = { state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };
+  window.DDUI = { _goldSpawn: () => goldSpawn(), _skin: () => skinOf(upgSum()), buyUpg: id => buyUpg(id), state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };
+  applySkin();
   buildTitle();
   checkHash();
   window.addEventListener('hashchange', checkHash);
