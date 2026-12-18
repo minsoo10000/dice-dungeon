@@ -140,7 +140,8 @@
   let ang = [];            // accumulated cube angles per die
   let lastIntentKey = '';
   let relicCount = 0;
-  let adWait = false;
+  let adWait = false, inFight = false; // inFight: a fight is on screen, so no ad may break in
+  window.GameAds && GameAds.setGuard(() => inFight && mode === 'play');
   const busy = () => adWait || Date.now() < busyUntil;
   const SPD = () => store.fast ? 0.55 : 1;
   const hold = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms * SPD()); };
@@ -223,7 +224,7 @@
 
   // ---------- title ----------
   function buildTitle() {
-    clearTimers(); fx.clear();
+    clearTimers(); fx.clear(); inFight = false;
     app.className = 'z1';
     const dk = todayKey(); const dd = store.daily[dk], wr = store.weekly[DD.weekKey()];
     const saved0 = DD.restore(loadRun()), saved = saved0 && !saved0.stage ? saved0 : null, sm = savedMap();
@@ -486,7 +487,7 @@
   function renderPlayAll() { updateTop(); updateStage(); updateRelics(); updateDice(false); updateCards(); updateButtons(); updateHint(); }
 
   // ---------- overlays ----------
-  function showOv(html) { ov.innerHTML = html; ov.classList.add('on'); const sh = ov.querySelector('.sheet'); if (sh) sh.scrollTop = 0; }
+  function showOv(html) { ov.innerHTML = html; ov.classList.add('on'); const sh = ov.querySelector('.sheet'); if (sh) sh.scrollTop = 0; const ar = $('adRes'); if (ar && window.GameAds) GameAds.slot(ar); }
   function hideOv() { ov.classList.remove('on'); ov.innerHTML = ''; }
   function optHtml(attr, i, o) {
     return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
@@ -605,7 +606,7 @@
         ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
         ${(R.ach || []).map(a => `<div class="unlock ach">${UIC.trophy}<span><b>업적 · ${esc(a.t)}</b>${a.card ? ` 새 카드 「${esc(DD.CARDS[a.card].name)}」${josa(DD.CARDS[a.card].name) === '을' ? '이' : '가'} 보상과 상점에 나와요.` : ' ' + esc(a.d)}</span></div>`).join('')}
         ${R.code ? `<p class="saveinfo">${R.dayBest ? (R.newDayBest ? '오늘의 판 새 최고 기록이에요. ' : '오늘의 판 최고 ' + R.dayBest + '점. ') : ''}${R.weekBest ? (R.newWeekBest ? '이번 주 새 최고 기록이에요. ' : '이번 주 최고 ' + R.weekBest + '점. ') : ''}링크를 받은 친구는 같은 판을 그대로 해 볼 수 있고, 이 점수가 진짜인지도 확인할 수 있어요.</p>` : ''}
-        </div>`);
+        <div id="adRes"></div></div>`);
     }
   }
   function shareText() {
@@ -803,7 +804,7 @@
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
       <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
-      </div>`;
+      <div id="adRes"></div></div>`;
   }
   // ---------- permanent upgrades and hero levels (round 9): no top level ----------
   // Runes come from every cleared stage and stay when the hero falls. Each upgrade level costs a little more.
@@ -1160,7 +1161,8 @@
     hold(t + 40);
     at(t, () => {
       const m = modeOf();
-      if (m === 'over') return S.phase === 'lost' && ADS.h5 && DD.canRevive(S) ? offerRevive() : endRun();
+      if (m !== 'play') inFight = false;
+      if (m === 'over') return S.phase === 'lost' && ADS.h5 && DD.canRevive(S) ? offerRevive() : adThen(S.phase === 'lost' ? 'death' : 'result', S.stage ? 'map' : 'floor' + S.floor, endRun);
       if (m !== 'play') { mode = m; picker = null; updateTop(); renderOverlay(); if (m === 'reward') SFX.win(); return; }
       V = snap(); updateStage(); updateButtons(); updateHint();
     });
@@ -1214,6 +1216,7 @@
     else { const f = $('foe'); if (f) f.style.visibility = 'hidden'; const ip = $('intentW'); if (ip) ip.innerHTML = ''; renderOverlay(); }
   }
   function enterCombat() {
+    inFight = true;
     V = snap();
     updateTop(); updateRelics(true);
     $('hero') && $('hero').classList.remove('dead');
@@ -1228,13 +1231,23 @@
     }
     banner(e.boss ? '최종 보스' : e.elite ? '정예 등장' : `${S.floor}층`, e.boss || e.elite ? e.name : `${DD.ZONES[S.floor]} · ${e.name}`, e.boss || e.elite);
   }
+  // let an ad (if any is due) run first, holding input meanwhile; done() always runs once
+  function adThen(kind, name, done) {
+    inFight = false;
+    if (!window.GameAds || !ADS.h5) return done();
+    adWait = true; let ran = false;
+    GameAds.breakAt(kind, name, () => { if (ran) return; ran = true; adWait = false; done(); });
+  }
   function afterRoom() {
+    inFight = false;
     drain(S);
     const m = modeOf();
     sel = -1; picker = null;
     if (m === 'play') {
       mode = 'play'; hideOv();
-      if (ADS.h5 && S.floor >= 3 && !S.stage) { const f = S.floor; adWait = true; return ADS.next('floor' + f, () => { adWait = false; if (S && S.floor === f && mode === 'play') enterCombat(); }); }
+      // a short break only between floors (10-floor run, from floor 3) or between stages (map run), never inside a fight
+      const between = S.stage ? S.stage.i === 0 && S.stage.done.length > 0 : S.floor >= 3;
+      if (ADS.h5 && between) { const f = S.stage ? S.stage.id : S.floor; return adThen('next', S.stage ? 'stage' : 'floor' + f, () => { if (S && (S.stage ? S.stage.id : S.floor) === f && mode === 'play') enterCombat(); }); }
       enterCombat();
     } else { mode = m; updateTop(); updateRelics(true); if (m === 'map') SFX.door(); renderOverlay(); }
   }

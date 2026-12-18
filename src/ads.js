@@ -37,16 +37,17 @@
     d.querySelector('.adfake-b').insertAdjacentHTML('beforeend', '<button class="btn adfake-x">건너뛰기</button>');
     d.querySelector('.adfake-x').onclick = () => { clearInterval(iv); d.remove(); onClose(n <= 0); };
   }
-  let lastBreak = 0;
+  let lastBreak = 0; const demoLast = {};
   // between floors: calls done() exactly once, whether or not an ad showed
-  function next(name, done) {
+  function next(name, done, kind) {
     if (!h5) return done();
     let fin = false, started = false;
     const end = () => { if (fin) return; fin = true; setPlaying(false); done(); };
     if (demo) {
-      if (Date.now() - lastBreak < 60000) return done();
-      lastBreak = Date.now(); setPlaying(true);
-      return demoSheet('층 사이 전면 광고 자리', 2, end);
+      const k = kind || 'next'; // the preview shows each kind of break at most once a minute
+      if (Date.now() - (demoLast[k] || 0) < 60000) return done();
+      demoLast[k] = Date.now(); setPlaying(true);
+      return demoSheet(kind === 'death' ? '쓰러졌을 때 전면 광고 자리' : kind === 'result' ? '결과 화면 전 전면 광고 자리' : '층 사이 전면 광고 자리', 2, end);
     }
     setTimeout(() => { if (!started) end(); }, 1500); // script blocked or no ad ready: carry on
     try {
@@ -94,6 +95,40 @@
     }
     homeEl.hidden = !show;
   }
+
+  // --- one door for every break: window.GameAds.breakAt(kind, name, done) ---
+  // kind is 'death', 'next' or 'result'. Never during play: the game tells us when a fight is on (setGuard),
+  // and a break is skipped then. Live ads wait QUIET after the page opens and keep GAP between breaks.
+  const num = (v, d) => (v == null || v === '' || isNaN(+v) ? d : Math.max(0, +v)) * 1000;
+  const T0 = Date.now(), GAP = num(C.gapSec, 180), QUIET = num(C.quietSec, 150);
+  const KINDS = { death: 1, next: 1, result: 1 };
+  let guard = () => false, breaks = 0;
+  function breakAt(kind, name, done) {
+    done = typeof done === 'function' ? done : () => {};
+    if (!h5 || !KINDS[kind] || guard()) return done();
+    const now = Date.now();
+    if (!demo && (now - T0 < QUIET || (lastBreak && now - lastBreak < GAP))) return done();
+    breaks++;
+    if (!demo) lastBreak = now; // next() keeps its own spacing in the preview
+    return next(kind + '-' + (name || kind), done, kind);
+  }
+  // a display unit inside a death or result screen; nothing at all while ads are off
+  let resEl = null;
+  function slot(el) {
+    const id = demo ? 'demo' : (C.slots || {}).result;
+    if (!on || !id || !el || guard()) return false;
+    if (!resEl) {
+      resEl = document.createElement('aside'); resEl.className = 'adunit adres'; resEl.setAttribute('aria-label', '광고');
+      if (demo) resEl.innerHTML = '<small>광고</small><div class="adfake-box">광고 자리 미리보기 (결과 화면)</div>';
+      else {
+        resEl.innerHTML = '<small>광고</small><ins class="adsbygoogle" style="display:block" data-ad-client="' + client + '" data-ad-slot="' + String(id).replace(/\D/g, '') + '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+      }
+    }
+    el.appendChild(resEl);
+    return true;
+  }
+  window.GameAds = { breakAt, slot, setGuard: f => { guard = typeof f === 'function' ? f : () => false; }, get on() { return on; }, get count() { return breaks; } };
 
   window.DDADS = { on, h5, demo, live, next, reward, home, playing: () => playing, onPlaying: f => listeners.push(f) };
 })();

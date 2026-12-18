@@ -24,7 +24,7 @@ function build() { return `<!doctype html>
    slots.home : 처음 화면 아래 디스플레이 광고 단위 ID (숫자). 비우면 이 자리는 꺼져요
    h5     : 'H5 게임 광고' 승인을 받은 뒤에만 true (층 사이 전면 광고, 보고 부활하는 보상형 광고)
    test   : true 면 H5 광고를 테스트 모드로 불러와요 (주소 끝에 ?adtest=1 을 붙여도 돼요) */
-window.DD_ADS = { client: '', slots: { home: '' }, h5: false, test: false };
+window.DD_ADS = { client: '', slots: { home: '', result: '' }, h5: false, test: false };
 </script>
 <style>
 @font-face{font-family:'Black Han Sans';src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'fonts/bhs-sub.woff2')).toString('base64')}) format('woff2');font-display:swap}
