@@ -19,11 +19,11 @@
       <circle cx="70" cy="40" r="2.6" fill="${O}" stroke="none"/><path d="M73 45 Q71 47 68 46" stroke-width="1.6" fill="none"/>
       <path d="M50 51 C58 58 72 56 79 49 L80 56 C72 64 57 64 48 57 Z" fill="#e0533f"/>
       <path d="M50 55 C42 60 35 58 30 53 L32 62 C39 66 46 64 51 61 Z" fill="#b93d2e"/>
-      <path d="M86 77 L104 26 L111 29 L93 80 Z" fill="url(#hr-b)"/><path d="M104 26 L111 29 L110 20 Z" fill="#dfe8f2"/>
+      <g class="battle-arm"><path d="M86 77 L104 26 L111 29 L93 80 Z" fill="url(#hr-b)"/><path d="M104 26 L111 29 L110 20 Z" fill="#dfe8f2"/>
       <path d="M79 74 L99 82" stroke-width="7"/><path d="M79 74 L99 82" stroke="#d9ae4a" stroke-width="3"/>
       <path d="M88 82 L85 90" stroke-width="6"/><path d="M88 82 L85 90" stroke="#5a3a24" stroke-width="2.5"/>
       <circle cx="89" cy="79" r="5" fill="#f4cda4"/>
-      <path d="M72 62 C80 66 85 72 88 78" fill="none" stroke-width="9"/><path d="M72 62 C80 66 85 72 88 78" fill="none" stroke="#2a9a92" stroke-width="4.5"/>
+      <path d="M72 62 C80 66 85 72 88 78" fill="none" stroke-width="9"/><path d="M72 62 C80 66 85 72 88 78" fill="none" stroke="#2a9a92" stroke-width="4.5"/></g>
     </g>`),
 
     guardian: () => svg(`<defs>${lg('gd-a', '#e9eef5', '#8794a8')}${lg('gd-s', '#3d6fc4', '#1c3a78')}${lg('gd-m', '#c9d2de', '#6f7a8c', 1, 0)}</defs><g ${SW}>
@@ -33,9 +33,9 @@
       <path d="M44 26 C44 14 76 14 76 26 L78 50 C70 58 50 58 42 50 Z" fill="url(#gd-a)"/>
       <path d="M58 32 L76 32 L76 40 L58 40 Z" fill="${O}"/><path d="M62 33 L62 39 M67 33 L67 39 M72 33 L72 39" stroke="#8794a8" stroke-width="1.5"/>
       <path d="M60 14 C54 4 40 4 34 12 C44 12 50 16 52 22 Z" fill="#d9483b"/>
-      <path d="M86 78 L102 40" stroke-width="7"/><path d="M86 78 L102 40" stroke="#6b4a2e" stroke-width="3"/>
+      <g class="battle-arm"><path d="M86 78 L102 40" stroke-width="7"/><path d="M86 78 L102 40" stroke="#6b4a2e" stroke-width="3"/>
       <circle cx="104" cy="36" r="9" fill="url(#gd-m)"/><path d="M104 23 L104 27 M117 36 L113 36 M95 27 L98 30 M113 27 L110 30" stroke-width="3"/>
-      <circle cx="88" cy="78" r="5" fill="#c9d2de"/>
+      <circle cx="88" cy="78" r="5" fill="#c9d2de"/></g>
       <path d="M22 52 L52 52 L52 82 C52 96 38 104 37 106 C36 104 22 96 22 82 Z" fill="url(#gd-s)"/>
       <path d="M37 58 L37 98 M26 70 L48 70" stroke="#e8c35a" stroke-width="4"/><path d="M22 52 L52 52" stroke-width="3"/>
     </g>`),
@@ -50,8 +50,8 @@
       <path d="M56 36 L62 36" stroke-width="2"/>
       <path d="M30 30 C40 26 80 24 92 28 C84 32 40 34 30 30 Z" fill="url(#gb-h)"/>
       <path d="M46 28 C46 12 74 10 76 26 Z" fill="url(#gb-h)"/><path d="M46 24 L76 22" stroke="#d9483b" stroke-width="4"/>
-      <path d="M86 70 L92 52" stroke-width="7"/><path d="M86 70 L92 52" stroke="#f4cda4" stroke-width="3"/>
-      <g transform="rotate(-16 98 42)"><rect x="88" y="32" width="20" height="20" rx="4" fill="#fffaf0"/><circle cx="93" cy="37" r="2" fill="#a8162a" stroke="none"/><circle cx="98" cy="42" r="2" fill="#a8162a" stroke="none"/><circle cx="103" cy="47" r="2" fill="#a8162a" stroke="none"/></g>
+      <g class="battle-arm"><path d="M86 70 L92 52" stroke-width="7"/><path d="M86 70 L92 52" stroke="#f4cda4" stroke-width="3"/>
+      <g transform="rotate(-16 98 42)"><rect x="88" y="32" width="20" height="20" rx="4" fill="#fffaf0"/><circle cx="93" cy="37" r="2" fill="#a8162a" stroke="none"/><circle cx="98" cy="42" r="2" fill="#a8162a" stroke="none"/><circle cx="103" cy="47" r="2" fill="#a8162a" stroke="none"/></g></g>
       <path d="M44 70 L30 84" stroke-width="7"/><path d="M44 70 L30 84" stroke="#7a3aa8" stroke-width="3"/>
       <path d="M30 84 L18 96 L22 100 L34 88 Z" fill="#dfe8f2"/>
     </g>`),
@@ -66,11 +66,11 @@
       <circle cx="63" cy="37" r="4.5" fill="#ffd36b"/><circle cx="71" cy="37" r="4.5" fill="#ffd36b"/><path d="M56 36 L59 37 M67.5 37 L66.5 37" stroke-width="2"/>
       <circle cx="63" cy="37" r="1.6" fill="${O}" stroke="none"/><circle cx="71" cy="37" r="1.6" fill="${O}" stroke="none"/>
       <path d="M64 45 Q68 47 71 44" stroke-width="1.6" fill="none"/>
-      <path d="M76 66 C84 64 88 60 90 56" fill="none" stroke-width="8"/><path d="M76 66 C84 64 88 60 90 56" fill="none" stroke="#2e7046" stroke-width="4"/>
+      <g class="battle-arm"><path d="M76 66 C84 64 88 60 90 56" fill="none" stroke-width="8"/><path d="M76 66 C84 64 88 60 90 56" fill="none" stroke="#2e7046" stroke-width="4"/>
       <path d="M90 34 L98 34 L98 44 C108 48 110 62 102 68 C96 72 90 72 86 68 C80 62 82 48 90 44 Z" fill="#cfe9f5" fill-opacity=".9"/>
       <path d="M85 56 C90 54 98 58 104 56 C104 64 98 70 92 69 C88 68 85 62 85 56 Z" fill="url(#al-p)" stroke="none" class="pulse"/>
       <path d="M88 30 L100 30" stroke-width="4"/>
-      <circle cx="94" cy="22" r="3" fill="#b6ff5a" stroke="none" class="flick"/><circle cx="99" cy="14" r="2" fill="#b6ff5a" stroke="none" class="flick"/>
+      <circle cx="94" cy="22" r="3" fill="#b6ff5a" stroke="none" class="flick"/><circle cx="99" cy="14" r="2" fill="#b6ff5a" stroke="none" class="flick"/></g>
     </g>`),
 
     slime: () => svg(`<defs>${rg('sl-g', '#c9ff8a', '#3f9e47')}</defs><g ${SW}>

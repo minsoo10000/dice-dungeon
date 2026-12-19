@@ -1372,7 +1372,12 @@
     f.style.left = (p.x + rnd(-14, 14)) + 'px'; f.style.top = p.y + 'px'; f.style.setProperty('--dx', rnd(-26, 26) + 'px');
     box.appendChild(f); setTimeout(() => f.remove(), 1100);
   }
-  function anim(id, cls) { restart($(id), cls); }
+  // Only the most recent actor action owns its pose; terminal poses are independent.
+  function anim(id, cls) {
+    const u = $(id); if (!u || u.classList.contains('dead')) return;
+    u.classList.remove('enter', 'lunge', 'hurt', 'cast');
+    restart(u, cls);
+  }
   // hit-stop: everything freezes for a moment on a big hit, then the stage pops back; longer for bigger hits
   function hitStop(v) {
     const st = $('stage'), foe = $('foe'); if (!st) return;
@@ -1393,6 +1398,16 @@
     const s = document.createElement('div'); s.className = 'slash';
     s.innerHTML = `<svg viewBox="0 0 100 100"><path d="M12 80 Q40 20 92 14" fill="none" stroke="${color || '#fff'}" stroke-width="7" stroke-linecap="round" opacity=".9"/><path d="M18 86 Q50 34 96 26" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
     u.appendChild(s); setTimeout(() => s.remove(), 340);
+  }
+  // A short, local contact mark: it never moves the camera or alters combat timing.
+  function contactCut(id, heavy) {
+    const u = $(id); if (!u || REDUCE) return;
+    u.querySelectorAll('.contact-cut').forEach(e => e.remove());
+    const mark = document.createElement('i');
+    mark.className = 'contact-cut' + (heavy ? ' heavy' : '');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.innerHTML = '<b></b><b></b><b></b>';
+    u.appendChild(mark); setTimeout(() => mark.remove(), 280);
   }
   function banner(t1, t2, red) {
     const b = $('banner'); if (!b) return;
@@ -1532,7 +1547,7 @@
           at(t, () => {
             V.e.hp = Math.max(0, V.e.hp - v); V.e.block = Math.max(0, V.e.block - blocked);
             stage(); combatCue(v ? `가한 피해 ${fmt(v)}` : '', blocked ? `적이 막은 피해 ${fmt(blocked)}` : '');
-            if (v > 0) { anim('foe', 'hurt'); slash('foe', v >= 15 ? '#ffd36b' : '#ffffff'); }
+            if (v > 0) { anim('foe', 'hurt'); slash('foe', v >= 15 ? '#ffd36b' : '#ffffff'); contactCut('foe', v >= 15); }
             if (blocked > 0) { impactRing('foe'); if (v === 0) SFX.block(); }
             if (v > 0) { float('foe', '-' + v, v >= 15 ? '#ffd36b' : '#ff7b6b', v >= 15 ? 'big' : ''); burst('foe', ['#fff', '#ffcf8a', '#ff6a4a'], Math.min(40, 8 + v), { speed: v >= 15 ? 8 : 6 }); SFX.hit(v >= 15); if (v >= 12) quake(v * 0.45); buzz(v >= 15 ? [18, 30, 28] : 12); if (v >= 15) hitStop(v); if (v >= 22) float('foe', '강타!', '#fff1b0', 'sm'); }
             if (blocked > 0) { float('foe', blocked >= e.raw ? '막힘' : '방어 −' + blocked, '#8fd4ff', 'sm'); burst('foe', '#8fd4ff', 8, { speed: 4, sq: true }); }
@@ -1560,7 +1575,7 @@
           at(t, () => {
             V.p.hp = Math.max(0, V.p.hp - v); V.p.block = Math.max(0, V.p.block - b); stage();
             combatCue(v ? `받은 피해 ${fmt(v)}` : '', b ? `막은 피해 ${fmt(b)}` : '');
-            if (v > 0) slash('hero', '#ff6a5a');
+            if (v > 0) { slash('hero', '#ff6a5a'); contactCut('hero', false); }
             if (b > 0) impactRing('hero');
             if (v > 0) { anim('hero', 'hurt'); float('hero', '-' + v, '#ff5f6d', v >= 12 ? 'big' : ''); quake(v); hurtFlash(); burst('hero', ['#ff4a4a', '#ff9a7a'], Math.min(40, 10 + v), { speed: 5 }); SFX.hurt(); buzz(30); }
             else { float('hero', '막음', '#8fd4ff'); burst('hero', '#8fd4ff', 12, { speed: 4, sq: true }); SFX.block(); }
