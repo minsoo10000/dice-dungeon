@@ -868,6 +868,14 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
   #app>.stage .pname{font-size:15px}#app>.stage .hp{height:14px}
 }
 
+
+/* Phone selection previews use the description's existing footprint, not a new card row. */
+@media(max-width:559px){
+  #app>.hint{min-height:2.8em}
+  .card .cb:has(.placement-preview)>.ds,.card .cb:has(.placement-preview)>.vd{visibility:hidden}
+  .card .placement-preview{position:absolute;inset:auto 0 0;margin:0;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+}
+
 </style>
 </head>
 <body>
