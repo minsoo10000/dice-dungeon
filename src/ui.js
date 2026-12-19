@@ -251,6 +251,18 @@
     <path d="M0 212 H400" stroke="#000" stroke-opacity=".6" stroke-width="3"/>
     <rect y="212" width="400" height="88" fill="url(#fsh)"/>
     <ellipse cx="200" cy="250" rx="168" ry="50" fill="url(#dd-floor-light)"/>
+    <g class="dungeon-relief" aria-hidden="true">
+      <path d="M15 212V96q0-58 42-58t42 58v116M301 212V96q0-58 42-58t42 58v116" fill="#08090d66" stroke="#d9c28b26" stroke-width="2"/>
+      <path d="M27 210V98q0-43 30-43t30 43v112M313 210V98q0-43 30-43t30 43v112" fill="none" stroke="#05070988" stroke-width="8"/>
+      <path d="M56 73v110m-13-92h26m-26 54h26M343 73v110m-13-92h26m-26 54h26" stroke="#dbc29a22" stroke-width="1.4"/>
+      <g transform="translate(200 243) scale(1 .32)" fill="none" stroke="#d8b980">
+        <circle r="77" stroke-opacity=".14" stroke-width="5"/><circle r="67" stroke-opacity=".28" stroke-width="1.4"/>
+        <path d="M0-63 55 32H-55Z M0 63-55-32H55Z" stroke-opacity=".2" stroke-width="2"/>
+        <path d="M-85 0H85M0-85V85" stroke-opacity=".13" stroke-width="1.4"/><circle r="27" stroke-opacity=".3" stroke-width="2"/>
+      </g>
+      <path d="M0 263 66 267 84 300H0M400 263 334 267 316 300H400" fill="#07070c88" stroke="#e4c4a022"/>
+      <path d="M14 276 58 279m-30 7 37 3M386 276 342 279m30 7-37 3" stroke="#0009" stroke-width="3"/>
+    </g>
     ${torch(62, '')}${torch(338, 'flame2')}
     </svg>`;
   }
@@ -283,7 +295,7 @@
       else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
     }
     const V = c.vt && DD.VARIANTS[c.vt]; if (V) cls += ' var';
-    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${esc(V.d)}</span>` : ''}${preview}</span></button>`;
+    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${esc(V.d)}</span>` : ''}${preview}</span></button>`;
   }
   function goldHtml(n) { return `<span class="goldc">${UIC.gold}${n}</span>`; }
 
@@ -298,6 +310,13 @@
   const seasonLayer = key => REDUCE ? '' : `<div class="seafx s-${key}" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i style="left:${(i * 11 + 4) % 96}%;animation-delay:${-(i * 1.7).toFixed(1)}s;animation-duration:${(11 + (i % 4) * 2.5).toFixed(1)}s"></i>`).join('')}</div>`;
 
   // ---------- title ----------
+  // A saved expedition is a player-readable checkpoint, not a new run or a bonus.
+  function checkpointHtml(r) {
+    if (!r) return '';
+    const pos = r.stage ? DD.stageName(r.stage.id) : (EN() ? 'Floor ' : '층 ') + r.floor;
+    const hp = Math.max(0, r.p.hp), cap = Math.max(1, r.p.maxHp);
+    return `<section class="checkpoint" aria-label="${EN() ? 'Saved expedition' : '저장된 원정'}"><div class="checkpoint-mark" aria-hidden="true">${UIC.stageMap}</div><div class="checkpoint-main"><small>${EN() ? 'YOUR EXPEDITION' : '진행 중인 원정'}</small><strong>${esc(pos)} · ${esc(DD.HEROES[r.hero].name)}</strong><div class="checkpoint-hp"><i style="width:${Math.min(100, hp / cap * 100)}%"></i></div><span>HP ${hp}/${cap} · ${r.cards.length} ${EN() ? 'cards' : '장의 카드'} · ${r.relics.length} ${EN() ? 'relics' : '개의 유물'}</span></div></section>`;
+  }
   function buildTitle() {
     clearTimers(); fx.clear(); inFight = false;
     app.className = 'z1';
@@ -321,6 +340,7 @@
       <div class="menu">
         <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${fmt(store.runes)}</b></span><button class="tchip sea s-${sea.key}" id="seaChip" title="${esc(SEA.d)}">${SEA_IC[sea.key]}<b>${esc(SEA.name)}</b></button></div>
         <button class="btn pri play${sm ? ' resume' : ''}" id="playBtn">${sm ? UIC.stageMap : UIC.play}<span>${sm ? '<small class="save-label">저장된 기록</small>' : ''}<b>${sm ? '이어하기' : store.chainBest ? '다시 모험' : '시작하기'}</b><small>${playSub}</small></span></button>
+        ${checkpointHtml(sm)}
         <div class="heroes">${heroes}</div>
         <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> Lv ${fmt(hl)} · ${esc(H.perk)}</div>
         <div class="tgrid">
@@ -621,7 +641,7 @@
 
   // ---------- overlays ----------
   function showOv(html) { ov.innerHTML = html; ov.classList.add('on'); const sh = ov.querySelector('.sheet'); if (sh) sh.scrollTop = 0; const ar = $('adRes'); if (ar && window.GameAds) GameAds.slot(ar); }
-  function hideOv() { ov.classList.remove('on'); ov.innerHTML = ''; }
+  function hideOv() { if (pauseFocus) releasePause(); ov.classList.remove('on'); ov.innerHTML = ''; }
   function optHtml(attr, i, o) {
     return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}${o.vp ? ' var' : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${o.vp ? `<span class="vp">${esc(o.vp)}</span>` : ''}${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}${o.vd ? `<span class="vd" style="display:block">${esc(o.vd)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
   }
@@ -650,7 +670,28 @@
       <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep') : cardHtml(c, i, 'data-x').replace('class="card', 'disabled class="card no')).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
   }
+  let pauseFocus = null;
+  const pauseActive = () => !!S && (menu || pauseFocus && help);
+  function showPause(html) {
+    const prior = ov.contains(document.activeElement) ? document.activeElement.id : '';
+    if (!pauseFocus) pauseFocus = { el: document.activeElement };
+    showOv(html);
+    app.setAttribute('inert', '');
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-label', EN() ? 'Expedition paused' : '일시 정지');
+    const target = (prior && $(prior)) || $('closeMenu') || ov.querySelector('button:not([disabled])');
+    if (target) target.focus({ preventScroll: true });
+  }
+  function releasePause() {
+    if (!pauseFocus) return;
+    const el = pauseFocus.el; pauseFocus = null;
+    app.removeAttribute('inert'); ov.removeAttribute('role'); ov.removeAttribute('aria-modal'); ov.removeAttribute('aria-label');
+    if (el && el !== document.body && el.isConnected) el.focus({ preventScroll: true });
+    else if ($('menuBtn')) $('menuBtn').focus({ preventScroll: true });
+  }
   function renderOverlay() {
+    if (pauseActive()) return showPause(help ? helpHtml() : menuHtml());
+    releasePause();
     if (verify) return showOv(verifyHtml());
     if (backup) return showOv(backupHtml());
     if (help) return showOv(helpHtml());
@@ -778,10 +819,34 @@
     const ta = document.createElement('textarea'); ta.className = 'sharebox'; ta.readOnly = true; ta.value = text; btn.replaceWith(ta); ta.select();
   }
   function tg(id, on, label, sub) { return `<button class="tg${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}"><span><b>${label}</b><small>${sub}</small></span><i></i></button>`; }
+  function toggleFullScreen() {
+    const method = document.fullscreenElement ? document.exitFullscreen && document.exitFullscreen.bind(document) : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen.bind(document.documentElement);
+    if (!method) return;
+    try { const p = method(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+  }
+  document.addEventListener('fullscreenchange', () => { if (menu) renderOverlay(); });
+  function saveToLobby() {
+    if (!S || busy() || mode === 'over') return;
+    const raw = DD.serialize(S), key = keyOf(S);
+    try {
+      if (!LS) throw new Error('storage unavailable');
+      LS.setItem(key, raw);
+      if (LS.getItem(key) !== raw) throw new Error('save verification failed');
+    } catch (_) {
+      const notice = $('lobbySaveNotice');
+      if (notice) notice.textContent = EN() ? 'Could not save. Your expedition is still open here.' : '저장하지 못했어요. 원정은 이 화면에 그대로 있어요.';
+      return;
+    }
+    clearTimers(); coachEnd(false); picker = null; menu = false; quitArm = false; help = false;
+    hideOv(); mode = 'title'; S = null; buildTitle();
+    $('playBtn') && $('playBtn').focus({ preventScroll: true });
+  }
   function menuHtml() {
     const inRun = !!S && mode !== 'title' && mode !== 'over';
     return `<div class="sheet"><h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
+      ${document.fullscreenEnabled ? `<button class="btn screen-mode" id="screenMode" aria-pressed="${!!document.fullscreenElement}">${EN() ? (document.fullscreenElement ? 'Windowed display' : 'Full-screen display') : (document.fullscreenElement ? '창 모드로' : '전체 화면으로')}</button>` : ''}
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
+      ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
       <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
@@ -1791,6 +1856,7 @@
   });
   window.addEventListener('pointercancel', () => { if (drag && drag.ghost) drag.ghost.remove(); drag = null; });
   document.addEventListener('click', ev => {
+    if (pauseActive() && !ov.contains(ev.target)) return;
     const tip = ev.target.closest && ev.target.closest('[data-tip]');
     if (tip && mode === 'play') return updateHint(tip.dataset.tip, true);
     const t = ev.target.closest ? ev.target.closest('button') : null; if (!t) return;
@@ -1817,6 +1883,8 @@
     }
     if (id === 'helpBtn' || id === 'menuHelp') { menu = false; help = true; return renderOverlay(); }
     if (id === 'menuBtn' || id === 'setBtn') { menu = true; quitArm = false; return renderOverlay(); }
+    if (id === 'screenMode') return toggleFullScreen();
+    if (id === 'saveLobby') return saveToLobby();
     if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
     if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
     if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); try { LS && LS.setItem(BOX_LANG, store.lang); } catch (e) {} I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
@@ -1874,6 +1942,17 @@
   window.addEventListener('keydown', ev => {
     const k = (ev.key || '').toLowerCase();
     const tag = ev.target && ev.target.tagName;
+    if (pauseActive() && k === 'tab') {
+      const items = [...ov.querySelectorAll('button:not([disabled]),a[href]')].filter(e => e.getClientRects().length);
+      if (items.length) {
+        const i = items.indexOf(document.activeElement);
+        ev.preventDefault();
+        const next = i < 0 ? (ev.shiftKey ? items.length - 1 : 0) : (i + (ev.shiftKey ? -1 : 1) + items.length) % items.length;
+        items[next].focus();
+      }
+      return;
+    }
+    if (pauseActive() && !['escape','enter',' '].includes(k)) return;
     if (ev.defaultPrevented || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || (ev.target && ev.target.closest && ev.target.closest('[contenteditable=true],select'))) return;
     if ((k === 'enter' || k === ' ') && ev.target && ev.target.closest && ev.target.closest('button,a[href],summary')) return;
     if (tag === 'TEXTAREA' || tag === 'INPUT') { if (k === 'escape' && backup) { backup = { view: 'menu' }; renderOverlay(); } return; }
@@ -1900,7 +1979,11 @@
     if (k === 'l' && sel >= 0) { DD.toggleLock(S, sel); persist(); sel = -1; updateDice(false); updateCards(); return; }
     if (k === ' ') { ev.preventDefault(); return doReroll(); }
     if (k === 'enter') return doEnd();
-    if (k === 'escape') { sel = -1; updateDice(false); updateCards(); updateHint(); }
+    if (k === 'escape') {
+      ev.preventDefault();
+      if (sel >= 0) { sel = -1; updateDice(false); updateCards(); updateHint(); }
+      else if (!busy()) { menu = true; quitArm = false; renderOverlay(); $('closeMenu') && $('closeMenu').focus({ preventScroll: true }); }
+    }
   });
 
   const render = () => { if (mode === 'title') buildTitle(); else if (mode === 'boon') renderOverlay(); else { renderPlayAll(); renderOverlay(); } };

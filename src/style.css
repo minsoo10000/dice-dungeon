@@ -752,3 +752,32 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
   .stage:not(.hurtflash) .vig,.table-frame{transition:none}
   .impact-ring{display:none}
 }
+
+/* Expedition desk: a readable checkpoint and a reversible pause, without web dashboard chrome. */
+.checkpoint{display:flex;gap:12px;align-items:center;text-align:left;margin:12px 0 10px;padding:14px;border:1px solid #ab8b5266;border-radius:10px;background:linear-gradient(115deg,#433425,#211922 76%);box-shadow:inset 0 1px #e3c88722,0 5px 12px #0005}
+.checkpoint-mark{width:42px;height:48px;flex:none;color:#e8c08a;display:grid;place-items:center;border-right:1px solid #ab8b5255;padding-right:10px}
+.checkpoint-mark svg{width:32px;height:32px}.checkpoint-main{min-width:0;flex:1;display:grid;gap:6px}.checkpoint-main small{font-size:10px;letter-spacing:1.6px;color:#d6bb92}.checkpoint-main strong{font-size:15px;line-height:1.35;color:#fff1d6;overflow-wrap:anywhere}.checkpoint-main span{font-size:11px;color:#d9cbb9;line-height:1.4}.checkpoint-hp{height:4px;background:#100e15;border-radius:2px;overflow:hidden}.checkpoint-hp i{display:block;height:100%;background:linear-gradient(90deg,#68966e,#c4db92)}
+.pause-dossier{display:grid;gap:8px;border-block:1px solid #d4b87e55;background:#19141d;padding:18px;margin:12px 0;text-align:center}.pause-dossier b{font-size:18px;color:#ffe4b1}.pause-dossier span{font-size:15px;color:#f5ebd9}.pause-dossier small{font-size:12px;color:#d3c3ad}.lobby-save{width:100%;display:grid;gap:5px;border:1px solid #bfaa7a;background:linear-gradient(#514936,#2c2928);color:#fff1cc}.lobby-save small{font-size:11px;font-weight:400;line-height:1.4}.screen-mode{width:100%;margin-bottom:12px;min-height:44px}#lobbySaveNotice:empty{display:none}#lobbySaveNotice{color:#ffd8ad;font-size:13px;line-height:1.5}
+@media(min-width:1000px) and (min-height:600px){
+  #app:has(.title){max-width:1160px;width:calc(100% - 48px);margin:auto}
+  .title.t2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);align-items:stretch;gap:24px;padding:24px 0;min-height:min(760px,100dvh)}
+  .title.t2 .scene{height:auto;min-height:520px;margin:0;border-radius:16px;background:radial-gradient(ellipse at 50% 60%,#6d413455,transparent 65%)}
+  .title.t2 .scene .bg svg{height:100%;width:100%;object-fit:cover}
+  .title.t2 .menu{padding:18px 16px;align-self:center;border-block:1px solid #a1845055;background:linear-gradient(90deg,#1b141caa,#120e15)}
+  .t2 .logo{top:12%}.t2 .logo h1{font-size:64px}.t2 .logo .tag{font-size:15px}
+}
+@media(max-width:359px){.checkpoint{gap:8px;padding:10px}.checkpoint-mark{width:30px;padding-right:8px}.checkpoint-main strong{font-size:13px}.checkpoint-main span{font-size:10px}}
+
+/* In-play art: engraved relic plaques on felt, not generic web tiles. All materials are drawn here. */
+.cards:not(.pick)>.card{isolation:isolate;border:1px solid #9c866b;border-radius:8px 8px 14px 8px;background:radial-gradient(ellipse at 88% 8%,color-mix(in srgb,var(--k) 22%,#3a2b28),transparent 58%),repeating-linear-gradient(172deg,#f9dfae06 0 1px,transparent 1px 4px),linear-gradient(100deg,#3a302d,#19171d 80%);box-shadow:inset 0 0 0 2px #171219,inset 0 0 0 3px #d4b98439,inset 4px 0 8px #0006,0 4px 0 #0b0a0c,0 7px 12px #0007}
+.card-engraving{position:absolute;right:7px;top:7px;width:60px;height:60px;opacity:.055;pointer-events:none;z-index:-1;color:#ffe5bd;transform:rotate(-18deg)}.card-engraving svg{width:100%;height:100%}.cards.pick .card-engraving{display:none}
+.cards:not(.pick)>.card .ci{border-radius:50%;border:2px solid #2a2424;outline:1px solid #c8ae7a88;box-shadow:inset 0 0 0 2px #fbe2ab66,inset 0 -4px 0 #0005,0 2px 0 #0009,0 4px 8px #0008}
+.cards:not(.pick)>.card.ok{background:radial-gradient(ellipse at 15% 10%,#805b3566,transparent 70%),linear-gradient(110deg,#3e3027,#201a20);border-color:#ffe3a0;box-shadow:inset 0 0 0 2px #21181b,inset 0 0 0 3px #e5c48588,0 4px 0 #100d0f,0 0 14px #d29b3a22}
+.die:not(.used) .f{outline:1px solid #4f3e2e66;outline-offset:-2px;border-radius:10px;background:var(--gr,linear-gradient(transparent,transparent)),repeating-linear-gradient(135deg,#653e1c09 0 1px,transparent 1px 7px),radial-gradient(ellipse at 18% 12%,var(--d1,#fff8e8),var(--d2,#eeddbb) 52%,var(--d3,#c4a57a) 90%)}
+.die .f i.on{background:radial-gradient(ellipse at 50% 80%,#75583c,#211c1a 63%);box-shadow:inset 0 2px 2px #000,0 1px 0 #ffffe0,0 0 0 1px #a7896166}
+.die.lock .f{background:radial-gradient(ellipse at 27% 20%,#fff6d7,#e3bc62 72%,#a97b2a)}.die.seal .f{background:radial-gradient(ellipse at 27% 20%,#f1fbff,#95c7e0 68%,#5196ba)}
+.stage .unit .spr{filter:drop-shadow(0 2px 0 #07070bb0) drop-shadow(-1px -1px 0 #f7d1a233) drop-shadow(0 10px 4px #06070be0)}
+.stage .shadow{opacity:.75;filter:blur(2px);transform:scaleX(1.3)}
+.stage .plates .plate{background:linear-gradient(110deg,#141017d9,#14101777);padding:5px 7px;border-left:2px solid #b8a06c88;border-radius:2px;box-shadow:0 3px 6px #0005}
+.stage .plates .plate.r{border-left:0;border-right:2px solid #b8a06c88}
+@media(prefers-reduced-motion:reduce){.die,.card{transition:none!important}}
