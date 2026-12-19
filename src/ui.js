@@ -316,7 +316,7 @@
     ].filter(Boolean).join(' · ') || '효과 적용';
     return '<span class="placement-preview" id="placement-preview-' + i + '">' + esc(text) + '</span>';
   }
-  function cardHtml(c, i, attr) {
+  function cardHtml(c, i, attr, upgradeNote = '') {
     const C = DD.CARDS[c.id];
     let cls = 'card ' + C.kind;
     const preview = attr === 'data-card' && mode === 'play' ? placementHtml(i) : '';
@@ -325,7 +325,7 @@
       else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
     }
     const V = c.vt && DD.VARIANTS[c.vt]; if (V) cls += ' var';
-    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${esc(V.d)}</span>` : ''}${preview}</span></button>`;
+    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
   }
   function goldHtml(n) { return `<span class="goldc">${UIC.gold}${n}</span>`; }
 
@@ -678,8 +678,8 @@
   function rewardOpt(o) {
     if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}`, vp: V && V.name, vd: V && V.d }; }
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: R.desc + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
-    if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = { b: DD.HANDS[o.id].b + DD.HANDS[o.id].db * L, m: DD.HANDS[o.id].m + DD.HANDS[o.id].dm * L }; return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `이 족보가 나오면 피해 +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
-    if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: C.desc(c.lv + 1) }; }
+    if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `이 족보가 나오면 피해 +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
+    if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [C.desc(c.lv + 1), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
     return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(o.v)} 회복`, d: `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` };
   }
   function relicPickSheet() {
@@ -688,6 +688,10 @@
       <div class="opts">${S.relics.map((r, j) => optHtml('data-relrep', j, { k: 'relic', icon: RICONS[r], kl: '내 유물', t: DD.RELICS[r].name, d: DD.RELICS[r].desc, vp: shiny(r) ? DD.SHINE.name : '', vd: shiny(r) ? DD.SHINE.d : '' })).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
   }
+  function unchangedUpgradeNote(c) {
+    return c.id === 'leech' && c.lv >= 2
+      ? (EN() ? 'Next level: base effect unchanged' : '다음 레벨: 카드 자체 효과 그대로') : '';
+  }
   function pickerSheet() {
     if (picker.kind === 'relic') return relicPickSheet();
     const titles = { replace: '바꿀 카드를 고르세요', upgrade: '강화할 카드를 고르세요', remove: '버릴 카드를 고르세요', rest: '단련할 카드를 고르세요' };
@@ -695,9 +699,10 @@
     if (picker.kind === 'replace') { const id = picker.from === 'shop' ? S.shop.items[picker.i].id : S.rewards[picker.i].id; note = `카드 칸이 다 찼어요. <b>${esc(DD.CARDS[id].name)}</b>와 바꿀 카드를 누르세요.`; }
     else if (picker.kind === 'remove') note = '덱이 얇을수록 좋은 카드를 자주 써요. 최소 3장은 남아요.';
     else note = S.stage ? '레벨이 오르면 수치가 커져요. 지도에서는 레벨에 끝이 없어요.' : '레벨이 오르면 수치가 커져요 (최대 Lv.3).';
-    const can = (c) => picker.kind === 'upgrade' || picker.kind === 'rest' ? c.lv < DD.capLv(S) : true;
+    const upgrading = picker.kind === 'upgrade' || picker.kind === 'rest';
+    const can = (c) => !upgrading || DD.canMeaningfullyUpgrade(S, c);
     return `<div class="sheet"><h2>${titles[picker.kind]}</h2><p>${note}</p>
-      <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep') : cardHtml(c, i, 'data-x').replace('class="card', 'disabled class="card no')).join('')}</div>
+      <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep', (upgrading ? unchangedUpgradeNote(c) : '')) : cardHtml(c, i, 'data-x', (upgrading ? unchangedUpgradeNote(c) : '')).replace('class="card', 'disabled class="card no')).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
   }
   let pauseFocus = null;
@@ -767,7 +772,7 @@
         <div class="opts">${it.map(o).join('')}</div><div class="row2"><button class="btn pri" id="leaveBtn">떠나기</button></div></div>`);
     }
     if (mode === 'rest') {
-      const canUp = S.cards.some(c => c.lv < DD.capLv(S));
+      const canUp = S.cards.some(c => DD.canMeaningfullyUpgrade(S, c));
       return showOv(`<div class="sheet"><h2>모닥불</h2><div class="sub"><span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span></div><p>따뜻한 불 옆에서 잠시 쉬어 가요. 하나를 고르세요.</p>
         <div class="opts">${optHtml('data-rest', 0, { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(Math.round(S.p.maxHp * 0.35))} 회복`, d: '35%만큼 회복해요' })}${optHtml('data-rest', 1, { k: 'rest', icon: UIC.upgrade, kl: '단련', t: '카드 하나 강화', d: canUp ? '고른 카드의 레벨 +1' : '강화할 카드가 없어요', dis: !canUp })}</div></div>`);
     }
@@ -1614,7 +1619,7 @@
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 1 });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 2 });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });

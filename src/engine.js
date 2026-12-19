@@ -45,7 +45,7 @@
     aegis:   { name: '수호 문장', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 6이면 ${12 + lv * 3}`, fx: (s, v, lv, raw) => guard(s, raw === 6 ? 12 + lv * 3 : v + (lv - 1)) },
     hammer:  { name: '망치질', kind: 'atk', cond: 'high', desc: lv => `눈 피해 + 적 방어 모두 부숨`, fx: (s, v, lv) => { if (s.e.block) ev(s, 'break', s.e.block); s.e.block = 0; hit(s, v + (lv - 1) * 2); } },
     mirror:  { name: '거울 방패', kind: 'def', cond: 'even', desc: lv => `눈만큼 방어, 적 공격 의도면 ${lv + 1}배`, fx: (s, v, lv) => guard(s, isAttackIntent(s.e.intent) ? v * (lv + 1) : v) },
-    gamble:  { name: '도박꾼', kind: 'atk', cond: 'any', desc: lv => `5~6이면 눈×3, 아니면 눈÷2 피해`, fx: (s, v, lv, raw) => hit(s, raw >= 5 ? v * 3 + (lv - 1) * 3 : Math.ceil(v / 2)) },
+    gamble:  { name: '도박꾼', kind: 'atk', cond: 'any', desc: lv => `5~6이면 눈×3${lv > 1 ? ' +' + (lv - 1) * 3 : ''}, 아니면 눈÷2 피해`, fx: (s, v, lv, raw) => hit(s, raw >= 5 ? v * 3 + (lv - 1) * 3 : Math.ceil(v / 2)) },
     tonic:   { name: '강장제', kind: 'heal', cond: 'odd', desc: lv => `체력 ${lv + 1} 회복, 방어 ${lv + 1}`, fx: (s, v, lv) => { heal(s, lv + 1); guard(s, lv + 1); } },
     spark:   { name: '불씨', kind: 'atk', cond: 'one', desc: lv => `${4 + lv * 2} 피해, 독 ${lv + 1}`, fx: (s, v, lv) => { hit(s, 4 + lv * 2); poisonE(s, lv + 1); } },
     vault:   { name: '보물상자', kind: 'util', cond: 'six', desc: lv => `방어 ${6 + lv * 2}, 힘 +1`, fx: (s, v, lv) => { guard(s, 6 + lv * 2); s.p.str += 1; ev(s, 'str', 1); } },
@@ -223,6 +223,17 @@
   function dpow(x, y) { return x === 0 ? (y > 0 ? 0 : 1) : dexp(y * dlog(x)); } // x > 0
   // card level and chain have no top in the adventure map; the 10-floor run keeps its rules (share codes replay them)
   function capLv(s) { return s && s.stage ? Infinity : MAX_LV; }
+  function isHandBalance(s) { return !!(s && s.stage && s.stage.balance === 2); }
+
+  // Leech's only level-sensitive effect is the Lv.2 recovery tier. Fresh b2
+  // rolls must not consume coins, health, or a reward slot on a dead upgrade.
+  function canMeaningfullyUpgrade(s, c, steps = 1) {
+    return !!(c && c.lv < capLv(s) && (!isHandBalance(s) || c.id !== 'leech' || c.lv + steps <= 2));
+  }
+  function altarHasTwoUpgrades(s) {
+    if (!isHandBalance(s)) return true;
+    return s.cards.reduce((n,c) => n + (canMeaningfullyUpgrade(s, c, 2) ? 2 : canMeaningfullyUpgrade(s,c) ? 1 : 0), 0) >= 2;
+  }
   function ev(s, type, v, extra) { s.events.push(Object.assign({ type, v }, extra || {})); }
   function has(s, r) { return s.relics.includes(r); }
   function isAttackIntent(it) { return it && (it.t === 'atk' || it.t === 'multi' || it.t === 'atkblock'); }
@@ -489,7 +500,7 @@
     if ((elite || s.rng() < 0.3) && rpool.length) opts.push(vary(s, { kind: 'relic', id: s.rng.pick(rpool) }));
     else if (s.stage && s.rng() < 0.65) opts.push({ kind: 'hand', id: s.rng.pick(HAND_BOOK) });
     else { const p2 = pool.filter(id => !opts.some(o => o.id === id)); if (p2.length) opts.push(vary(s, { kind: 'card', id: s.rng.pick(p2) })); }
-    const up = s.cards.map((c, i) => i).filter(i => s.cards[i].lv < capLv(s));
+    const up = s.cards.map((c, i) => i).filter(i => canMeaningfullyUpgrade(s, s.cards[i]));
     if (up.length && s.rng() < 0.6) opts.push({ kind: 'upgrade', ci: s.rng.pick(up) });
     else opts.push({ kind: 'heal', v: Math.round(s.p.maxHp * 0.3) });
     return opts;
@@ -533,7 +544,7 @@
     if (o.kind === 'card') { if (!addCard(s, o.id, replaceIdx, s.stage && o.vt)) return false; if (o.vt) ev(s, 'variant', 0, { vt: o.vt, id: o.id }); }
     else if (o.kind === 'relic') { if (relicsFull(s)) { if (replaceIdx == null || !s.relics[replaceIdx]) return false; dropRelic(s, replaceIdx); } addRelic(s, o.id); if (s.stage && o.shine) { s.stage.shine = (s.stage.shine || []).concat(o.id); ev(s, 'variant', 0, { vt: 'shine', id: o.id }); } }
     else if (o.kind === 'hand') { if (!s.stage) return false; s.stage.hl[o.id] = handLv(s, o.id) + 1; ev(s, 'handUp', s.stage.hl[o.id], { id: o.id }); }
-    else if (o.kind === 'upgrade') { s.cards[o.ci].lv++; }
+    else if (o.kind === 'upgrade') { const c = s.cards[o.ci]; if (isHandBalance(s) && !canMeaningfullyUpgrade(s, c)) return false; c.lv++; }
     else if (o.kind === 'heal') { s.p.hp = Math.min(s.p.maxHp, s.p.hp + o.v); }
     return nextFloor(s);
   }
@@ -593,7 +604,7 @@
   function canBuy(s, i) {
     if (s.phase !== 'shop') return false;
     const it = s.shop.items[i]; if (!it || it.sold || s.gold < it.price) return false;
-    if (it.kind === 'upgrade') return s.cards.some(c => c.lv < capLv(s));
+    if (it.kind === 'upgrade') return s.cards.some(c => canMeaningfullyUpgrade(s, c));
     if (it.kind === 'remove') return s.cards.length > 3;
     if (it.kind === 'heal') return s.p.hp < s.p.maxHp;
     return true;
@@ -604,7 +615,7 @@
     const it = s.shop.items[i];
     if (it.kind === 'card') { if (!addCard(s, it.id, arg)) return false; }
     else if (it.kind === 'relic') addRelic(s, it.id);
-    else if (it.kind === 'upgrade') { const c = s.cards[arg]; if (!c || c.lv >= capLv(s)) return false; c.lv++; }
+    else if (it.kind === 'upgrade') { const c = s.cards[arg]; if (!canMeaningfullyUpgrade(s, c)) return false; c.lv++; }
     else if (it.kind === 'remove') { if (!s.cards[arg]) return false; s.cards.splice(arg, 1); refreshSyn(s); }
     else if (it.kind === 'heal') { heal(s, it.v); }
     s.gold -= it.price; it.sold = true;
@@ -616,7 +627,7 @@
   function rest(s, what, ci) {
     if (s.phase !== 'rest') return false;
     if (what === 'heal') heal(s, Math.round(s.p.maxHp * 0.35));
-    else if (what === 'upgrade') { const c = s.cards[ci]; if (!c || c.lv >= capLv(s)) return false; c.lv++; ev(s, 'upgrade', c.lv, { ci }); }
+    else if (what === 'upgrade') { const c = s.cards[ci]; if (!canMeaningfullyUpgrade(s, c)) return false; c.lv++; ev(s, 'upgrade', c.lv, { ci }); }
     else return false;
     return nextFloor(s);
   }
@@ -635,12 +646,12 @@
         const id = s.rng.pick(rp); addRelic(s, id); return `${r}이 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
       } },
     altar: { name: '피의 제단', text: '붉은 제단이 조용히 맥박처럼 빛나요.',
-      opts: s => [{ t: '체력 7을 바쳐 카드 둘을 강화', ok: s.p.hp > 7 }, { t: '지나간다', ok: true }],
+      opts: s => [{ t: '체력 7을 바쳐 카드 둘을 강화', ok: s.p.hp > 7 && altarHasTwoUpgrades(s) }, { t: '지나간다', ok: true }],
       pick: (s, i) => {
         if (i !== 0) return '제단을 지나쳤어요.';
         s.p.hp -= 7; ev(s, 'ehurt', 7);
         const names = [];
-        for (let k = 0; k < 2; k++) { const up = s.cards.map((c, j) => j).filter(j => s.cards[j].lv < capLv(s)); if (!up.length) break; const j = s.rng.pick(up); s.cards[j].lv++; names.push(CARDS[s.cards[j].id].name); }
+        for (let k = 0; k < 2; k++) { const up = s.cards.map((c, j) => j).filter(j => canMeaningfullyUpgrade(s, s.cards[j])); if (!up.length) break; const j = s.rng.pick(up); s.cards[j].lv++; names.push(CARDS[s.cards[j].id].name); }
         if (!names.length) { gainGold(s, 30); return '강화할 카드가 없어 골드 30을 받았어요.'; }
         return `「${names.join('」, 「')}」 카드가 강화됐어요.`;
       } },
@@ -651,11 +662,11 @@
         s.p.maxHp += 5; s.p.hp += 5; ev(s, 'heal', 5); return '최대 체력이 5 늘었어요.';
       } },
     armory: { name: '버려진 무기고', text: '녹슨 무기 사이에 아직 쓸 만한 게 보여요.',
-      opts: s => [{ t: s.cards.length >= MAX_SLOTS ? '무기를 손질한다 · 무작위 공격 카드 강화' : '무기를 챙긴다 · 무작위 공격 카드', ok: true }, { t: '고철을 판다 · 골드 +45', ok: true }],
+      opts: s => [{ t: s.cards.length >= MAX_SLOTS ? '무기를 손질한다 · 무작위 공격 카드 강화' : '무기를 챙긴다 · 무작위 공격 카드', ok: !isHandBalance(s) || s.cards.length < MAX_SLOTS || s.cards.some(c => CARDS[c.id].kind === 'atk' && canMeaningfullyUpgrade(s, c)) }, { t: '고철을 판다 · 골드 +45', ok: true }],
       pick: (s, i) => {
         if (i === 1) { gainGold(s, 45); return '고철을 팔아 골드 45를 얻었어요.'; }
         if (s.cards.length >= MAX_SLOTS) {
-          const up = s.cards.map((c, j) => j).filter(j => s.cards[j].lv < capLv(s) && CARDS[s.cards[j].id].kind === 'atk');
+          const up = s.cards.map((c, j) => j).filter(j => canMeaningfullyUpgrade(s, s.cards[j]) && CARDS[s.cards[j].id].kind === 'atk');
           if (!up.length) { gainGold(s, 30); return '손질할 무기가 없어 골드 30을 받았어요.'; }
           const j = s.rng.pick(up); s.cards[j].lv++; return `「${CARDS[s.cards[j].id].name}」을 강화했어요.`;
         }
@@ -672,10 +683,10 @@
       } },
   };
   EVENTS.smith = { name: '떠돌이 대장장이', text: '모루 앞의 난쟁이가 망치를 들어 보여요. "골드만 내면 제대로 손봐 주지."',
-    opts: s => [{ t: '골드 35 · 가장 약한 카드를 2단계 강화', ok: s.gold >= 35 && s.cards.some(c => c.lv < capLv(s)) }, { t: '체력 4를 내고 가장 약한 카드 강화', ok: s.p.hp > 4 && s.cards.some(c => c.lv < capLv(s)) }, { t: '지나간다', ok: true }],
+    opts: s => [{ t: '골드 35 · 가장 약한 카드를 2단계 강화', ok: s.gold >= 35 && s.cards.some(c => canMeaningfullyUpgrade(s, c, 2)) }, { t: '체력 4를 내고 가장 약한 카드 강화', ok: s.p.hp > 4 && s.cards.some(c => canMeaningfullyUpgrade(s, c)) }, { t: '지나간다', ok: true }],
     pick: (s, i) => {
       if (i === 2) return '"다음에 또 보자고." 대장장이가 손을 흔들어요.';
-      const up = s.cards.map((c, j) => j).filter(j => s.cards[j].lv < capLv(s));
+      const up = s.cards.map((c, j) => j).filter(j => canMeaningfullyUpgrade(s, s.cards[j], i === 0 ? 2 : 1));
       const j = up.reduce((m, k) => s.cards[k].lv < s.cards[m].lv ? k : m, up[0]);
       const c = s.cards[j];
       if (i === 0) { s.gold -= 35; ev(s, 'buy', 35); c.lv = Math.min(capLv(s), c.lv + 2); }
@@ -746,7 +757,7 @@
       if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
       if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk)) return null; // a single-stage try from round 7
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
-      if (s.stage && s.stage.balance !== undefined && s.stage.balance !== 1) return null;
+      if (s.stage && s.stage.balance !== undefined && !mapBalanced(s.stage.balance)) return null;
       if (s.stage) { s.stage.hl = s.stage.hl || {}; s.stage.hc = s.stage.hc || {}; } // runs saved before round 10
       s.events = []; s.rng = rng(s.seed); s.rng.setState(o.rngState);
       if (!HEROES[s.hero]) s.hero = 'wanderer';
@@ -866,7 +877,7 @@
     const D = stageDef(s), t = s.floor - 1;
     // Balance revision 1 is opt-in at a fresh map start. Old saves/specs keep every original number.
     // The second boss previously jumped to a floor-10 attack; soften that wall and its immediate transition.
-    const k = s.stage.balance === 1 ? (D.id === '2-8' ? 0.85 : D.id === '3-1' ? 0.9 : 1) : 1;
+    const k = mapBalanced(s.stage.balance) ? (D.id === '2-8' ? 0.85 : D.id === '3-1' ? 0.9 : 1) : 1;
     return { hp: fin(D.hp * HAND_HP * (1 + 0.05 * t) * k), dmg: fin(D.dmg * (1 + 0.035 * t) * k) };
   }
   function stageGoalText(g) { return g ? GOALS[g.k].t(g.v) : ''; }
@@ -917,6 +928,9 @@
     four:  { name: '포카드', b: 6, m: 2.6, db: 3, dm: 0.35 },
     five:  { name: '파이브 다이스', b: 10, m: 3.5, db: 5, dm: 0.5 },
   };
+  // New maps opt in explicitly; older saves and DD3 map specs retain their recorded rules.
+  const COMMON_HAND_B2 = { pair: { b: 1, m: 1.10, db: 1, dm: 0.05 }, two: { b: 2, m: 1.22, db: 1, dm: 0.08 } };
+  function mapBalanced(version) { return version === 1 || version === 2; }
   const HAND_ORDER = ['none', 'pair', 'two', 'three', 'run4', 'full', 'run5', 'four', 'five'];
   const HAND_BOOK = ['pair', 'pair', 'two', 'two', 'three', 'three', 'run4', 'full', 'run5', 'four', 'five'];
   // legendary hands (round 11): the rare top hands get their own moment, and every hit that turn ignores block
@@ -981,7 +995,11 @@
     return 'none';
   }
   function handLv(s, id) { const v = s.stage && s.stage.hl && s.stage.hl[id]; return v > 0 ? v : 1; }
-  function handVal(s, id) { const H = HANDS[id] || HANDS.none, L = handLv(s, id) - 1; return { b: fin(H.b + H.db * L + (id !== 'none' && HANDS[id] && s.stage && s.stage.ss === 'su' ? 1 : 0)), m: fin(H.m + H.dm * L), lv: L + 1 }; }
+  function handVal(s, id, lv) {
+    const H = (s.stage && s.stage.balance === 2 && COMMON_HAND_B2[id]) || HANDS[id] || HANDS.none;
+    const L = (lv == null ? handLv(s, id) : lv) - 1;
+    return { b: fin(H.b + H.db * L + (id !== 'none' && HANDS[id] && s.stage && s.stage.ss === 'su' ? 1 : 0)), m: fin(H.m + H.dm * L), lv: L + 1 };
+  }
   // what the dice make right now: the set hand once a die is placed, else what the free dice would make
   function handNow(s) { return s.hand ? s.hand.id : handOf(s.dice.filter(x => !x.seal).map(x => x.v)); }
   // ---------- growth with no top level (round 9) ----------
@@ -1031,7 +1049,7 @@
     s.stage = { id: STAGES[0].id, i: 0, run: 1, done: [], bonus, up, lv, runes: 0, xp: 0, hl: {}, hc: {}, shine: [] };
     if (SEASONS[opts.season]) s.stage.ss = opts.season;
     if (opts.first) s.stage.nb = 1;
-    if (opts.balance === 1) s.stage.balance = 1;
+    if (mapBalanced(opts.balance)) s.stage.balance = opts.balance;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -1050,18 +1068,18 @@
   const MAP_NUMS = ['hp', 'ups', 'relics'];
   function mapSpecOf(s) {
     const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
-    if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0 || (st.balance !== undefined && st.balance !== 1)) return null;
+    if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0 || (st.balance !== undefined && !mapBalanced(st.balance))) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (st.balance === 1 ? '.b1' : '');
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(\.b1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([12]))?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? 1 : undefined });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {
@@ -1179,7 +1197,7 @@
     newRun, canPlace, previewPlacement, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
-    act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
+    act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, canMeaningfullyUpgrade, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
     chooseBoon: (s, i) => act(s, 'O', [i]), toggleLock: (s, i) => act(s, 'L', [i]), reroll: s => act(s, 'R'),
     place: (s, di, ci) => act(s, 'P', [di, ci]), endTurn: s => act(s, 'E'), pickReward: (s, i, r) => act(s, 'W', [i, r]),
     skipReward: s => act(s, 'S'), chooseDoor: (s, i) => act(s, 'D', [i]), leaveRoom: s => act(s, 'X'), buy: (s, i, a) => act(s, 'B', [i, a]),

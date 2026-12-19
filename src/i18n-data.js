@@ -46,7 +46,7 @@
       aegis:   { name: 'Aegis Crest', desc: lv => `Block = die; on a 6, ${12 + lv * 3}` },
       hammer:  { name: 'Hammer Down', desc: lv => 'Damage = die, smash enemy block' },
       mirror:  { name: 'Mirror Shield', desc: lv => `Block = die, ×${lv + 1} vs attacks` },
-      gamble:  { name: 'High Roller', desc: lv => '5–6: damage = die×3, else die÷2' },
+      gamble:  { name: 'High Roller', desc: lv => `5–6: damage = die×3${lv > 1 ? ' +' + (lv - 1) * 3 : ''}, else die÷2` },
       tonic:   { name: 'Tonic', desc: lv => `Heal ${lv + 1} HP, gain ${lv + 1} block` },
       spark:   { name: 'Ember', desc: lv => `Deal ${4 + lv * 2} damage, poison ${lv + 1}` },
       vault:   { name: 'Treasure Chest', desc: lv => `Gain ${6 + lv * 2} block, +1 Strength` },
