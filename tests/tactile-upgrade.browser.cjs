@@ -1,7 +1,8 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process'),A=require('node:assert/strict');
-const PW=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),ROOT=path.join(__dirname,'..'),OLD='859dfd09cd4b4235dbb5f3bc6a03fe685286af78';
+const PW=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),ROOT=path.join(__dirname,'..'),OLD='dd0953e0b7334994201dad40b9036e89d28bd7c8';
 const NEW=cp.execFileSync('git',['rev-parse','HEAD'],{cwd:ROOT,encoding:'utf8'}).trim();
+const expectedHTML=cp.execFileSync('git',['show',NEW+':index.html'],{cwd:ROOT,maxBuffer:2000000});
 let upgraded=false;
 async function ready(p,version){
  const end=Date.now()+20000;
@@ -18,14 +19,14 @@ async function ready(p,version){
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local');if(!u.pathname.startsWith('/dice-dungeon/'))return res.writeHead(404).end();const name=u.pathname.slice(14)||'index.html',f=path.resolve(ROOT,name);if(!f.startsWith(ROOT+path.sep))return res.writeHead(403).end();try{const bytes=cp.execFileSync('git',['show',(upgraded?NEW:OLD)+':'+name],{cwd:ROOT,maxBuffer:2000000});res.setHeader('cache-control','no-store');res.setHeader('content-type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');res.end(bytes);}catch{res.writeHead(404).end();}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/dice-dungeon/';
 for(const engine of ['chromium','webkit']){upgraded=false;const b=await PW[engine].launch({headless:true}),c=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
-await p.goto(base);await p.evaluate(async()=>navigator.serviceWorker.ready);await p.reload();await ready(p,'dice-dungeon-2026-12-19.5');const oldController=await p.evaluateHandle(()=>navigator.serviceWorker.controller);await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S&&DDUI.state().S.phase==='turn');await p.waitForTimeout(1600);if(await p.locator('#coachSkip').count())await p.locator('#coachSkip').click();await p.waitForFunction(()=>!DDUI.state().busy);await p.locator('#menuBtn').click();await p.locator('#saveLobby').click();await p.locator('.checkpoint').waitFor();
+await p.goto(base);await p.evaluate(async()=>navigator.serviceWorker.ready);await p.reload();await ready(p,'dice-dungeon-2026-12-19.6');const oldController=await p.evaluateHandle(()=>navigator.serviceWorker.controller);await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S&&DDUI.state().S.phase==='turn');await p.waitForTimeout(1600);if(await p.locator('#coachSkip').count())await p.locator('#coachSkip').click();await p.waitForFunction(()=>!DDUI.state().busy);await p.locator('#menuBtn').click();await p.locator('#saveLobby').click();await p.locator('.checkpoint').waitFor();
 const saved=await p.evaluate(()=>({run:localStorage.getItem(DDSAVE.MAP_KEY),meta:localStorage.getItem(DDSAVE.KEY)}));A.ok(saved.run);
-A.ok((await p.evaluate(()=>caches.keys())).includes('dice-dungeon-2026-12-19.5'));
-upgraded=true;await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update();});await ready(p,'dice-dungeon-2026-12-19.6');A.ok(await p.evaluate(old=>navigator.serviceWorker.controller!==old,oldController));await oldController.dispose();
+A.ok((await p.evaluate(()=>caches.keys())).includes('dice-dungeon-2026-12-19.6'));
+upgraded=true;await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update();});await ready(p,'dice-dungeon-2026-12-19.7');A.ok(await p.evaluate(old=>navigator.serviceWorker.controller!==old,oldController));await oldController.dispose();
 await p.reload();A.ok(await p.locator('style').textContent().then(s=>s.includes('Tabletop feedback:')));
 A.deepEqual(await p.evaluate(()=>({run:localStorage.getItem(DDSAVE.MAP_KEY),meta:localStorage.getItem(DDSAVE.KEY)})),saved);
-await c.setOffline(true);await p.goto(base);await p.locator('#playBtn').waitFor();A.ok(await p.locator('style').textContent().then(s=>s.includes('Tabletop feedback:')));
+await c.setOffline(true);const offline=await p.goto(base);A.ok(offline?.ok(),'offline game navigation succeeded');const cachedHTML=await offline.body();A.ok(cachedHTML.equals(expectedHTML),'offline HTML exactly matches immutable git bytes (actual '+cachedHTML.length+', expected '+expectedHTML.length+')');await p.locator('#playBtn').waitFor();A.ok(await p.locator('style').textContent().then(s=>s.includes('Tabletop feedback:')));
 A.deepEqual(await p.evaluate(()=>({run:localStorage.getItem(DDSAVE.MAP_KEY),meta:localStorage.getItem(DDSAVE.KEY)})),saved);
-A.deepEqual((await p.evaluate(()=>caches.keys())).filter(k=>k.startsWith('dice-dungeon-')),['dice-dungeon-2026-12-19.6']);A.equal(errors.length,0);
-console.log('PASS '+engine+' old .5 to .6 then offline: exact save+meta preserved');await c.close();await b.close();}
+A.deepEqual((await p.evaluate(()=>caches.keys())).filter(k=>k.startsWith('dice-dungeon-')),['dice-dungeon-2026-12-19.7']);A.equal(errors.length,0);
+console.log('PASS '+engine+' old .6 to .7 then offline: exact HTML and save+meta preserved');await c.close();await b.close();}
 server.close();})().catch(e=>{console.error(e);server.close();process.exitCode=1});

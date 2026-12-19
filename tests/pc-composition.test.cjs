@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),A=require('node:assert/strict');
+const root=path.join(__dirname,'..'),ui=fs.readFileSync(path.join(root,'src/ui.js'),'utf8'),css=fs.readFileSync(path.join(root,'src/style.css'),'utf8');
+A.ok(ui.includes('class="chapter-dais"'));
+A.ok(ui.includes('const chapterCrest = ['));
+A.match(css,/@media\(min-width:1100px\) and \(min-height:650px\)/);
+A.match(css,/#app:has\(>\.stage\)/);
+A.match(css,/#app>\.stage\{grid-column:1;grid-row:2\/8/);
+A.match(css,/#app>\.actions\{grid-column:2;grid-row:7/);
+A.match(css,/\.chapter-dais\{pointer-events:none\}/);
+console.log('PASS chapter static silhouettes and desktop-only stage/hand composition contracts');

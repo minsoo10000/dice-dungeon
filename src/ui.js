@@ -215,6 +215,14 @@
       <path d="M-11 12 H11 L7 24 H-7 Z" fill="#5a4030" stroke="#120a08" stroke-width="2"/>
       <path class="flame ${k}" d="M0 -22 C9 -10 12 -2 9 6 C7 12 -7 12 -9 6 C-12 -2 -6 -10 0 -22 Z" fill="url(#flg)"/>
       <path class="flame ${k}" d="M0 -8 C4 -2 5 2 4 6 C2 9 -2 9 -4 6 C-5 2 -3 -2 0 -8 Z" fill="#fff6c8"/></g>`;
+    // Chapter silhouettes are authored static stage pieces, never encounter or RNG input.
+    const chapter = Math.max(1, Math.min(4, S ? zoneNow() : 1));
+    const chapterCrest = [
+      '<path d="M128 34Q158 0 179 24Q200-24 221 24Q242 0 272 34M165 42Q200 13 235 42" stroke="#a3c391"/><path d="M183 36Q167 6 157 18M217 36Q233 6 243 18" stroke="#d7d49a"/>',
+      '<path d="M137 30L158-22 179 8 200-44 221 8 242-22 263 30M157 34L200-12 243 34" stroke="#a0cde1"/><path d="M200-12V48M178 10L222 10" stroke="#d6e8f2"/>',
+      '<path d="M137 31L154 6 170 27 188-28 200-7 212-28 230 27 246 6 263 31M176 40L200 9 224 40" stroke="#e8a066"/><path d="M200 18V44" stroke="#ffe0a3"/>',
+      '<path d="M136 32Q159-25 180 20L200-32 220 20Q241-25 264 32M157 34Q200 6 243 34" stroke="#d7acd7"/><path d="M188 30L200 13 212 30 200 48Z" stroke="#e8d5a8"/>'
+    ][chapter - 1];
     // A few static brush plates give the flat wall a foreground, recess and reflected floor light.
     const buttress = x => `<g transform="translate(${x} 0)">
       <path class="wall2" d="M-27 -120H10L18 186 25 209H-28Z" stroke="#0006" stroke-width="2"/>
@@ -262,6 +270,13 @@
       </g>
       <path d="M0 263 66 267 84 300H0M400 263 334 267 316 300H400" fill="#07070c88" stroke="#e4c4a022"/>
       <path d="M14 276 58 279m-30 7 37 3M386 276 342 279m30 7-37 3" stroke="#0009" stroke-width="3"/>
+    </g>
+    <g class="chapter-dais" aria-hidden="true" fill="none" stroke-width="2" stroke-linejoin="round" opacity=".46">
+      ${chapterCrest}
+      <path d="M34 215L82 214 109 243 83 263H18M366 215L318 214 291 243 317 263H382" stroke="var(--glow)" stroke-opacity=".25"/>
+      <path d="M89 217L122 217 145 237M311 217L278 217 255 237" stroke="#e4cda0" stroke-opacity=".22"/>
+      <ellipse cx="90" cy="258" rx="58" ry="12" fill="#040509" stroke="none" opacity=".8"/>
+      <ellipse cx="315" cy="258" rx="70" ry="13" fill="#040509" stroke="none" opacity=".8"/>
     </g>
     <g class="relic-hall" aria-hidden="true">
       <path d="M0-120H400V-55H0Z" fill="#08090ed9"/>
