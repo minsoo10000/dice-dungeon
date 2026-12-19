@@ -808,6 +808,31 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .stage .plates .plate.r{border-left:0;border-right:2px solid #b8a06c88}
 @media(prefers-reduced-motion:reduce){.die,.card{transition:none!important}}
 
+/* Tabletop feedback: weight on landing, a stamped card impact, then a readable combo seal.
+   Presentation uses the existing roll/place classes; no input targets or action clocks move. */
+.die.hop{animation:table-roll .72s cubic-bezier(.18,.8,.3,1)}
+.die.hop::after{animation:table-contact .72s ease-out;filter:none;background:radial-gradient(ellipse,#000a,transparent 72%)}
+@keyframes table-roll{
+  0%,100%{transform:translateY(0) scale(1)}
+  13%{transform:translateY(1px) scale(1.06,.94)}
+  38%{transform:translateY(-17px) scale(.96,1.04)}
+  68%{transform:translateY(0) scale(1.09,.91)}
+  83%{transform:translateY(-3px) scale(.99,1.01)}
+}
+@keyframes table-contact{0%,100%{opacity:.9;transform:scaleX(1)}38%{opacity:.3;transform:translateY(17px) scaleX(.64)}68%{opacity:1;transform:scaleX(1.18)}}
+.cards:not(.pick)>.card.fire{animation:plaque-stamp .42s ease-out;transform-origin:50% 70%}
+.cards:not(.pick)>.card.fire::before{inset:3px;border:2px solid var(--k);border-radius:6px;background:none;animation:plaque-resonance .42s ease-out;pointer-events:none}
+@keyframes plaque-stamp{0%{transform:translateY(-2px);filter:brightness(1.12)}24%{transform:translateY(2px) scale(.985);filter:brightness(1.22)}56%{transform:translateY(-1px)}100%{transform:none;filter:none}}
+@keyframes plaque-resonance{0%{opacity:.85;transform:scale(.92)}100%{opacity:0;transform:scale(1.04)}}
+.chainb.on{border-radius:4px 4px 10px 4px;box-shadow:inset 0 0 0 1px #ffe6b977,0 2px 0 #4b2c0c,0 4px 6px #0006}
+.chainb.on.bump{animation:combo-seal .3s ease-out}
+@keyframes combo-seal{0%{transform:scale(.92) rotate(-2deg)}48%{transform:scale(1.08)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  .die.hop,.die.hop::after,.cards:not(.pick)>.card.fire,.cards:not(.pick)>.card.fire::before,.chainb.on.bump{animation:none!important}
+  .cards:not(.pick)>.card.fire{outline:2px solid var(--k);outline-offset:-3px}
+  .cards:not(.pick)>.card.fire::before{opacity:0}
+}
+
 </style>
 </head>
 <body>

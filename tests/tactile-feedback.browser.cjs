@@ -1,0 +1,22 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),A=require('node:assert/strict');
+const PW=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),ROOT=path.join(__dirname,'..');
+const server=http.createServer((req,res)=>{let f=path.join(ROOT,new URL(req.url,'http://local').pathname.replace(/^\//,'')||'index.html');if(!f.startsWith(ROOT+path.sep))return res.writeHead(403).end();try{res.setHeader('content-type',f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');res.end(fs.readFileSync(f));}catch{res.writeHead(404).end();}});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let n=0;
+for(const engine of ['chromium','webkit']){const b=await PW[engine].launch({headless:true});for(const motion of ['reduce','no-preference']){
+ const c=await b.newContext({viewport:{width:390,height:844},reducedMotion:motion}),p=await c.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(String(e)));await p.goto('http://127.0.0.1:'+server.address().port+'/');
+ await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S&&DDUI.state().S.phase==='turn');
+ await p.waitForTimeout(1600);if(await p.locator('#coachSkip').count())await p.locator('#coachSkip').click();await p.waitForFunction(()=>!DDUI.state().busy);
+ await p.locator('#rerollBtn').click();
+ const roll=await p.locator('.die').first().evaluate(e=>({name:getComputedStyle(e).animationName,shadow:getComputedStyle(e,'::after').animationName}));
+ A.equal(roll.name,motion==='reduce'?'none':'table-roll');A.equal(roll.shadow,motion==='reduce'?'none':'table-contact');
+ await p.waitForFunction(()=>!DDUI.state().busy);
+ const move=await p.evaluate(()=>{const s=DDUI.state().S;for(let d=0;d<s.dice.length;d++)for(let c=0;c<s.cards.length;c++)if(DD.canPlace(s,d,c))return[d,c];});
+ A.ok(move);await p.locator('[data-die="'+move[0]+'"]').click();await p.locator('[data-card="'+move[1]+'"]').click();
+ const stamp=await p.locator('[data-card="'+move[1]+'"]').evaluate(e=>({name:getComputedStyle(e).animationName,ring:getComputedStyle(e,'::before').animationName}));
+ A.equal(stamp.name,motion==='reduce'?'none':'plaque-stamp');A.equal(stamp.ring,motion==='reduce'?'none':'plaque-resonance');
+ await p.waitForTimeout(500);A.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ A.equal(errors.length,0);console.log('PASS '+engine+' '+motion+' tactile roll/place, no overflow/errors');n++;await c.close();
+}await b.close();}console.log('PASS '+n+'/4');server.close();
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});
