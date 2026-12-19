@@ -215,12 +215,20 @@
       <path d="M-11 12 H11 L7 24 H-7 Z" fill="#5a4030" stroke="#120a08" stroke-width="2"/>
       <path class="flame ${k}" d="M0 -22 C9 -10 12 -2 9 6 C7 12 -7 12 -9 6 C-12 -2 -6 -10 0 -22 Z" fill="url(#flg)"/>
       <path class="flame ${k}" d="M0 -8 C4 -2 5 2 4 6 C2 9 -2 9 -4 6 C-5 2 -3 -2 0 -8 Z" fill="#fff6c8"/></g>`;
+    // A few static brush plates give the flat wall a foreground, recess and reflected floor light.
+    const buttress = x => `<g transform="translate(${x} 0)">
+      <path class="wall2" d="M-27 -120H10L18 186 25 209H-28Z" stroke="#0006" stroke-width="2"/>
+      <path d="M-27 -90H10 M-26 -20H12 M-25 51H13 M-24 124H16 M-23 186H19" stroke="#080706" opacity=".55" stroke-width="3"/>
+      <path d="M10 -120L18 186 25 209" fill="none" stroke="#b7a67c" opacity=".19" stroke-width="1.5"/>
+      <path d="M-27 -120H10L18 186 25 209H-28Z" fill="url(#dd-pier)"/></g>`;
     const chain = x => `<path d="M${x} -120 V58" stroke="#0a0808" stroke-width="5" stroke-dasharray="6 3"/><path d="M${x} -120 V58" stroke="#5a5058" stroke-width="2" stroke-dasharray="5 4"/>`;
     return `<svg viewBox="0 -120 400 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
       <pattern id="brk" width="44" height="22" patternUnits="userSpaceOnUse"><rect class="wall" width="44" height="22"/><rect class="wall2" x="2" y="2" width="18" height="8" opacity=".55"/><rect class="wall2" x="24" y="13" width="17" height="7" opacity=".4"/><path class="mortar" d="M0 1H44 M0 12H44 M11 1V12 M33 12V22" stroke-width="2" fill="none"/></pattern>
       <radialGradient id="tlg"><stop class="gl" offset="0" stop-opacity=".42"/><stop class="gl" offset=".5" stop-opacity=".12"/><stop class="gl" offset="1" stop-opacity="0"/></radialGradient>
       <linearGradient id="flg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#ffb03a"/><stop offset="1" stop-color="#e2461c"/></linearGradient>
       <radialGradient id="agl" cx=".5" cy=".75" r=".7"><stop class="ms" offset="0" stop-opacity=".35"/><stop class="ms" offset="1" stop-opacity="0"/></radialGradient>
+      <linearGradient id="dd-pier"><stop offset=".04" stop-opacity=".8"/><stop offset=".68" stop-opacity="0"/><stop offset=".95" stop-opacity=".55"/></linearGradient>
+      <radialGradient id="dd-floor-light" cx=".5" cy=".34" r=".55"><stop class="gl" stop-opacity=".23"/><stop class="gl" offset="1" stop-opacity="0"/></radialGradient>
       <linearGradient id="shd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".7"/><stop offset=".55" stop-color="#000" stop-opacity="0"/></linearGradient>
       <linearGradient id="fsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></linearGradient>
     </defs>
@@ -231,12 +239,18 @@
     <path class="arch" d="M150 214 V124 A50 50 0 0 1 250 124 V214 Z"/>
     <ellipse cx="200" cy="200" rx="60" ry="70" fill="url(#agl)"/>
     <path d="M186 64 L214 64 L210 82 L190 82 Z" class="wall2" stroke="#000" stroke-opacity=".4" stroke-width="2" style="fill:var(--wall2)"/>
+    <path d="M144 211V124a56 56 0 0 1 112 0v87" fill="none" stroke="#0a060a" stroke-width="7"/>
+    <path d="M138 209V124a62 62 0 0 1 124 0v85" fill="none" stroke="#b4a284" stroke-opacity=".29" stroke-width="1.3"/>
+    <path d="M153 209V125a47 47 0 0 1 94 0v84" fill="none" stroke="#b4a284" stroke-opacity=".13" stroke-width="2"/>
+    <path d="M191 122h18m-9-9v18m0-17 8 8-8 8-8-8z" fill="none" stroke="#b4a284" stroke-opacity=".25" stroke-width="1.2"/>
+    ${buttress(12)}<g transform="translate(400 0) scale(-1 1)">${buttress(12)}</g>
     ${chain(110)}${chain(292)}
     <rect y="-120" width="400" height="420" fill="url(#shd)"/>
     <path class="floor" d="M0 212 H400 V300 H0 Z"/>
     <g class="mortar" style="stroke:var(--floor2)">${tiles}</g>
     <path d="M0 212 H400" stroke="#000" stroke-opacity=".6" stroke-width="3"/>
     <rect y="212" width="400" height="88" fill="url(#fsh)"/>
+    <ellipse cx="200" cy="250" rx="168" ry="50" fill="url(#dd-floor-light)"/>
     ${torch(62, '')}${torch(338, 'flame2')}
     </svg>`;
   }
@@ -298,15 +312,15 @@
     const hl = heroLv(store.hero).lv, sea = DD.seasonOf(), SEA = DD.SEASONS[sea.key];
     const playSub = sm ? `${DD.stageName(sm.stage.id)} · ${esc(DD.HEROES[sm.hero].name)}` : store.chainBest ? `1-1부터 · ${esc(H.name)} Lv ${fmt(hl)}` : '한 번 누르면 바로 시작해요';
     app.innerHTML = `<div class="title t2">
-      <div class="scene"><div class="bg">${bgSvg()}</div><div class="glow"></div>${seasonLayer(sea.key)}
+      <div class="scene"><div class="table-frame" aria-hidden="true"></div><div class="bg">${bgSvg()}</div><div class="glow"></div>${seasonLayer(sea.key)}
         <div class="heroT"><div class="spr">${heroSpr(store.hero)}</div></div>
         <div class="foeT"><div class="spr">${SPRITES.slime()}</div></div>
         <div class="bigdie"><div class="hop"><div class="cube">${[1, 2, 3, 4, 5, 6].map(v => faceHtml(v)).join('')}</div></div></div>
-        <div class="logo"><h1>주사위 던전</h1><div class="tag">굴리고, 놓고, 쓰러뜨려요!</div></div>
+        <div class="logo"><small class="plaque">던전 원정 기록</small><h1>주사위 던전</h1><div class="tag">굴리고 · 놓고 · 이어라</div></div>
       </div>
       <div class="menu">
         <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${fmt(store.runes)}</b></span><button class="tchip sea s-${sea.key}" id="seaChip" title="${esc(SEA.d)}">${SEA_IC[sea.key]}<b>${esc(SEA.name)}</b></button></div>
-        <button class="btn pri play" id="playBtn">${UIC.play}<span><b>${sm ? '이어하기' : store.chainBest ? '다시 모험' : '시작하기'}</b><small>${playSub}</small></span></button>
+        <button class="btn pri play${sm ? ' resume' : ''}" id="playBtn">${sm ? UIC.stageMap : UIC.play}<span>${sm ? '<small class="save-label">저장된 기록</small>' : ''}<b>${sm ? '이어하기' : store.chainBest ? '다시 모험' : '시작하기'}</b><small>${playSub}</small></span></button>
         <div class="heroes">${heroes}</div>
         <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> Lv ${fmt(hl)} · ${esc(H.perk)}</div>
         <div class="tgrid">
@@ -332,7 +346,7 @@
       <div class="top"><button class="ib" id="menuBtn" aria-label="메뉴">${UIC.menu}</button>
         <div class="mapw"><div class="map" id="map"></div><div class="floorlbl" id="flbl"></div></div>
         <button class="ib" id="muteBtn" aria-label="소리"></button></div>
-      <section class="stage" id="stage">
+      <section class="stage" id="stage"><div class="table-frame" aria-hidden="true"></div>
         <div class="bg">${bgSvg()}</div>
         <div class="unit hero" id="hero"><div class="shadow"></div><div class="act"><div class="ward"></div><div class="spr">${heroSpr(S.hero)}</div></div></div>
         <div class="unit foe" id="foe"><div class="shadow"></div><div class="act"><div class="ward"></div><div class="spr" id="foeSpr"></div></div></div>
@@ -344,13 +358,14 @@
       </section>
       <div class="relics" id="relics"></div>
       <section class="tray"><div class="chainb" id="chainb"></div><div class="handb" id="handb"></div><div class="score" id="score"><span class="sb"></span><i>×</i><span class="sm"></span><b class="st"></b></div><div class="dice" id="dice"></div></section>
+      <div class="battle-readout"><div class="battle-turn"><span id="battleTurn"></span><b id="battlePhase"></b></div><p id="battleCue" role="status" aria-atomic="true"></p></div>
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
     fx.attach($('stage'), 0);
     sizeStage();
     $('foe').dataset.id = '';
-    lastIntentKey = ''; relicCount = 0; ang = [];
+    lastIntentKey = ''; relicCount = 0; ang = []; resetBattleCue();
     updateTop(); updateStage(); updateRelics(); buildDice(); updateDice(false); updateCards(); updateButtons(); updateHint();
   }
   function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
@@ -481,6 +496,7 @@
       const el = box.children[i];
       const doSpin = spin === true ? !d.lock && !d.used : (Array.isArray(spin) && spin[i]);
       el.className = 'die' + (d.used ? ' used' : '') + (d.lock ? ' lock' : '') + (d.seal ? ' seal' : '') + (sel === i ? ' sel' : '') + (!d.used && !d.seal && S.lastV != null && DD.chainFor(S, d.v) && S.phase === 'turn' ? ' chainable' : '');
+      el.setAttribute('aria-pressed', String(sel === i));
       el.setAttribute('aria-label', `주사위 ${d.v}${d.lock ? ', 잠김' : ''}${d.seal ? ', 봉인' : ''}${d.used ? ', 사용함' : ''}`);
       setCube(el, i, d.v, doSpin);
     });
@@ -534,10 +550,37 @@
   }
   function updateCards() {
     const box = $('cards'); if (!box) return;
+    const focus = box.contains(document.activeElement) ? document.activeElement.dataset.card : null;
     box.innerHTML = S.cards.map((c, i) => cardHtml(c, i, 'data-card')).join('');
     // 7+ cards: smaller cards and a shorter scene so both buttons still fit on a phone screen
     const many = S.cards.length > 6;
     if (box.classList.contains('many') !== many) { box.classList.toggle('many', many); sizeStage(); }
+    if (focus != null && box.children[focus]) box.children[focus].focus({ preventScroll: true });
+    updateBattleCue();
+  }
+  // Read-only presentation. The turn number changes when the rolled dice become visible, not when endTurn mutates S.
+  let battleTurn = 0, battlePhase = 'player', lastBattleCue = [];
+  function resetBattleCue() {
+    battleTurn = S.turn; battlePhase = 'player'; lastBattleCue = [];
+  }
+  function updateBattleCue() {
+    const phase = $('battlePhase'), turn = $('battleTurn'), cue = $('battleCue');
+    if (!cue || !S) return;
+    const die = battlePhase === 'player' && sel >= 0 ? S.dice[sel] : null;
+    const n = die ? S.cards.reduce((v, _, i) => v + Number(DD.canPlace(S, sel, i)), 0) : 0;
+    const remaining = S.dice.filter(d => !d.used && !d.seal).length;
+    const text = die ? `[${die.v}] ${I18N.t(`놓을 카드 ${n}장`)}`
+      : lastBattleCue.length ? lastBattleCue.map(I18N.t).join(' · ')
+      : battlePhase === 'player' && S.phase === 'turn' ? I18N.t(`남은 주사위 ${remaining}`) : '';
+    const title = I18N.t(`턴 ${fmt(battleTurn)}`), name = I18N.t({ player: '내 턴', ending: '턴 마무리', enemy: '적 턴' }[battlePhase]);
+    if (turn.textContent !== title) turn.textContent = title;
+    if (phase.textContent !== name) phase.textContent = name;
+    if (cue.textContent !== text) cue.textContent = text;
+    phase.parentElement.dataset.phase = battlePhase;
+  }
+  function combatCue(...parts) {
+    lastBattleCue = parts.filter(Boolean);
+    updateBattleCue();
   }
   function updateButtons() {
     const rb = $('rerollBtn'), eb = $('endBtn'); if (!rb) return;
@@ -553,6 +596,7 @@
     let tg = $('gxtag');
     if (st && gx && !tg) { tg = document.createElement('div'); tg.id = 'gxtag'; tg.className = 'gxtag'; tg.textContent = '황금 ×2'; st.appendChild(tg); }
     if (tg && !gx) tg.remove();
+    updateBattleCue();
   }
   let hintTimer = null;
   function updateHint(text, hot) {
@@ -620,7 +664,7 @@
     if (picker) return showOv(pickerSheet());
     if (mode === 'reward') {
       const g = S.lastGold || 0, sc = S.stage && S.stage.i === 0 && S.stage.done.length ? S.stage.done[S.stage.done.length - 1] : null;
-      return showOv(`<div class="sheet"><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2>${sc ? stageClearHtml(sc) : ''}<div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>${S.stage ? '' : '<p>보상을 하나 고르세요.</p>'}
+      return showOv(`<div class="sheet spoils"><div class="spoils-lead"><span class="spoils-seal" aria-hidden="true">${UIC.trophy}</span><div><small class="plaque">전투 보상</small><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2></div></div>${sc ? stageClearHtml(sc) : ''}<div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>${S.stage ? '' : '<p>보상을 하나 고르세요.</p>'}
         ${S.stage ? `<p>${sc ? '보상을 하나 고르고 다음 스테이지로 가요.' : '다음 전투로 가기 전에 보상을 하나 고르세요.'}</p>` : ''}<div class="opts">${S.rewards.map((o, i) => optHtml('data-rew', i, rewardOpt(o))).join('')}</div>
         <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div></div>`);
     }
@@ -682,7 +726,7 @@
       const won = S.phase === 'won', R = lastEnd || {};
       const H = DD.HEROES[S.hero];
       const sub = S.challenge ? '친구 도전' : S.weekly ? '이번 주 도전 · ' + DD.MUTS[S.mut].name : S.daily ? '오늘의 판' : '';
-      return showOv(`<div class="sheet over" style="text-align:center"><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
+      return showOv(`<div class="sheet over dossier${won ? ' crowned' : ''}" style="text-align:center"><small class="plaque">전투 결과</small><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
         <h2>${won ? '던전을 정복했어요!' : S.floor + '층에서 쓰러졌어요'}</h2>
         <p>${esc(H.name)}${sub ? ' · ' + esc(sub) : ''} · ${won ? (S.daily || S.weekly || S.challenge ? '끝까지 깼어요.' : (store.ascMax > S.asc ? '승천 ' + store.ascMax + '단계가 열렸어요.' : '끝까지 깼어요.')) : esc(S.e.name) + '에게 졌어요.'}</p>
         <div class="score"><b id="scoreN">${R.score || 0}</b><span>점${R.newBest ? ' · 최고 기록!' : ' · 최고 ' + store.bestScore}</span></div>
@@ -926,7 +970,7 @@
   function stageOverHtml() {
     const R = lastEnd || {}, D = DD.stageAt(S.stage.id), C = DD.chapterAt(D.ch), B = R.bonus || runBonus(), W = R.was || {};
     const grew = B.hp > (W.hp || 0) || B.ups > (W.ups || 0) || B.relics > (W.relics || 0), bt = bonusText(B), cheap = cheapestUpg();
-    return `<div class="sheet over sover" style="text-align:center"><div class="over-ic lost">${UIC.skull}</div>
+    return `<div class="sheet over sover dossier" style="text-align:center"><small class="plaque">전투 결과</small><div class="over-ic lost">${UIC.skull}</div>
       <h2>${DD.stageName(D.id)}에서 쓰러졌어요</h2>
       <p>${esc(DD.HEROES[S.hero].name)} · ${esc(C.name)}에서 ${esc(S.e.name)}에게 졌어요. 다음 도전은 1-1부터예요.</p>
       <div class="stats"><div><b>${R.n || 0}</b><span>깬 스테이지</span></div><div><b>${fmt(R.runes || 0)}</b><span>얻은 룬</span></div><div><b>${bestId() || '-'}</b><span>최고 기록</span></div></div>
@@ -1238,6 +1282,12 @@
   }
   function quake(n) { const st = $('stage'); if (!st || REDUCE || !store.shake) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
   function hurtFlash() { const st = $('stage'); if (!st) return; st.classList.add('hurtflash'); setTimeout(() => st.classList.remove('hurtflash'), 220); }
+  function impactRing(id) {
+    const u = $(id);
+    if (!u || REDUCE) return;
+    const r = document.createElement('i'); r.className = 'impact-ring';
+    r.setAttribute('aria-hidden', 'true'); u.appendChild(r); setTimeout(() => r.remove(), 330);
+  }
   function slash(id, color) {
     const u = $(id); if (!u) return;
     const s = document.createElement('div'); s.className = 'slash';
@@ -1368,7 +1418,7 @@
   function play(evs, t0) {
     let t = t0 || 0, lunged = false, enemyPhase = false, exact = false, praised = false;
     const stage = () => updateStage();
-    const startEnemy = () => { if (enemyPhase) return; enemyPhase = true; at(t, () => { V.e.block = 0; restart($('intent'), 'fire'); stage(); }); t += 160; };
+    const startEnemy = () => { if (enemyPhase) return; enemyPhase = true; at(t, () => { battlePhase = 'enemy'; updateBattleCue(); V.e.block = 0; restart($('intent'), 'fire'); stage(); }); t += 160; };
     for (const e of evs) {
       switch (e.type) {
         case 'place':
@@ -1381,7 +1431,9 @@
           if (e.calc) t = scoreShow(e.calc, e.raw, t);
           at(t, () => {
             V.e.hp = Math.max(0, V.e.hp - v); V.e.block = Math.max(0, V.e.block - blocked);
-            stage(); anim('foe', 'hurt'); slash('foe', v >= 15 ? '#ffd36b' : '#ffffff');
+            stage(); combatCue(v ? `가한 피해 ${fmt(v)}` : '', blocked ? `적이 막은 피해 ${fmt(blocked)}` : '');
+            if (v > 0) { anim('foe', 'hurt'); slash('foe', v >= 15 ? '#ffd36b' : '#ffffff'); }
+            if (blocked > 0) { impactRing('foe'); if (v === 0) SFX.block(); }
             if (v > 0) { float('foe', '-' + v, v >= 15 ? '#ffd36b' : '#ff7b6b', v >= 15 ? 'big' : ''); burst('foe', ['#fff', '#ffcf8a', '#ff6a4a'], Math.min(40, 8 + v), { speed: v >= 15 ? 8 : 6 }); SFX.hit(v >= 15); if (v >= 12) quake(v * 0.45); buzz(v >= 15 ? [18, 30, 28] : 12); if (v >= 15) hitStop(v); if (v >= 22) float('foe', '강타!', '#fff1b0', 'sm'); }
             if (blocked > 0) { float('foe', blocked >= e.raw ? '막힘' : '방어 −' + blocked, '#8fd4ff', 'sm'); burst('foe', '#8fd4ff', 8, { speed: 4, sq: true }); }
           });
@@ -1389,8 +1441,8 @@
         }
         case 'spikes': at(t, () => { V.p.hp -= e.v; stage(); float('hero', '-' + e.v, '#9fe6ff', 'sm'); }); t += 60; break;
         case 'break': at(t, () => { V.e.block = 0; stage(); float('foe', '방어 파괴', '#ffd36b', 'sm'); burst('foe', '#8fd4ff', 16, { speed: 6, sq: true }); }); t += 140; break;
-        case 'block': at(t, () => { V.p.block += e.v; stage(); float('hero', '+' + e.v, '#6fc4ff'); burst('hero', '#6fc4ff', 10, { up: true, speed: 3, grav: 0.02 }); SFX.block(); }); t += 120; break;
-        case 'heal': if (e.v > 0) { at(t, () => { V.p.hp = Math.min(V.p.maxHp, V.p.hp + e.v); stage(); float('hero', '+' + e.v, '#5ef0a0'); burst('hero', '#5ef0a0', 14, { up: true, speed: 2.5, grav: -0.03 }); SFX.heal(); }); t += 120; } break;
+        case 'block': at(t, () => { V.p.block += e.v; stage(); combatCue(`방어 +${fmt(e.v)}`); impactRing('hero'); float('hero', '+' + e.v, '#6fc4ff'); burst('hero', '#6fc4ff', 10, { up: true, speed: 3, grav: 0.02 }); SFX.block(); }); t += 120; break;
+        case 'heal': if (e.v > 0) { at(t, () => { V.p.hp = Math.min(V.p.maxHp, V.p.hp + e.v); stage(); combatCue(`회복 +${fmt(e.v)}`); float('hero', '+' + e.v, '#5ef0a0'); burst('hero', '#5ef0a0', 14, { up: true, speed: 2.5, grav: -0.03 }); SFX.heal(); }); t += 120; } break;
         case 'cleanse': at(t, () => { V.p.poison = 0; stage(); float('hero', '정화', '#c8ff8a', 'sm'); }); t += 80; break;
         case 'poison': at(t, () => { V.e.poison += e.v; stage(); float('foe', '독 +' + e.v, '#b6ff5a', 'sm'); burst('foe', '#9fe23a', 12, { up: true, speed: 2, grav: -0.02 }); }); t += 120; break;
         case 'str': at(t, () => { V.p.str += e.v; stage(); float('hero', '힘 +' + e.v, '#ff9a4a', 'sm'); $('hero') && $('hero').style.setProperty('--cc', '#ff6a3a'); anim('hero', 'cast'); }); t += 120; break;
@@ -1407,7 +1459,9 @@
           const v = e.v, b = e.blocked;
           at(t, () => {
             V.p.hp = Math.max(0, V.p.hp - v); V.p.block = Math.max(0, V.p.block - b); stage();
-            slash('hero', '#ff6a5a');
+            combatCue(v ? `받은 피해 ${fmt(v)}` : '', b ? `막은 피해 ${fmt(b)}` : '');
+            if (v > 0) slash('hero', '#ff6a5a');
+            if (b > 0) impactRing('hero');
             if (v > 0) { anim('hero', 'hurt'); float('hero', '-' + v, '#ff5f6d', v >= 12 ? 'big' : ''); quake(v); hurtFlash(); burst('hero', ['#ff4a4a', '#ff9a7a'], Math.min(40, 10 + v), { speed: 5 }); SFX.hurt(); buzz(30); }
             else { float('hero', '막음', '#8fd4ff'); burst('hero', '#8fd4ff', 12, { speed: 4, sq: true }); SFX.block(); }
           });
@@ -1435,7 +1489,7 @@
         case 'won': at(t, () => { SFX.win(); burst('hero', ['#ffd36b', '#fff1b0', '#ff9a4a'], 80, { up: true, speed: 8 }); }); t += 900; break;
         case 'roll': {
           const tt = t;
-          at(tt, () => { V = snap(); updateTop(); updateStage(); updateDice(true); updateCards(); updateHint(); SFX.roll(); });
+          at(tt, () => { battleTurn = S.turn; battlePhase = 'player'; V = snap(); updateTop(); updateStage(); updateDice(true); updateCards(); updateHint(); SFX.roll(); });
           at(tt + 380, () => updateButtons());
           t += 380; break;
         }
@@ -1504,6 +1558,7 @@
   }
   function enterCombat() {
     inFight = true;
+    resetBattleCue();
     V = snap();
     updateTop(); updateRelics(true);
     $('hero') && $('hero').classList.remove('dead');
@@ -1609,11 +1664,12 @@
   }
   function flyDie(fromEl, toEl, v) {
     if (!fromEl || !toEl || HEADLESS || REDUCE || !document.body.animate) return;
-    const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
-    const f = document.createElement('div'); f.className = 'flyer'; f.textContent = v;
+    const a = fromEl.getBoundingClientRect();
+    const f = document.createElement('div'); f.className = 'flyer'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = miniHtml(v);
     f.style.left = (a.left + a.width / 2 - 20) + 'px'; f.style.top = (a.top + a.height / 2 - 20) + 'px';
     document.body.appendChild(f);
-    const dx = b.left + 30 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const c = (toEl.querySelector('.ci') || toEl).getBoundingClientRect();
+    const dx = c.left + c.width / 2 - (a.left + a.width / 2), dy = c.top + c.height / 2 - (a.top + a.height / 2);
     f.animate([{ transform: 'translate(0,0) scale(1) rotate(0)' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 30}px) scale(1.15) rotate(180deg)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.5) rotate(360deg)`, opacity: 0.2 }], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => f.remove();
   }
   function placeOn(ci) {
@@ -1642,6 +1698,7 @@
     if (mode !== 'play' || busy() || S.phase !== 'turn') return;
     sel = -1;
     DD.endTurn(S);
+    battlePhase = 'ending'; lastBattleCue = [];
     const evs = drain(S);
     updateButtons(); $('endBtn').disabled = true; $('rerollBtn').disabled = true;
     hold(10000);
@@ -1810,6 +1867,7 @@
     if (t.dataset.rep != null) return onPick(+t.dataset.rep);
     if (t.dataset.relrep != null && picker && picker.kind === 'relic') { const p = picker; picker = null; DD.pickReward(S, p.i, +t.dataset.relrep); SFX.place(); return afterRoom(); }
     if (t.dataset.relic != null) { const R = DD.RELICS[t.dataset.relic]; return updateHint(`${R.name}: ${R.desc}${shiny(t.dataset.relic) ? ` · ${DD.SHINE.name}: ${DD.SHINE.d}` : ''}`, true); }
+    if (t.dataset.die != null && ev.detail === 0 && mode === 'play' && !ov.classList.contains('on')) return selectDie(+t.dataset.die);
     if (t.dataset.card != null && mode === 'play') return placeOn(+t.dataset.card);
   });
   function primaryStart() { return savedMap() ? resumeRun(true) : startRun('stage'); }

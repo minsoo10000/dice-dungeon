@@ -37,10 +37,14 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   check(w.DDUI.state().coach === 0 && !!d.getElementById('coach'), 'first run shows the tutorial coach');
   check(d.querySelectorAll('[data-die]').length === 5 && d.querySelectorAll('[data-card]').length === 4, 'play screen: 5 dice, 4 cards');
   check(!!d.querySelector('.intent'), 'enemy intent shown');
+  check(d.querySelector('#battleTurn').textContent === '턴 1' && d.querySelector('#battlePhase').textContent === '내 턴' && d.querySelector('#battleCue').textContent === '남은 주사위 5', 'tabletop cues show the current turn and available dice');
   // tap die via pointer events -> selected
   const UI = w.DDUI;
   ptr(d.querySelector('[data-die="0"]'), 'pointerdown'); w.dispatchEvent(new w.MouseEvent('pointerup', { clientX: 10, clientY: 10 }));
   check(UI.state().sel === 0 && d.querySelector('.die.sel'), 'tapping a die selects it');
+  { const S = UI.state().S, n = S.cards.filter((_, i) => w.DD.canPlace(S, 0, i)).length;
+    check(d.querySelector('[data-die="0"]').getAttribute('aria-pressed') === 'true' && d.querySelector('#battleCue').textContent === `[${S.dice[0].v}] 놓을 카드 ${n}장`, 'tactile selection announces exact legal placement count');
+  }
   check(UI.state().coach === 1 && d.getElementById('coach').textContent.includes('카드'), 'coach moves on after selecting a die');
   click(d.getElementById('coachSkip'));
   check(UI.state().coach === -1 && !d.getElementById('coach') && UI.state().store.tut === true, 'coach can be skipped and stays off');
@@ -50,6 +54,13 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   check(UI.state().S.rerolls === 1, 'reroll button spends a reroll');
   // keyboard
   w.dispatchEvent(new w.KeyboardEvent('keydown', { key: '2' })); check(UI.state().sel === 1, 'key 2 selects die 2');
+  { const die = d.querySelector('[data-die="2"]'), saved = w.DD.serialize(UI.state().S);
+    click(die);
+    check(UI.state().sel === 2 && die.getAttribute('aria-pressed') === 'true' && JSON.stringify(w.DD.serialize(UI.state().S)) === JSON.stringify(saved), 'native keyboard button activation selects a die without changing the save');
+    d.querySelector('[data-card="0"]').focus();
+    w.dispatchEvent(new w.KeyboardEvent('keydown', { key: '1' }));
+    check(d.activeElement.dataset.card === '0', 'refreshing placement previews preserves card focus');
+  }
   // play turns by clicking: place every placeable die on blade/shield, end turn, until the floor ends
   let guard = 60;
   while (UI.state().mode === 'play' && guard--) {
@@ -68,6 +79,7 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   check(st.mode === 'reward' || st.mode === 'over', 'clicking through a fight reaches the reward or game-over screen (' + st.mode + ')');
   if (st.mode === 'reward') {
     check(d.querySelectorAll('[data-rew]').length >= 2, 'reward options shown');
+    check(!!d.querySelector('.spoils .spoils-seal') && d.querySelector('.spoils h2').textContent.includes('돌파'), 'victory record still leads to the original reward choice');
     click(d.querySelector('[data-rew="0"]')); await wait(100);
     if (d.querySelector('[data-rep]')) { click(d.querySelector('[data-rep="0"]')); await wait(100); }
     check(UI.state().mode === 'map' && UI.state().S.floor === 2 && d.querySelectorAll('[data-door]').length === 2, 'picking a reward opens the floor 2 fork with two doors');
