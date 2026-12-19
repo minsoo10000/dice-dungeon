@@ -263,6 +263,21 @@
       <path d="M0 263 66 267 84 300H0M400 263 334 267 316 300H400" fill="#07070c88" stroke="#e4c4a022"/>
       <path d="M14 276 58 279m-30 7 37 3M386 276 342 279m30 7-37 3" stroke="#0009" stroke-width="3"/>
     </g>
+    <g class="relic-hall" aria-hidden="true">
+      <path d="M0-120H400V-55H0Z" fill="#08090ed9"/>
+      <path d="M0-58H400M0-53H400" stroke="#d5b77c" stroke-opacity=".22" stroke-width="2"/>
+      <path d="M0-50L38-20V212H0Z M400-50L362-20V212H400Z" fill="#090c13a8"/>
+      <path d="M36-18V212M364-18V212" stroke="#cfaf7555" stroke-width="2"/>
+      <g fill="#2c4140" stroke="#d3b77a66" stroke-width="2">
+        <path d="M80-18H120V53L100 69 80 53Z"/><path d="M280-18H320V53L300 69 280 53Z"/>
+      </g>
+      <g stroke="#e3cf9b88" stroke-width="2" fill="none">
+        <path d="M100-4 111 17 100 39 89 17Z M100 4V29M94 17H106"/>
+        <path d="M300-4 311 17 300 39 289 17Z M293 10L307 24M307 10L293 24"/>
+      </g>
+      <path d="M12 225H41L67 254 50 262H0V247Z M388 225H359L333 254 350 262H400V247Z" fill="#181d25" stroke="#a7987755" stroke-width="2"/>
+      <path d="M0 290H400V300H0Z" fill="#07090ecc"/>
+    </g>
     ${torch(62, '')}${torch(338, 'flame2')}
     </svg>`;
   }

@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('fs'),A=require('node:assert/strict');
+const css=fs.readFileSync('src/style.css','utf8'),ui=fs.readFileSync('src/ui.js','utf8');
+A.ok(ui.includes('class="relic-hall" aria-hidden="true"'));
+A.match(css,/\.relic-hall\{pointer-events:none\}/);
+A.match(css,/\.die\.sel:not\(\.used\) \.f\{outline-color:#fff3c7/);
+A.match(css,/\.die\.lock \.f\{background:radial-gradient/);
+A.match(css,/\.die\.seal \.f\{background:radial-gradient/);
+A.ok(css.includes('border-left:4px solid var(--k)'));
+console.log('PASS relic hall static architecture, role badges, dice selected/locked/sealed contract');
