@@ -30,7 +30,7 @@ async function upgrade(b,url){
  old=true;await p.clock.install({time:new Date('2026-12-20T12:00:00Z')});await p.goto(url);await p.waitForFunction(()=>navigator.serviceWorker.controller);await p.waitForFunction(async()=> (await caches.keys()).includes('dice-dungeon-2026-12-20.14'));
  await play(p,'#playBtn');await backup(p);await play(p,'#dailyBtn');await backup(p);const legacy=await data(p);A.ok(JSON.parse(legacy.free).daily);A.equal(legacy.daily,null);
  old=false;await p.evaluate(async()=>{window.priorController=navigator.serviceWorker.controller;await(await navigator.serviceWorker.getRegistration()).update()});
- await p.waitForFunction(async()=>{const k=await caches.keys();return navigator.serviceWorker.controller&&navigator.serviceWorker.controller!==window.priorController&&k.includes('dice-dungeon-2026-12-20.16')&&!k.includes('dice-dungeon-2026-12-20.14')});
+ await p.waitForFunction(async()=>{const k=await caches.keys();return navigator.serviceWorker.controller&&navigator.serviceWorker.controller!==window.priorController&&k.includes('dice-dungeon-2026-12-21.17')&&!k.includes('dice-dungeon-2026-12-20.14')});
  await p.reload();await p.waitForFunction(()=>DDSAVE.SLOTS?.daily==='diceDungeon.dailyRun');await ctx.setOffline(true);
  const res=await p.goto(url);A.equal(res.fromServiceWorker(),true);const bytes=await res.body();A.equal(bytes.length,game.length);A.equal(bytes.equals(game),true,'served the exact new cached bytes');
  await play(p,'#dailyBtn');A.deepEqual(JSON.parse(await p.evaluate(()=>DD.serialize(DDUI.state().S))),JSON.parse(legacy.free));await backup(p);const beforeMigration=await data(p);

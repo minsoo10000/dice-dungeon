@@ -927,3 +927,9 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
  .title.t2 .checkpoint{padding:6px;margin-block:4px}.title.t2 .checkpoint-main{gap:3px}
  .title.t2 .tchips{margin-bottom:6px}
 }
+
+.build-profile{display:grid;gap:5px;padding:12px;margin:10px 0;border:1px solid #87754d;border-radius:12px;background:#15141d;color:#eee7d6;text-align:left}
+.build-profile b{font-size:12px;letter-spacing:.04em;color:#ead19b}
+.build-profile span{font-size:14px;line-height:1.45}
+.build-profile small,.build-advice{font-size:12px;line-height:1.5;color:#d4c7af;overflow-wrap:anywhere}
+.build-advice{display:block;margin-top:7px;padding-top:7px;border-top:1px solid #75624d}

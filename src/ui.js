@@ -801,8 +801,28 @@
     const el = overlayFocus && overlayFocus.el; overlayFocus = null; overlayTrigger = null;
     if (el && el.isConnected && el !== document.body && el.focus) el.focus({ preventScroll: true });
   }
+  function buildAdviceText(c, replace) {
+    const a = window.DDBuildAdvice.card(S.cards, c, replace); if (!a) return '';
+    const en = EN(), roles = ['atk','def','heal','util'];
+    const labels = en ? ['Attack','Guard','Heal','Utility'] : ['공격','방어','회복','보조'];
+    if (Number.isInteger(replace)) {
+      const delta = roles.map((k,i) => a.before.roles[k] !== a.after.roles[k] ? labels[i] + ' ' + a.before.roles[k] + '→' + a.after.roles[k] : '').filter(Boolean);
+      const lost = a.lost.length ? (en ? 'No matching card left for face ' + a.lost.join('/') : '바꾸면 ' + a.lost.join('/') + ' 눈을 받을 카드 없음') : '';
+      return [delta.join(' · '),lost].filter(Boolean).join(' · ') || (en ? 'Same role and face coverage; compare effects and level.' : '직군·사용 가능한 눈 구성 같음: 효과와 레벨을 확인하세요.');
+    }
+    const vals=a.faces.join('/'), same=a.competes.join('/'), fresh=a.newlyCovered.length ? a.newlyCovered.join('/') : (en ? 'none' : '없음');
+    return en ? 'Accepts ' + vals + ' (' + a.faces.length + '/6 faces). Existing cards for those faces: ' + same + '. Newly covers: ' + fresh + '.'
+      : '받는 눈 ' + vals + ' (' + a.faces.length + '/6종). 이 눈을 받는 지금 카드 ' + same + '장. 새로 받는 눈: ' + fresh + '.';
+  }
+  function buildProfileHtml() {
+    const a = window.DDBuildAdvice.profile(S.cards), en=EN();
+    const roleLabels=en ? ['Attack','Guard','Heal','Utility'] : ['공격','방어','회복','보조'];
+    const roleText=['atk','def','heal','util'].map((k,i)=>roleLabels[i]+' '+a.roles[k]).join(' · ');
+    const faces=a.faces.map((n,i)=>(i+1)+'→'+n).join(' · ');
+    return '<aside class="build-profile"><b>' + (en ? 'YOUR BUILD · BEFORE THIS CHOICE' : '내 구성 · 선택 전') + '</b><span>' + roleText + '</span><small>' + (en ? 'Face→matching cards: ' : '눈→받을 수 있는 카드 수: ') + faces + '</small><small>' + (en ? 'One fresh die, before used cards, seals, rerolls, relics and chains. Coverage is not a damage ranking.' : '카드 사용·봉인·다시 굴리기·유물·연계 전, 새 주사위 1개 기준. 카드 수는 피해 순위가 아니에요.') + '</small></aside>';
+  }
   function optHtml(attr, i, o) {
-    return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}${o.vp ? ' var' : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${o.vp ? `<span class="vp">${esc(o.vp)}</span>` : ''}${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}${o.vd ? `<span class="vd" style="display:block">${esc(o.vd)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
+    return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}${o.vp ? ' var' : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${o.vp ? `<span class="vp">${esc(o.vp)}</span>` : ''}${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}${o.vd ? `<span class="vd" style="display:block">${esc(o.vd)}</span>` : ''}${o.advice ? `<span class="build-advice">${esc(o.advice)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
   }
   function healOpt(amount, alternative) {
     const gain = Math.min(amount, S.p.maxHp - S.p.hp);
@@ -812,7 +832,7 @@
       d: gain ? `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` : '이미 최대 체력이에요', dis: !gain && alternative };
   }
   function rewardOpt(o) {
-    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}`, vp: V && V.name, vd: V && V.d }; }
+    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}`, vp: V && V.name, vd: V && V.d, advice: buildAdviceText({id:o.id,lv:1,vt:o.vt}) }; }
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: R.desc + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(C.desc(c.lv)) + ' → ' + I18N.t(C.desc(c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
@@ -844,10 +864,11 @@
     }
     else if (picker.kind === 'remove') note = '덱이 얇을수록 좋은 카드를 자주 써요. 최소 3장은 남아요.';
     else note = S.stage ? '레벨이 오르면 수치가 커져요. 지도에서는 레벨에 끝이 없어요.' : '레벨이 오르면 수치가 커져요 (최대 Lv.3).';
+    const incomingCard = picker.kind === 'replace' ? (picker.from === 'shop' ? S.shop.items[picker.i] : S.rewards[picker.i]) : null;
     const upgrading = picker.kind === 'upgrade' || picker.kind === 'rest';
     const can = (c) => !upgrading || DD.canMeaningfullyUpgrade(S, c);
-    return `<div class="sheet"><h2>${titles[picker.kind]}</h2><p>${note}</p>${incoming}
-      <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep', (upgrading ? upgradeDelta(c) : '')) : cardHtml(c, i, 'data-x', (upgrading ? upgradeDelta(c) : '')).replace('class="card', 'disabled class="card no')).join('')}</div>
+    return `<div class="sheet"><h2>${titles[picker.kind]}</h2><p>${note}</p>${incoming}${incomingCard ? buildProfileHtml() : ''}
+      <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep', (upgrading ? upgradeDelta(c) : incomingCard ? buildAdviceText({id:incomingCard.id,lv:1,vt:incomingCard.vt}, i) : '')) : cardHtml(c, i, 'data-x', (upgrading ? upgradeDelta(c) : incomingCard ? buildAdviceText({id:incomingCard.id,lv:1,vt:incomingCard.vt}, i) : '')).replace('class="card', 'disabled class="card no')).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
   }
   let pauseFocus = null;
@@ -886,7 +907,7 @@
     if (mode === 'reward') {
       const g = S.lastGold || 0, sc = S.stage && S.stage.i === 0 && S.stage.done.length ? S.stage.done[S.stage.done.length - 1] : null;
       return showOv(`<div class="sheet spoils"><div class="spoils-lead"><span class="spoils-seal" aria-hidden="true">${UIC.trophy}</span><div><small class="plaque">전투 보상</small><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2></div></div>${sc ? stageClearHtml(sc) : ''}<div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>${S.stage ? '' : '<p>보상을 하나 고르세요.</p>'}
-        ${S.stage ? `<p>${sc ? '보상을 하나 고르고 다음 스테이지로 가요.' : '다음 전투로 가기 전에 보상을 하나 고르세요.'}</p>` : ''}<div class="opts">${S.rewards.map((o, i) => optHtml('data-rew', i, rewardOpt(o))).join('')}</div>
+        ${S.stage ? `<p>${sc ? '보상을 하나 고르고 다음 스테이지로 가요.' : '다음 전투로 가기 전에 보상을 하나 고르세요.'}</p>` : ''}${S.rewards.some(o=>o.kind==='card') ? buildProfileHtml() : ''}<div class="opts">${S.rewards.map((o, i) => optHtml('data-rew', i, rewardOpt(o))).join('')}</div>
         <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div></div>`);
     }
     if (mode === 'map') {
@@ -904,7 +925,7 @@
       const it = S.shop.items;
       const o = (x, i) => {
         let r;
-        if (x.kind === 'card') { const C = DD.CARDS[x.id]; r = { k: C.kind, icon: ICONS[x.id], kl: '카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}` }; }
+        if (x.kind === 'card') { const C = DD.CARDS[x.id]; r = { k: C.kind, icon: ICONS[x.id], kl: '카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}`, advice: buildAdviceText({id:x.id,lv:1,vt:x.vt}) }; }
         else if (x.kind === 'relic') { const R = DD.RELICS[x.id]; r = { k: 'relic', icon: RICONS[x.id], kl: '유물', t: R.name, d: R.desc }; }
         else if (x.kind === 'upgrade') r = { k: 'gold', icon: UIC.upgrade, kl: '대장장이', t: '카드 하나 강화', d: '고른 카드의 레벨 +1' };
         else if (x.kind === 'remove') r = { k: 'util', icon: UIC.remove, kl: '정리', t: '카드 하나 버리기', d: '약한 카드를 빼서 덱을 다듬어요' };
@@ -914,7 +935,7 @@
         return optHtml('data-buy', i, r);
       };
       return showOv(`<div class="sheet"><h2>떠돌이 상점</h2><div class="sub">${goldHtml(S.gold)}<span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div><p>"골드만 있으면 뭐든 팔지."</p>
-        <div class="opts">${it.map(o).join('')}</div><div class="row2"><button class="btn pri" id="leaveBtn">떠나기</button></div></div>`);
+        ${it.some(x=>x.kind==='card'&&!x.sold) ? buildProfileHtml() : ''}<div class="opts">${it.map(o).join('')}</div><div class="row2"><button class="btn pri" id="leaveBtn">떠나기</button></div></div>`);
     }
     if (mode === 'rest') {
       const canUp = S.cards.some(c => DD.canMeaningfullyUpgrade(S, c));

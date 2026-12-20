@@ -42,6 +42,7 @@ ${fs.readFileSync(B + 'save.js', 'utf8')}
 </script>
 <script id="engine">
 ${fs.readFileSync(B + 'engine.js', 'utf8')}
+${fs.readFileSync(B + 'build-advice.js', 'utf8')}
 </script>
 <script id="i18n">
 ${fs.readFileSync(B + 'i18n-data.js', 'utf8')}
