@@ -18,6 +18,16 @@
   I18N.set(I18N.detect(boxLang() || store.lang));
   const EN = () => I18N.lang === 'en';
   const HUB = /(^|\.)github\.io$/.test(location.hostname);
+  // Site navigation belongs only to the portfolio's own, top-level game page.
+  // Standalone packages and embedded portal games must not point outside their host.
+  const GAMEBOX = location.hostname === 'minsoo10000.github.io' && window.self === window.top;
+  function gameboxBack(id) {
+    if (!GAMEBOX) return '';
+    const label = EN() ? 'Game Box' : '게임 상자';
+    const name = EN() ? 'Back to Game Box' : '게임 상자로 돌아가기';
+    return `<div class="gamebox-back-row"><a class="gamebox-back" id="${id}" href="/games/" aria-label="${name}" title="${name}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6M8 12h13"/></svg><span>${label}</span></a></div>`;
+  }
+
   // ask the browser to keep our storage (Safari may clear it after 7 days without a visit unless the game is on the home screen)
   let persistAsked = false;
   function askPersist() {
@@ -360,7 +370,7 @@
     const tile = (id, icon, label, badge, extra) => `<button class="tic${extra || ''}" id="${id}"><span class="ti">${icon}${badge ? `<em>${badge}</em>` : ''}</span><span class="tl">${label}</span></button>`;
     const hl = heroLv(store.hero).lv, sea = DD.seasonOf(), SEA = DD.SEASONS[sea.key];
     const playSub = sm ? `${DD.stageName(sm.stage.id)} · ${esc(DD.HEROES[sm.hero].name)}` : store.chainBest ? `1-1부터 · ${esc(H.name)} Lv ${fmt(hl)}` : '한 번 누르면 바로 시작해요';
-    app.innerHTML = `<div class="title t2">
+    app.innerHTML = `<div class="title t2">${gameboxBack('hubLink')}
       <div class="scene"><div class="table-frame" aria-hidden="true"></div><div class="bg">${bgSvg()}</div><div class="glow"></div>${seasonLayer(sea.key)}
         <div class="heroT"><div class="spr">${heroSpr(store.hero)}</div></div>
         <div class="foeT"><div class="spr">${SPRITES.slime()}</div></div>
@@ -384,7 +394,7 @@
           ${tile('setBtn', UIC.gear, '설정', '')}
         </div>
         ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>10층 던전 승천 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
-        <div class="foot">${HUB ? '<a href="/games/" id="hubLink">작은 게임 상자</a> · ' : ''}<a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>
+        <div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1);
     ADS.home(true);
@@ -670,8 +680,26 @@
   function renderPlayAll() { updateTop(); updateStage(); updateRelics(); updateDice(false); updateCards(); updateButtons(); updateHint(); }
 
   // ---------- overlays ----------
-  function showOv(html) { ov.innerHTML = html; ov.classList.add('on'); const sh = ov.querySelector('.sheet'); if (sh) sh.scrollTop = 0; const ar = $('adRes'); if (ar && window.GameAds) GameAds.slot(ar); }
-  function hideOv() { if (pauseFocus) releasePause(); ov.classList.remove('on'); ov.innerHTML = ''; }
+  let overlayFocus = null, overlayTrigger = null;
+  function showOv(html) {
+    const prior = ov.contains(document.activeElement) ? document.activeElement.id : '';
+    if (!overlayFocus) overlayFocus = { el: document.activeElement !== document.body ? document.activeElement : overlayTrigger };
+    ov.innerHTML = html; ov.classList.add('on'); app.setAttribute('inert', '');
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    const sh = ov.querySelector('.sheet'), heading = ov.querySelector('h2,h1,h3');
+    ov.setAttribute('aria-label', heading ? heading.textContent.trim() : (EN() ? 'Game choices' : '게임 선택'));
+    if (sh) sh.scrollTop = 0;
+    const target = (prior && $(prior)) || ov.querySelector('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href]');
+    if (target && target.focus) target.focus({ preventScroll: true });
+    const ar = $('adRes'); if (ar && window.GameAds) GameAds.slot(ar);
+  }
+  function hideOv() {
+    if (pauseFocus) releasePause();
+    ov.classList.remove('on'); ov.innerHTML = '';
+    app.removeAttribute('inert'); ov.removeAttribute('role'); ov.removeAttribute('aria-modal'); ov.removeAttribute('aria-label');
+    const el = overlayFocus && overlayFocus.el; overlayFocus = null; overlayTrigger = null;
+    if (el && el.isConnected && el !== document.body && el.focus) el.focus({ preventScroll: true });
+  }
   function optHtml(attr, i, o) {
     return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}${o.vp ? ' var' : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${o.vp ? `<span class="vp">${esc(o.vp)}</span>` : ''}${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}${o.vd ? `<span class="vd" style="display:block">${esc(o.vd)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
   }
@@ -878,7 +906,7 @@
   }
   function menuHtml() {
     const inRun = !!S && mode !== 'title' && mode !== 'over';
-    return `<div class="sheet"><h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
+    return `<div class="sheet">${gameboxBack('menuHubLink')}<h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
       ${document.fullscreenEnabled ? `<button class="btn screen-mode" id="screenMode" aria-pressed="${!!document.fullscreenElement}">${EN() ? (document.fullscreenElement ? 'Windowed display' : 'Full-screen display') : (document.fullscreenElement ? '창 모드로' : '전체 화면으로')}</button>` : ''}
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
       ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
@@ -1909,8 +1937,15 @@
     if (pauseActive() && !ov.contains(ev.target)) return;
     const tip = ev.target.closest && ev.target.closest('[data-tip]');
     if (tip && mode === 'play') return updateHint(tip.dataset.tip, true);
+    const back = ev.target.closest && ev.target.closest('a.gamebox-back');
+    if (back && S && mode !== 'title' && mode !== 'over') {
+      saveToLobby();
+      if (mode !== 'title') ev.preventDefault();
+      return;
+    }
     const t = ev.target.closest ? ev.target.closest('button') : null; if (!t) return;
     const id = t.id;
+    if (!ov.classList.contains('on')) overlayTrigger = t;
     if (id === 'coachSkip') return coachEnd(true);
     if (id === 'coachNext') return coachGo(coach + 1);
     if (id === 'newBtn') return startRun(false);
@@ -1992,8 +2027,8 @@
   window.addEventListener('keydown', ev => {
     const k = (ev.key || '').toLowerCase();
     const tag = ev.target && ev.target.tagName;
-    if (pauseActive() && k === 'tab') {
-      const items = [...ov.querySelectorAll('button:not([disabled]),a[href]')].filter(e => e.getClientRects().length);
+    if (ov.classList.contains('on') && k === 'tab') {
+      const items = [...ov.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary,[tabindex]:not([tabindex="-1"])')].filter(e => e.getClientRects().length);
       if (items.length) {
         const i = items.indexOf(document.activeElement);
         ev.preventDefault();

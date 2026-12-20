@@ -30,11 +30,13 @@ function boot(url, saved, run, map) {
     check(back.schema === w.DDSAVE.SCHEMA && back.best === 4 && back.daily['2026-12-16'].floor === 4 && back.codex && back.weekly, 'the next save writes the new schema and keeps the old days');
     check(errors.length === 0, 'old save: no script errors' + (errors.length ? ': ' + errors[0] : ''));
   }
-  // 1b. on the real site the title links back to the games box; elsewhere it does not
+  // 1b. on the owner site the title links back to the games box; elsewhere it does not
   {
-    const site = boot('https://minsoo10000.github.io/dice-dungeon/'), local = boot();
+    const site = boot('https://minsoo10000.github.io/dice-dungeon/'), local = boot(), other = boot('https://another.github.io/dice-dungeon/');
     const a = site.d.getElementById('hubLink');
-    check(a && a.getAttribute('href') === '/games/' && a.textContent === '작은 게임 상자' && !local.d.getElementById('hubLink'), 'on github.io the title links to 작은 게임 상자 (/games/)');
+    check(a && a.getAttribute('href') === '/games/' && a.textContent === '게임 상자' &&
+      a.getAttribute('aria-label') === '게임 상자로 돌아가기' &&
+      !local.d.getElementById('hubLink') && !other.d.getElementById('hubLink'), 'only the owner site title links to Game Box with the localized accessible name');
   }
   // 2. backup: settings > backup > paste a games box backup > confirm
   {
