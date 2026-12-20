@@ -431,6 +431,18 @@
       };
     } catch (e) { return null; }
   }
+  // Read-only consequence of ending this turn, using the same rules as the real action.
+  // The copied RNG, event queue and input history never escape to the live run.
+  function previewEndTurn(s) {
+    if (!s || s.phase !== 'turn' || !s.e) return null;
+    try {
+      const copy = restore(serialize(s));
+      if (!copy) return null;
+      endTurn(copy);
+      return { hp: copy.p.hp, maxHp: copy.p.maxHp, lost: copy.phase === 'lost',
+        defeated: copy.e.hp <= 0, revived: !s.p.revived && !!copy.p.revived };
+    } catch (e) { return null; }
+  }
   function endTurn(s) {
     if (s.phase !== 'turn') return false;
     if (has(s, 'glass')) { const n = s.dice.filter(d => !d.used && !d.seal).length; if (n) guard(s, n * (sy(s, 'sand') ? 4 : 3)); }
@@ -1205,7 +1217,7 @@
 
   G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
     serialize, restore, score, canRevive, LOCKED_CARDS, BOONS,
-    newRun, canPlace, previewPlacement, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
+    newRun, canPlace, previewPlacement, previewEndTurn, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
     act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, canMeaningfullyUpgrade, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,

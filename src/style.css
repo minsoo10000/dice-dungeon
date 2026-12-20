@@ -690,6 +690,10 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .battle-turn[data-phase="enemy"] b{color:#ffb7aa}
 .battle-turn[data-phase="ending"] b{color:#d4c5cf}
 .battle-readout p{min-width:0;margin:0;color:#ffe3aa;font-weight:700;overflow-wrap:anywhere}
+.turn-forecast{flex-basis:100%;font:600 11px/1.45 system-ui;color:#edc9a9;border-top:1px solid #b3966a35;padding-top:3px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.turn-forecast[hidden]{display:none}.turn-forecast.danger{color:#ffaaa5}.turn-forecast.safe{color:#bce8ca}
+.tic .repeat-goal{display:block;color:#dfc494;font:600 10px/1.25 system-ui;max-width:100%;overflow-wrap:anywhere}
+.checkpoint-warning{margin:7px 0 0;padding:6px 8px;border-left:2px solid #e4b766;color:#fff0c6;font:600 12px/1.4 system-ui}
 .hint{margin-top:4px;color:#c5b6c2}
 .cards:not(.pick)> .card{background:
   repeating-linear-gradient(132deg,#ffffff05 0 1px,transparent 1px 5px),

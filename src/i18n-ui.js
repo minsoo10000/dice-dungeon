@@ -4,6 +4,21 @@
 (function (G) {
   'use strict';
   G.DD_EN_UI = {
+    '내 최고 기록 도전': 'Beat your best',
+    '모두 같은 주사위': 'Same dice for everyone',
+    '오늘의 판 이어하기': 'Resume Daily',
+    '이번 주 이어하기': 'Resume Weekly',
+    '친구 도전 이어하기': 'Resume Friend Challenge',
+    '저장된 주간 판:': 'Saved weekly run:',
+    '저장된 주간 도전': 'Saved Weekly Challenge',
+    '저장한 판의 규칙으로 이어 해요. 이 판을 마치면 이번 주 도전을 할 수 있어요.': 'Resume with the original weekly rule. The current challenge will be available once this run ends.',
+    '저장 기록은 그대로 있어요. 다른 모드를 고르거나 설정에서 백업을 불러오세요.': 'Your save is still here. Choose another mode or restore a backup in Settings.',
+    '주사위를 카드에 놓고 연계로 강하게': 'Place dice on cards. Chain to hit harder.',
+    '지금 턴을 마치면': 'End now',
+    '쓰러져요': 'You fall',
+    '부활 사용': 'Revival used',
+    '적 처치': 'Enemy defeated',
+    '독·유물·다음 턴 회복까지 포함한 예상 결과예요. 카드를 쓰면 달라져요.': 'Preview of ending now, including poison, relics and start-of-turn healing. Playing another card changes it.',
     '첫 주사위를 놓기 직전 전체 눈으로 확정해요. 다시 굴려도 이번 턴 족보는 바뀌지 않아요.': 'Locked from the dice before your first placement. Rerolling cannot change this turn’s hand.',
     '첫 주사위를 놓기 전에 다시 굴려 족보를 바꿀 수 있어요.': 'Reroll before placing a die to change this hand.',
     '이번 턴 확정': 'LOCKED THIS TURN',

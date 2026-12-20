@@ -716,6 +716,10 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .battle-turn[data-phase="enemy"] b{color:#ffb7aa}
 .battle-turn[data-phase="ending"] b{color:#d4c5cf}
 .battle-readout p{min-width:0;margin:0;color:#ffe3aa;font-weight:700;overflow-wrap:anywhere}
+.turn-forecast{flex-basis:100%;font:600 11px/1.45 system-ui;color:#edc9a9;border-top:1px solid #b3966a35;padding-top:3px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.turn-forecast[hidden]{display:none}.turn-forecast.danger{color:#ffaaa5}.turn-forecast.safe{color:#bce8ca}
+.tic .repeat-goal{display:block;color:#dfc494;font:600 10px/1.25 system-ui;max-width:100%;overflow-wrap:anywhere}
+.checkpoint-warning{margin:7px 0 0;padding:6px 8px;border-left:2px solid #e4b766;color:#fff0c6;font:600 12px/1.4 system-ui}
 .hint{margin-top:4px;color:#c5b6c2}
 .cards:not(.pick)> .card{background:
   repeating-linear-gradient(132deg,#ffffff05 0 1px,transparent 1px 5px),
@@ -1105,6 +1109,9 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 (function (root) {
   'use strict';
   var KEY = 'diceDungeon.v1', RUN_KEY = 'diceDungeon.run', MAP_KEY = 'diceDungeon.map';
+  var SLOTS = Object.freeze({ free: RUN_KEY, stage: MAP_KEY, daily: 'diceDungeon.dailyRun',
+    weekly: 'diceDungeon.weeklyRun', challenge: 'diceDungeon.challengeRun' });
+  var SAVE_KEYS = Object.freeze([KEY].concat(Object.values(SLOTS)));
   var SCHEMA = 7;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
@@ -1204,7 +1211,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
   // A backup is plain JSON text, readable by people and by any future version.
   function makeBackup(get, now) {
     var data = {};
-    [KEY, RUN_KEY, MAP_KEY].forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
+    SAVE_KEYS.forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }. Also takes a whole games-box backup.
@@ -1214,7 +1221,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
     var entries = {}, n = 0;
     for (var k in b.data) {
-      if (k !== KEY && k !== RUN_KEY && k !== MAP_KEY) continue;
+      if (!SAVE_KEYS.includes(k)) continue;
       if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
       entries[k] = b.data[k]; n++;
     }
@@ -1223,7 +1230,66 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     return { ok: true, entries: entries, createdAt: b.createdAt || '' };
   }
 
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
+  // A token is a scoped checkpoint plus the exact value last read/written by this run.
+  // Different tabs/invalid or mismatched records are left alone. The old shared keys
+  // are read in place until a new run specifically needs to reclaim one.
+  function checkpoints(storage, restore, kindOf) {
+    const read = key => storage.getItem(key);
+    const get = (key, raw) => ({ key, raw, state: raw === null ? null : restore(raw) });
+    const typed = (key, raw, kind) => { const e = get(key, raw); return kindOf(e.state) === kind ? e : null; };
+    const legacyLane = (kind, key, state) => key === RUN_KEY && !state.stage && ['daily','weekly','challenge'].includes(kind) ||
+      key === MAP_KEY && !!state.stage && kind === 'challenge';
+    function find(kind) {
+      if (!storage || !Object.hasOwn(SLOTS, kind)) return null;
+      try {
+        for (const key of new Set([SLOTS[kind], RUN_KEY, MAP_KEY])) {
+          if ((kind === 'stage' || kind === 'free') && key !== SLOTS[kind]) continue;
+          const e = typed(key, read(key), kind);
+          if (e && (key === SLOTS[kind] || legacyLane(kind,key,e.state))) return e;
+        }
+      } catch (_) {}
+      return null;
+    }
+    function start(kind) {
+      if (!Object.hasOwn(SLOTS, kind)) return null;
+      const key = SLOTS[kind];
+      if (!storage) return { key, raw: null }; // private/partitioned browsers can still play
+      try {
+        const raw = read(key);
+        if (raw === null) return { key, raw };
+        if (key !== RUN_KEY && key !== MAP_KEY) return null;
+        const e = get(key, raw), oldKind = kindOf(e.state);
+        if (!oldKind || !legacyLane(oldKind,key,e.state)) return null;
+        const to = SLOTS[oldKind], existing = read(to);
+        if (existing !== null && existing !== raw) return null;
+        if (read(key) !== raw) return null;
+        if (existing === null) storage.setItem(to, raw);
+        if (read(to) !== raw || read(key) !== raw) return null;
+        storage.removeItem(key);
+        return read(key) === null ? { key, raw: null } : null;
+      } catch (_) { return null; }
+    }
+    function write(owner, raw) {
+      if (!storage || !owner || !SAVE_KEYS.includes(owner.key) || owner.key === KEY) return false;
+      try {
+        if (read(owner.key) !== owner.raw) return false;
+        storage.setItem(owner.key, raw);
+        if (read(owner.key) !== raw) return false;
+        owner.raw = raw; return true;
+      } catch (_) { return false; }
+    }
+    function clear(owner) {
+      if (!storage || !owner || owner.raw === null || !SAVE_KEYS.includes(owner.key) || owner.key === KEY) return false;
+      try {
+        if (read(owner.key) !== owner.raw) return false;
+        storage.removeItem(owner.key);
+        if (read(owner.key) !== null) return false;
+        owner.raw = null; return true;
+      } catch (_) { return false; }
+    }
+    return { find, start, write, clear };
+  }
+  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -1661,6 +1727,18 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
         charge: Math.max(0, copy.p.charge - s.p.charge), rerolls: Math.max(0, copy.rerolls - s.rerolls),
         lethal: copy.e.hp <= 0
       };
+    } catch (e) { return null; }
+  }
+  // Read-only consequence of ending this turn, using the same rules as the real action.
+  // The copied RNG, event queue and input history never escape to the live run.
+  function previewEndTurn(s) {
+    if (!s || s.phase !== 'turn' || !s.e) return null;
+    try {
+      const copy = restore(serialize(s));
+      if (!copy) return null;
+      endTurn(copy);
+      return { hp: copy.p.hp, maxHp: copy.p.maxHp, lost: copy.phase === 'lost',
+        defeated: copy.e.hp <= 0, revived: !s.p.revived && !!copy.p.revived };
     } catch (e) { return null; }
   }
   function endTurn(s) {
@@ -2437,7 +2515,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 
   G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
     serialize, restore, score, canRevive, LOCKED_CARDS, BOONS,
-    newRun, canPlace, previewPlacement, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
+    newRun, canPlace, previewPlacement, previewEndTurn, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
     act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, canMeaningfullyUpgrade, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
@@ -2817,6 +2895,21 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 (function (G) {
   'use strict';
   G.DD_EN_UI = {
+    '내 최고 기록 도전': 'Beat your best',
+    '모두 같은 주사위': 'Same dice for everyone',
+    '오늘의 판 이어하기': 'Resume Daily',
+    '이번 주 이어하기': 'Resume Weekly',
+    '친구 도전 이어하기': 'Resume Friend Challenge',
+    '저장된 주간 판:': 'Saved weekly run:',
+    '저장된 주간 도전': 'Saved Weekly Challenge',
+    '저장한 판의 규칙으로 이어 해요. 이 판을 마치면 이번 주 도전을 할 수 있어요.': 'Resume with the original weekly rule. The current challenge will be available once this run ends.',
+    '저장 기록은 그대로 있어요. 다른 모드를 고르거나 설정에서 백업을 불러오세요.': 'Your save is still here. Choose another mode or restore a backup in Settings.',
+    '주사위를 카드에 놓고 연계로 강하게': 'Place dice on cards. Chain to hit harder.',
+    '지금 턴을 마치면': 'End now',
+    '쓰러져요': 'You fall',
+    '부활 사용': 'Revival used',
+    '적 처치': 'Enemy defeated',
+    '독·유물·다음 턴 회복까지 포함한 예상 결과예요. 카드를 쓰면 달라져요.': 'Preview of ending now, including poison, relics and start-of-turn healing. Playing another card changes it.',
     '첫 주사위를 놓기 직전 전체 눈으로 확정해요. 다시 굴려도 이번 턴 족보는 바뀌지 않아요.': 'Locked from the dice before your first placement. Rerolling cannot change this turn’s hand.',
     '첫 주사위를 놓기 전에 다시 굴려 족보를 바꿀 수 있어요.': 'Reroll before placing a die to change this hand.',
     '이번 턴 확정': 'LOCKED THIS TURN',
@@ -3630,14 +3723,73 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
   const save = () => { try { LS && LS.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
-  const RUN_KEY = SV.RUN_KEY;
-  // two saved runs: the 10-floor run (RUN_KEY) and the adventure-map run (MAP_KEY), so one never wipes the other
-  const MAP_KEY = SV.MAP_KEY, keyOf = s => s && s.stage ? MAP_KEY : RUN_KEY;
-  const getKey = k => { try { return LS && LS.getItem(k); } catch (e) { return null; } };
-  const loadRun = () => getKey(RUN_KEY), loadMap = () => getKey(MAP_KEY);
-  const savedMap = () => { const r = DD.restore(loadMap()); return r && r.stage ? r : null; };
-  const rmKey = k => { try { LS && LS.removeItem(k); } catch (e) {} };
-  const clearRun = s => rmKey(keyOf(s === undefined ? S : s));
+  // Legacy restore fills optional fields and deliberately tolerates unknown fields.
+  // Require just the live phase's rendering dependencies before offering a resume.
+  const known = (table, id) => typeof id === 'string' && Object.hasOwn(table, id);
+  const each = (xs, valid) => Array.isArray(xs) && xs.every(valid);
+  const dieFace = v => Number.isInteger(v) && v >= 1 && v <= 6;
+  const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const numbers = (v, fields) => fields.every(k => Number.isFinite(v[k]));
+  const enemyKinds = new Set(['atk','multi','atkblock','block','buff','heal','poison','seal']);
+  const maxEnemyHits = Math.max(...Object.values(DD.ENEMIES).flatMap(d => d.pat.filter(p => p[0] === 'multi').map(p => p[2])));
+  function liveIntent(it) {
+    return object(it) && enemyKinds.has(it.t) && Number.isFinite(it.v) && it.v >= 0 &&
+      (it.t !== 'multi' || Number.isInteger(it.n) && it.n >= 1 && it.n <= maxEnemyHits) &&
+      (it.t !== 'atkblock' || Number.isFinite(it.b) && it.b >= 0) &&
+      (it.tactic == null || ['open','shield'].includes(it.tactic));
+  }
+  function playableTurn(s) {
+    const e = s.e, h = s.hand;
+    return object(e) && liveIntent(e.intent) && typeof e.name === 'string' &&
+      Number.isSafeInteger(e.step) && e.step >= 0 && e.hp > 0 && e.maxHp > 0 &&
+      numbers(e,['block','str','poison','weak']) &&
+      numbers(s.p,['block','str','charge','thornsTurn','poison','sealNext']) &&
+      numbers(s,['rerolls','chain','turn','floor','asc','gold','fightHp0']) &&
+      numbers(s.stats,['dmg','turns','kills','gold','bestChain']) &&
+      each(s.path, t => typeof t === 'string') && Array.isArray(s.unlocked) &&
+      s.dice.length > 0 && s.cards.length > 0 &&
+      (s.lastV == null || dieFace(s.lastV)) &&
+      (h == null || object(h) && known(DD.HANDS,h.id) && (h.values == null || each(h.values,dieFace))) &&
+      (s.pw == null || object(s.pw) && numbers(s.pw,['atk','hp','def','heal','rune']));
+  }
+  function completePhase(s) {
+    if (!s || !Number.isSafeInteger(s.seed) || !Number.isFinite(s.p.hp) ||
+        !Number.isFinite(s.p.maxHp) || s.p.maxHp <= 0 ||
+        !each(s.dice, d => d && dieFace(d.v)) ||
+        !each(s.cards, c => c && known(DD.CARDS,c.id) && Number.isFinite(c.lv) && c.lv >= 1) ||
+        !each(s.relics, id => known(DD.RELICS,id)) ||
+        (s.syn != null && !each(s.syn, id => known(DD.SYN,id))) ||
+        (s.e && (!known(DD.ENEMIES,s.e.id) || !Number.isFinite(s.e.hp) || !Number.isFinite(s.e.maxHp)))) return false;
+    const item = o => o && (o.kind === 'card' ? known(DD.CARDS,o.id) : o.kind === 'relic' ? known(DD.RELICS,o.id) : o.kind === 'heal' && Number.isFinite(o.v));
+    if (s.phase === 'turn') return playableTurn(s);
+    if (s.phase === 'boon') return each(s.boons, k => known(DD.BOONS,k)) && s.boons.length > 0;
+    if (s.phase === 'reward') return each(s.rewards, o => item(o) || !!o && (o.kind === 'hand' && known(DD.HANDS,o.id) ||
+      o.kind === 'upgrade' && Number.isInteger(o.ci) && !!s.cards[o.ci]));
+    if (s.phase === 'map') return each(s.doors, o => o && known(DD.ROOM_NAMES,o.t) &&
+      (!['fight','elite'].includes(o.t) || known(DD.ENEMIES,o.enemy)));
+    if (s.phase === 'shop') return !!s.shop && each(s.shop.items, o => item(o) || !!o && ['upgrade','remove'].includes(o.kind));
+    if (s.phase === 'event') return !!s.event && known(DD.EVENTS,s.event.id) && (!s.event.roll || dieFace(s.event.roll));
+    return s.phase === 'rest';
+  }
+  function runKind(s) {
+    if (!completePhase(s)) return '';
+    if (s.challenge != null) {
+      const c = s.challenge;
+      return typeof c.spec === 'string' && c.spec.length <= 1024 && Number.isFinite(c.score) &&
+        !!DD.runFor(c.ver, c.spec) ? 'challenge' : '';
+    }
+    if (s.stage) return s.daily || s.weekly ? '' : 'stage';
+    if (s.daily) return !s.weekly && Number.isInteger(s.dayKey) && DD.validDay(s.dayKey) &&
+      DD.daySeed(s.dayKey) === s.seed ? 'daily' : '';
+    if (s.weekly) return Number.isInteger(s.weekKey) && DD.isMonday(s.weekKey) &&
+      DD.hashStr('dd-weekly-' + s.weekKey) === s.seed && DD.weekMut(s.weekKey) === s.mut ? 'weekly' : '';
+    return 'free';
+  }
+  const checkpoints = SV.checkpoints(LS, DD.restore, runKind);
+  let checkpointOwner = null;
+  const savedMode = kind => checkpoints.find(kind)?.state || null;
+  const savedMap = () => savedMode('stage');
+  const clearRun = () => checkpoints.clear(checkpointOwner);
   // heroes open from the 10-floor run (best floor, a clear) or from a chapter boss on the stage map
   const HERO_STAGE = { guardian: '1-8', gambler: '2-8', alchemist: '3-8' };
   const unlocked = id => { const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins) || !!(HERO_STAGE[id] && store.stages[HERO_STAGE[id]]); };
@@ -4181,7 +4333,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     }
     if (ch) save();
   }
-  const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { LS && LS.setItem(keyOf(S), DD.serialize(S)); } catch (e) {} };
+  const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (e) {} };
   let coach = -1; // first-run tutorial step, -1 when off
   const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
@@ -4361,15 +4513,17 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     clearTimers(); fx.clear(); inFight = false;
     app.className = 'z1';
     const dk = todayKey(); const dd = store.daily[dk], wr = store.weekly[DD.weekKey()];
-    const saved0 = DD.restore(loadRun()), saved = saved0 && !saved0.stage ? saved0 : null, sm = savedMap();
+    const saved = savedMode('free'), sm = savedMap(), sd = savedMode('daily'), sw = savedMode('weekly'), sf = savedMode('challenge');
     const H = DD.HEROES[store.hero];
     const heroes = Object.keys(DD.HEROES).map(id => {
       const ok = unlocked(id), h = DD.HEROES[id];
       return `<button class="hpick${id === store.hero ? ' on' : ''}${ok ? '' : ' locked'}" data-hero="${id}" aria-label="${esc(h.name)}${ok ? '' : ', 잠김'}"><span class="hs">${heroSpr(id)}</span><span class="hn">${ok ? esc(h.name) : UIC.lock}</span></button>`;
     }).join('');
-    const tile = (id, icon, label, badge, extra) => `<button class="tic${extra || ''}" id="${id}"><span class="ti">${icon}${badge ? `<em>${badge}</em>` : ''}</span><span class="tl">${label}</span></button>`;
+    const tile = (id, icon, label, badge, extra, goal) => `<button class="tic${extra || ''}" id="${id}"><span class="ti">${icon}${badge ? `<em>${badge}</em>` : ''}</span><span class="tl">${label}</span>${goal ? `<small class="repeat-goal">${esc(goal)}</small>` : ''}</button>`;
+    const dailyGoal = sd ? dayLabel(sd.dayKey) : dd && dd.s ? (EN() ? 'Beat your best' : '내 최고 기록 도전') : (EN() ? 'Same dice for everyone' : '모두 같은 주사위');
+    const weekGoal = sw ? dayLabel(sw.weekKey) : DD.MUTS[DD.weekMut(DD.weekKey())].name;
     const hl = heroLv(store.hero).lv, sea = DD.seasonOf(), SEA = DD.SEASONS[sea.key];
-    const playSub = sm ? `${DD.stageName(sm.stage.id)} · ${esc(DD.HEROES[sm.hero].name)}` : store.chainBest ? `1-1부터 · ${esc(H.name)} Lv ${fmt(hl)}` : '한 번 누르면 바로 시작해요';
+    const playSub = sm ? `${DD.stageName(sm.stage.id)} · ${esc(DD.HEROES[sm.hero].name)}` : store.chainBest ? `1-1부터 · ${esc(H.name)} Lv ${fmt(hl)}` : (EN() ? 'Place dice on cards. Chain to hit harder.' : '주사위를 카드에 놓고 연계로 강하게');
     app.innerHTML = `<div class="title t2">${gameboxBack('hubLink')}
       <div class="scene"><div class="table-frame" aria-hidden="true"></div><div class="bg">${bgSvg()}</div><div class="glow"></div>${seasonLayer(sea.key)}
         <div class="heroT"><div class="spr">${heroSpr(store.hero)}</div></div>
@@ -4386,12 +4540,13 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
         <div class="tgrid">
           ${tile('mapBtn', UIC.stageMap, '지도', '', canUpg() ? ' can' : '')}
           ${saved ? tile('contBtn', UIC.tower, '10층 이어하기', saved.floor + '층', ' on') : tile('newBtn', UIC.tower, '10층 던전', store.best ? store.best + '층' : '')}
-          ${tile('dailyBtn', UIC.sun, '오늘의 판', dd ? (dd.s ? dd.s + '점' : dd.won ? '깼어요' : dd.floor + '층') : '')}
-          ${tile('weekBtn', UIC.cal, '이번 주', wr && wr.s ? wr.s + '점' : '')}
+          ${tile('dailyBtn', UIC.sun, sd ? (EN() ? 'Resume Daily' : '오늘의 판 이어하기') : '오늘의 판', dd ? (dd.s ? dd.s + '점' : dd.won ? '깼어요' : dd.floor + '층') : '', sd ? ' on' : '', dailyGoal)}
+          ${tile('weekBtn', UIC.cal, sw ? (EN() ? 'Resume Weekly' : '이번 주 이어하기') : '이번 주', wr && wr.s ? wr.s + '점' : '', sw ? ' on' : '', weekGoal)}
           ${tile('achBtn', UIC.trophy, '업적', achCount() + '/' + ACH.length)}
           ${tile('codexBtn', UIC.chain, '도감', codexCount() + '/' + Object.keys(DD.SYN).length)}
           ${tile('helpBtn', UIC.help, '하는 법', '')}
           ${tile('setBtn', UIC.gear, '설정', '')}
+          ${sf ? tile('challengeContinue', UIC.chain, (EN() ? 'Resume Friend Challenge' : '친구 도전 이어하기'), '', ' on') : ''}
         </div>
         ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>10층 던전 승천 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
         <div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>
@@ -4418,7 +4573,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
       </section>
       <div class="relics" id="relics"></div>
       <section class="tray"><div class="chainb" id="chainb"></div><div class="handb" id="handb"></div><div class="score" id="score"><span class="sb"></span><i>×</i><span class="sm"></span><b class="st"></b></div><div class="dice" id="dice"></div></section>
-      <div class="battle-readout"><div class="battle-turn"><span id="battleTurn"></span><b id="battlePhase"></b></div><p id="battleCue" role="status" aria-atomic="true"></p></div>
+      <div class="battle-readout"><div class="battle-turn"><span id="battleTurn"></span><b id="battlePhase"></b></div><p id="battleCue" role="status" aria-atomic="true"></p><small id="turnForecast" class="turn-forecast"></small></div>
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
@@ -4657,9 +4812,25 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     lastBattleCue = parts.filter(Boolean);
     updateBattleCue();
   }
+  function updateTurnForecast(live) {
+    const el = $('turnForecast'); if (!el) return;
+    // Never show a future player turn while the enemy/end-turn animation is playing.
+    const p = live && battlePhase === 'player' ? DD.previewEndTurn(S) : null;
+    el.hidden = !p;
+    if (!p) { el.textContent = ''; return; }
+    const end = p.lost ? (EN() ? 'You fall' : '쓰러져요')
+      : p.revived ? (EN() ? 'Revival used' : '부활 사용')
+      : p.defeated ? (EN() ? 'Enemy defeated' : '적 처치') : '';
+    const text = `${EN() ? 'End now' : '지금 턴을 마치면'} · HP ${fmt(S.p.hp)} → ${fmt(p.hp)} / ${fmt(p.maxHp)}${end ? ' · ' + end : ''}`;
+    if (el.textContent !== text) el.textContent = text;
+    el.classList.toggle('danger', p.lost);
+    el.classList.toggle('safe', !p.lost && p.hp >= S.p.hp);
+    el.title = EN() ? 'Preview of ending now, including poison, relics and start-of-turn healing. Playing another card changes it.' : '독·유물·다음 턴 회복까지 포함한 예상 결과예요. 카드를 쓰면 달라져요.';
+  }
   function updateButtons() {
     const rb = $('rerollBtn'), eb = $('endBtn'); if (!rb) return;
     const live = S.phase === 'turn' && !busy();
+    updateTurnForecast(live);
     const canRoll = live && S.rerolls > 0 && S.dice.some(d => !d.used && !d.lock && !d.seal);
     rb.innerHTML = `${UIC.reroll}다시 굴리기 <span class="cnt">${S.rerolls}</span>`;
     rb.disabled = !canRoll;
@@ -4921,11 +5092,9 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
   document.addEventListener('fullscreenchange', () => { if (menu) renderOverlay(); });
   function saveToLobby() {
     if (!S || busy() || mode === 'over') return;
-    const raw = DD.serialize(S), key = keyOf(S);
+    const raw = DD.serialize(S);
     try {
-      if (!LS) throw new Error('storage unavailable');
-      LS.setItem(key, raw);
-      if (LS.getItem(key) !== raw) throw new Error('save verification failed');
+      if (!checkpoints.write(checkpointOwner, raw)) throw new Error('save verification failed');
     } catch (_) {
       const notice = $('lobbySaveNotice');
       if (notice) notice.textContent = EN() ? 'Could not save. Your expedition is still open here.' : '저장하지 못했어요. 원정은 이 화면에 그대로 있어요.';
@@ -5009,12 +5178,14 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
   // ---------- this week's challenge ----------
   function weekEnd(wk) { const d = new Date(Math.floor(wk / 10000), Math.floor(wk / 100) % 100 - 1, wk % 100 + 6); return DD.dayKey(d); }
   function weekHtml() {
-    const wk = DD.weekKey(), M = DD.MUTS[DD.weekMut(wk)], rec = store.weekly[wk];
-    return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>이번 주 도전</h2>
-      <p>이번 주에는 모두가 같은 던전을 같은 규칙으로 돌아요. 모험가로 시작하고, 몇 번이든 다시 할 수 있어요.</p>
+    const resume = savedMode('weekly');
+    const now = DD.weekKey(), wk = resume ? resume.weekKey : now, M = DD.MUTS[DD.weekMut(wk)], rec = store.weekly[wk], older = wk !== now;
+    return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>${older ? (EN() ? 'Saved Weekly Challenge' : '저장된 주간 도전') : '이번 주 도전'}</h2>
+      <p>${older ? (EN() ? 'Resume with the original weekly rule. The current challenge will be available once this run ends.' : '저장한 판의 규칙으로 이어 해요. 이 판을 마치면 이번 주 도전을 할 수 있어요.') : '이번 주에는 모두가 같은 던전을 같은 규칙으로 돌아요. 모험가로 시작하고, 몇 번이든 다시 할 수 있어요.'}</p>
       <div class="mut"><b>${esc(M.name)}</b><span>${esc(M.desc)}</span></div>
-      <p class="saveinfo">${rec && rec.s ? `이번 주 최고 ${rec.s}점 · ${rec.won ? '클리어' : rec.floor + '층'}. ` : ''}${dayLabel(weekEnd(wk))}까지 이 규칙이에요. 월요일에 새 규칙으로 바뀌고, 놓쳐도 잃는 건 없어요.</p>
-      <div class="row2"><button class="btn" id="weekClose">닫기</button><button class="btn pri" id="weekPlay">시작하기</button></div></div>`;
+      ${older ? '' : `<p class="saveinfo">${rec && rec.s ? `이번 주 최고 ${rec.s}점 · ${rec.won ? '클리어' : rec.floor + '층'}. ` : ''}${dayLabel(weekEnd(wk))}까지 이 규칙이에요. 월요일에 새 규칙으로 바뀌고, 놓쳐도 잃는 건 없어요.</p>`}
+      ${resume ? `<p class="saveinfo">${EN() ? 'Saved weekly run: ' : '저장된 주간 판: '}${dayLabel(resume.weekKey)} · ${EN() ? ('Floor ' + resume.floor) : (resume.floor + '층')}</p>` : ''}
+      <div class="row2"><button class="btn" id="weekClose">닫기</button><button class="btn pri" id="weekPlay">${resume ? '이어하기' : '시작하기'}</button></div></div>`;
   }
   // ---------- adventure map (round 8): one run from 1-1, HP and deck carry over until the hero falls ----------
   // A fall sends the next run back to 1-1, but stars, the best record and unlocked heroes stay, and they add up
@@ -5289,20 +5460,25 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     if (!r.ok) { backup.msg = BK_ERR[r.err] || BK_ERR.json; return renderOverlay(); }
     const d = r.entries[KEY] ? JSON.parse(r.entries[KEY]) : SV.defaults();
     const when = r.createdAt && !isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toLocaleString(EN() ? 'en-US' : 'ko-KR') : '';
-    backup = { view: 'confirm', entries: r.entries, preview: d, when, hasRun: r.entries[RUN_KEY] != null || r.entries[MAP_KEY] != null };
+    backup = { view: 'confirm', entries: r.entries, preview: d, when, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
     renderOverlay();
   }
   function applyBackup() {
     const e = backup.entries;
     try {
       if (e[KEY] != null) LS.setItem(KEY, e[KEY]);
-      [RUN_KEY, MAP_KEY].forEach(k => { if (e[k] != null) LS.setItem(k, e[k]); else LS.removeItem(k); });
+      SV.SAVE_KEYS.forEach(k => {
+        if (k === KEY) return;
+        if (e[k] != null) LS.setItem(k, e[k]);
+        // Older backups cannot contain challenge slots; don't erase them by omission.
+        else if (k === SV.RUN_KEY || k === SV.MAP_KEY) LS.removeItem(k);
+      });
     } catch (err) { backup = { view: 'menu', msg: '이 브라우저에 저장하지 못했어요. 개인 정보 보호 모드인지 확인해 주세요.' }; return renderOverlay(); }
     const d = SV.migrate(e[KEY] != null ? e[KEY] : null);
     Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
     if (!unlocked(store.hero)) store.hero = 'wanderer';
     save();
-    backup = null; menu = false; renderOverlay(); buildTitle();
+    backup = null; menu = false; checkpointOwner = null; S = null; mode = 'title'; renderOverlay(); buildTitle();
     updateHintTitle('기록을 불러왔어요');
   }
   function updateHintTitle(msg) { const f = app.querySelector('.foot'); if (f) f.insertAdjacentHTML('afterbegin', `<b class="bkok">${esc(msg)}</b><br>`); }
@@ -5366,7 +5542,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
       <div class="score"><b>${r.score}</b><span>점</span></div>
       <div class="path">${r.path.map(t => `<i class="pt ${t}">${UIC[t] || UIC.fight}</i>`).join('')}<i class="pt ${r.won ? 'win' : 'lose'}">${r.won ? UIC.crown : UIC.skull}</i></div>
       <p class="saveinfo">같은 판을 같은 입력으로 처음부터 다시 돌려 봤더니 점수가 똑같이 나왔어요. 처치 ${r.kills} · 최고 연계 ${r.bestChain}</p>
-      <p class="saveinfo">같은 판을 해서 이 점수를 넘어 보세요.${loadRun() ? ' 진행 중인 판은 사라져요.' : ''}</p>
+      <p class="saveinfo">같은 판을 해서 이 점수를 넘어 보세요.</p>
       <div class="row2"><button class="btn" id="vClose">닫기</button><button class="btn pri" id="vPlay">이 판 도전하기</button></div></div>`;
     const why = r.err === 'score' ? `적힌 점수는 ${r.claimed}점인데, 다시 돌려 보니 ${r.score}점이 나와요.` : (V_ERR[r.err] || V_ERR.form);
     return `<div class="sheet" style="text-align:center"><div class="over-ic lost">${UIC.skull}</div><h2>확인하지 못했어요</h2>
@@ -5692,6 +5868,13 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
   // Every run can be rebuilt from its spec, so every finished run gets a share code that a friend can replay and beat.
   function startRun(kind, ch) {
     if (kind === true) kind = 'daily'; else if (!kind) kind = 'free';
+    const existing = checkpoints.find(kind);
+    if (existing) {
+      const previous = existing.state.challenge;
+      if (kind !== 'challenge' || ch && previous && previous.ver === ch.ver && previous.spec === ch.spec && previous.score === ch.score)
+        return resumeCheckpoint(existing);
+      return checkpointBlocked();
+    }
     let s = null;
     if (kind === 'daily') s = DD.newDaily(DD.dayKey(), 2);
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
@@ -5702,9 +5885,11 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
     if (!s) return;
+    const owner = checkpoints.start(kind);
+    if (!owner) return checkpointBlocked();
     clearTimers(); hideOv(); help = false; menu = false; codexOpen = false; weekOpen = false; upgOpen = false; stageMap = null; lastEnd = null; stageNote = null;
-    S = s;
-    clearRun(); synQuiet = true; drain(S); synQuiet = false;
+    S = s; checkpointOwner = owner;
+    synQuiet = true; drain(S); synQuiet = false;
     sel = -1; picker = null;
     if (S.stage) store.chainRuns++; else store.runs++; // map runs do not count as 10-floor runs
     save();
@@ -5723,11 +5908,23 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     const evs = drain(S); if (evs.some(e => e.type === 'relic')) SFX.win(); else SFX.heal();
     beginFights();
   }
+  function checkpointBlocked() {
+    if (mode === 'play') return;
+    clearTimers(); hideOv(); help = false; menu = false; weekOpen = false; stageMap = null;
+    S = null; mode = 'title'; checkpointOwner = null; buildTitle();
+    const notice = document.createElement('p');
+    notice.id = 'checkpointNotice'; notice.className = 'checkpoint-warning'; notice.setAttribute('role', 'status'); notice.tabIndex = -1;
+    notice.textContent = EN() ? 'Your save is still here. Choose another mode or restore a backup in Settings.' : '저장 기록은 그대로 있어요. 다른 모드를 고르거나 설정에서 백업을 불러오세요.';
+    $('playBtn').insertAdjacentElement('afterend', notice); notice.focus();
+  }
   function resumeRun(map) {
-    const k = map ? MAP_KEY : RUN_KEY, r = DD.restore(getKey(k));
-    if (!r || !!r.stage !== !!map) { rmKey(k); return buildTitle(); }
-    clearTimers(); hideOv(); help = false; menu = false; lastEnd = null; stageMap = null; stageNote = null;
-    S = r; sel = -1; picker = null; mode = modeOf();
+    const entry = checkpoints.find(map === true ? 'stage' : typeof map === 'string' ? map : 'free');
+    if (!entry) return buildTitle();
+    return resumeCheckpoint(entry);
+  }
+  function resumeCheckpoint(entry) {
+    clearTimers(); hideOv(); help = false; menu = false; weekOpen = false; lastEnd = null; stageMap = null; stageNote = null;
+    S = entry.state; checkpointOwner = entry; sel = -1; picker = null; mode = modeOf();
     if (mode === 'boon') return renderOverlay();
     V = snap();
     buildPlay();
@@ -6006,6 +6203,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
     if (id === 'stPlay') return stageMap && (savedMap() ? resumeRun(true) : startRun('stage'));
     if (id === 'stMap') { const ch = DD.stageAt(S.stage.id).ch; clearTimers(); coachEnd(false); hideOv(); mode = 'title'; S = null; buildTitle(); return openMap(ch); }
     if (id === 'contBtn') return resumeRun();
+    if (id === 'challengeContinue') return resumeRun('challenge');
     if (id === 'playBtn') return primaryStart();
     if (id === 'dailyBtn') { if (verify) { verify = null; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } return startRun(true); }
     if (t.dataset.hero) {
