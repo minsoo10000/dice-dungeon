@@ -846,9 +846,11 @@
   }
   function upgradeDelta(c) {
     const C = DD.CARDS[c.id];
-    return I18N.t(C.desc(c.lv)) + ' → ' + I18N.t(C.desc(c.lv + 1)) + (unchangedUpgradeNote(c) ? ' · ' + unchangedUpgradeNote(c) : '');
+    if (c.lv >= DD.capLv(S)) return I18N.t(C.desc(c.lv)) + ' · ' + unchangedUpgradeNote(c);
+    return (EN() ? 'Die requirement unchanged: ' : '주사위 조건 유지: ') + I18N.t(DD.COND[C.cond].label) + ' · ' + I18N.t(C.desc(c.lv)) + ' → ' + I18N.t(C.desc(c.lv + 1)) + (unchangedUpgradeNote(c) ? ' · ' + unchangedUpgradeNote(c) : '');
   }
   function unchangedUpgradeNote(c) {
+    if (c.lv >= DD.capLv(S)) return EN() ? 'Maximum level for this mode. No upgrade cost is spent.' : '이 모드의 최대 강화예요. 강화 비용을 쓰지 않아요.';
     return c.id === 'leech' && c.lv >= 2
       ? (EN() ? 'Next level: base effect unchanged' : '다음 레벨: 카드 자체 효과 그대로') : '';
   }
@@ -909,6 +911,11 @@
       return showOv(`<div class="sheet spoils"><div class="spoils-lead"><span class="spoils-seal" aria-hidden="true">${UIC.trophy}</span><div><small class="plaque">전투 보상</small><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2></div></div>${sc ? stageClearHtml(sc) : ''}<div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>${S.stage ? '' : '<p>보상을 하나 고르세요.</p>'}
         ${S.stage ? `<p>${sc ? '보상을 하나 고르고 다음 스테이지로 가요.' : '다음 전투로 가기 전에 보상을 하나 고르세요.'}</p>` : ''}${S.rewards.some(o=>o.kind==='card') ? buildProfileHtml() : ''}<div class="opts">${S.rewards.map((o, i) => optHtml('data-rew', i, rewardOpt(o))).join('')}</div>
         <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div></div>`);
+    }
+    if (mode === 'map' && S.stage && S.stage.routes === 1) {
+      const labels = EN() ? ['Armored passage','Rush passage'] : ['철벽 통로','연격 통로'];
+      const notes = EN() ? ['Armor first. Break or bypass block; poison also passes through armor.','Multiple small hits. Guard each turn or retaliate with thorns.'] : ['먼저 쌓인 방어를 부수거나 관통해요. 독도 방어를 지나가요.','작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요.'];
+      return showOv(`<div class="sheet route-choice"><h2>${EN()?'Choose your next encounter':'다음 전투를 골라요'}</h2><p>${esc(DD.stageName(S.stage.id))} · ${EN()?'First foe only. Same base HP, different patterns. Rewards stay random.':'첫 적만 바뀌어요. 기본 체력은 같고 행동이 달라요. 보상은 그대로 무작위예요.'}</p>${buildProfileHtml()}<div class="doors">${S.doors.map((d,i)=>`<button class="door fight" data-door="${i}"><span class="di">${UIC.fight}</span><span class="t">${labels[i]}</span><span class="d">${esc(I18N.t(DD.ENEMIES[d.enemy].name))}<br>${notes[i]}</span></button>`).join('')}</div></div>`);
     }
     if (mode === 'map') {
       const desc = d => {
@@ -1816,7 +1823,7 @@
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 2, tactics: 1 });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 2, tactics: 1, routes: 1 });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
