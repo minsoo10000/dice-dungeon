@@ -8,7 +8,8 @@
     "build": "node tools/build.js",
     "test": "node tests/tactics.test.cjs && node tests/map-balance.test.js && node tests/preview-test.js && node tests/logic-test.js && node tests/longevity-test.js && node tests/golden-test.js",
     "test:ui": "node tests/ui-smoke.js && node tests/ads-smoke.js && node tests/ui-longevity.js && node tools/i18n-data-check.js && node tools/i18n-scan.js && node tests/i18n-test.js",
-    "test:browser": "node tests/browser-offline.js"
+    "test:browser": "node tests/browser-offline.js",
+    "test:audit": "node tests/full-audit.browser.cjs && node tests/audit-art.browser.cjs && node tests/audit-offline.browser.cjs"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"

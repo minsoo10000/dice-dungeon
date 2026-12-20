@@ -227,6 +227,13 @@
       <path class="flame ${k}" d="M0 -8 C4 -2 5 2 4 6 C2 9 -2 9 -4 6 C-5 2 -3 -2 0 -8 Z" fill="#fff6c8"/></g>`;
     // Chapter silhouettes are authored static stage pieces, never encounter or RNG input.
     const chapter = Math.max(1, Math.min(4, S ? zoneNow() : 1));
+    const room = S ? (S.stage ? DD.stageAt(S.stage.id).n : S.floor) : 1;
+    const roomForm = (room - 1) % 3;
+    const roomDetail = [
+      '<path d="M161 209V142h78v67M164 145h72M182 145v64M218 145v64" stroke="#a6a48a" opacity=".25" fill="none"/>',
+      '<path d="M156 208V130q44-65 88 0v78M162 168h76M176 116v92M200 105v103M224 116v92" stroke="#8d9eaa" opacity=".28" fill="none"/>',
+      '<path d="M158 207l14-34-7-20 20-26 8-25M243 208l-11-27 6-19-19-16 4-35" stroke="#b6a98d" opacity=".38" fill="none"/><path d="M133 252l27-5 11 10-20 9zM251 263l15-15 15 13-19 7z" fill="#1b1b23" stroke="#c5b49044"/>'
+    ][roomForm];
     const chapterCrest = [
       '<path d="M128 34Q158 0 179 24Q200-24 221 24Q242 0 272 34M165 42Q200 13 235 42" stroke="#a3c391"/><path d="M183 36Q167 6 157 18M217 36Q233 6 243 18" stroke="#d7d49a"/>',
       '<path d="M137 30L158-22 179 8 200-44 221 8 242-22 263 30M157 34L200-12 243 34" stroke="#a0cde1"/><path d="M200-12V48M178 10L222 10" stroke="#d6e8f2"/>',
@@ -303,6 +310,7 @@
       <path d="M12 225H41L67 254 50 262H0V247Z M388 225H359L333 254 350 262H400V247Z" fill="#181d25" stroke="#a7987755" stroke-width="2"/>
       <path d="M0 290H400V300H0Z" fill="#07090ecc"/>
     </g>
+    <g class="room-detail" data-room-form="${roomForm}" aria-hidden="true">${roomDetail}</g>
     ${torch(62, '')}${torch(338, 'flame2')}
     </svg>`;
   }
@@ -488,8 +496,16 @@
     return `${tactic}<div class="intent ${cls}" id="intent" title="다음 행동" data-tip="${esc(tip)}"><span class="ii">${ic}</span><span class="il"><b>${big}</b><small>${sm}</small></span></div>`;
   }
   function chip(cls, icon, txt, title) { return `<span class="chip ${cls}"${title ? ` title="${esc(title)}" data-tip="${esc(title)}"` : ''}>${icon}${txt}</span>`; }
+  function updateRoomArt() {
+    const bg = document.querySelector('#stage>.bg');
+    if (!bg || !S) return;
+    const key = S.stage ? S.stage.id : 'floor-' + S.floor;
+    if (bg.dataset.room === key) return;
+    bg.innerHTML = bgSvg(); bg.dataset.room = key;
+  }
   function updateStage(anim) {
     if (!$('stage') || !V) return;
+    updateRoomArt();
     const p = V.p, e = V.e;
     // hero
     setBar($('php'), p.hp, p.maxHp, p.poison > 0);
@@ -697,7 +713,7 @@
     ov.setAttribute('aria-label', heading ? heading.textContent.trim() : (EN() ? 'Game choices' : '게임 선택'));
     if (sh) sh.scrollTop = 0;
     const target = (prior && $(prior)) || ov.querySelector('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href]');
-    if (target && target.focus) target.focus({ preventScroll: true });
+    if (target && target.focus) { target.focus({ preventScroll: true }); if (target.scrollIntoView) target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     const ar = $('adRes'); if (ar && window.GameAds) GameAds.slot(ar);
   }
   function hideOv() {
@@ -710,12 +726,19 @@
   function optHtml(attr, i, o) {
     return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}${o.vp ? ' var' : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${o.vp ? `<span class="vp">${esc(o.vp)}</span>` : ''}${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}${o.vd ? `<span class="vd" style="display:block">${esc(o.vd)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
   }
+  function healOpt(amount, alternative) {
+    const gain = Math.min(amount, S.p.maxHp - S.p.hp);
+    if (!gain && !alternative) return { k: 'rest', icon: UIC.end, kl: EN() ? 'Ready' : '준비 완료',
+      t: EN() ? 'Continue without resting' : '쉬지 않고 계속하기', d: EN() ? 'Full health and no card upgrade available.' : '최대 체력이고 강화할 카드도 없어요.' };
+    return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(gain)} 회복`,
+      d: gain ? `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` : '이미 최대 체력이에요', dis: !gain && alternative };
+  }
   function rewardOpt(o) {
     if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}`, vp: V && V.name, vd: V && V.d }; }
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: R.desc + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(C.desc(c.lv)) + ' → ' + I18N.t(C.desc(c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
-    return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(o.v)} 회복`, d: `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` };
+    return healOpt(o.v, true);
   }
   function relicPickSheet() {
     const R = DD.RELICS[S.rewards[picker.i].id];
@@ -735,12 +758,17 @@
     if (picker.kind === 'relic') return relicPickSheet();
     const titles = { replace: '바꿀 카드를 고르세요', upgrade: '강화할 카드를 고르세요', remove: '버릴 카드를 고르세요', rest: '단련할 카드를 고르세요' };
     let note = '';
-    if (picker.kind === 'replace') { const id = picker.from === 'shop' ? S.shop.items[picker.i].id : S.rewards[picker.i].id; note = `카드 칸이 다 찼어요. <b>${esc(DD.CARDS[id].name)}</b>와 바꿀 카드를 누르세요.`; }
+    let incoming = '';
+    if (picker.kind === 'replace') {
+      const o = picker.from === 'shop' ? S.shop.items[picker.i] : S.rewards[picker.i], C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt];
+      note = EN() ? 'The new card stays visible while you choose what to replace.' : '새 카드의 효과를 보고 바꿀 카드를 고르세요.';
+      incoming = `<section class="incoming-card" aria-label="${EN() ? 'Incoming card' : '들어올 카드'}"><small>${EN() ? 'INCOMING CARD' : '들어올 카드'}</small><b>${esc(C.name)} · Lv.1</b><span>${esc(DD.COND[C.cond].label)} · ${esc(C.desc(1))}</span>${V ? `<span>${esc(V.name)} · ${esc(V.d)}</span>` : ''}</section>`;
+    }
     else if (picker.kind === 'remove') note = '덱이 얇을수록 좋은 카드를 자주 써요. 최소 3장은 남아요.';
     else note = S.stage ? '레벨이 오르면 수치가 커져요. 지도에서는 레벨에 끝이 없어요.' : '레벨이 오르면 수치가 커져요 (최대 Lv.3).';
     const upgrading = picker.kind === 'upgrade' || picker.kind === 'rest';
     const can = (c) => !upgrading || DD.canMeaningfullyUpgrade(S, c);
-    return `<div class="sheet"><h2>${titles[picker.kind]}</h2><p>${note}</p>
+    return `<div class="sheet"><h2>${titles[picker.kind]}</h2><p>${note}</p>${incoming}
       <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep', (upgrading ? upgradeDelta(c) : '')) : cardHtml(c, i, 'data-x', (upgrading ? upgradeDelta(c) : '')).replace('class="card', 'disabled class="card no')).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
   }
@@ -754,7 +782,7 @@
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-label', EN() ? 'Expedition paused' : '일시 정지');
     const target = (prior && $(prior)) || $('closeMenu') || ov.querySelector('button:not([disabled])');
-    if (target) target.focus({ preventScroll: true });
+    if (target) { target.focus({ preventScroll: true }); if (target.scrollIntoView) target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
   function releasePause() {
     if (!pauseFocus) return;
@@ -802,7 +830,7 @@
         else if (x.kind === 'relic') { const R = DD.RELICS[x.id]; r = { k: 'relic', icon: RICONS[x.id], kl: '유물', t: R.name, d: R.desc }; }
         else if (x.kind === 'upgrade') r = { k: 'gold', icon: UIC.upgrade, kl: '대장장이', t: '카드 하나 강화', d: '고른 카드의 레벨 +1' };
         else if (x.kind === 'remove') r = { k: 'util', icon: UIC.remove, kl: '정리', t: '카드 하나 버리기', d: '약한 카드를 빼서 덱을 다듬어요' };
-        else r = { k: 'heal', icon: UIC.heal, kl: '물약', t: `체력 ${fmt(x.v)} 회복`, d: `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` };
+        else { const gain = Math.max(0, Math.min(x.v, S.p.maxHp - S.p.hp)); r = { k: 'heal', icon: UIC.heal, kl: '물약', t: `체력 ${fmt(gain)} 회복`, d: gain ? `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` : (EN() ? 'Already at full health' : '이미 최대 체력이에요'), dis: !gain }; }
         r.price = x.price; r.cls = x.sold ? 'sold' : DD.canBuy(S, i) ? '' : 'cant';
         if (x.sold) r.kl += ' · 팔림';
         return optHtml('data-buy', i, r);
@@ -813,7 +841,7 @@
     if (mode === 'rest') {
       const canUp = S.cards.some(c => DD.canMeaningfullyUpgrade(S, c));
       return showOv(`<div class="sheet"><h2>모닥불</h2><div class="sub"><span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span></div><p>따뜻한 불 옆에서 잠시 쉬어 가요. 하나를 고르세요.</p>
-        <div class="opts">${optHtml('data-rest', 0, { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(Math.round(S.p.maxHp * 0.35))} 회복`, d: '35%만큼 회복해요' })}${optHtml('data-rest', 1, { k: 'rest', icon: UIC.upgrade, kl: '단련', t: '카드 하나 강화', d: canUp ? '고른 카드의 레벨 +1' : '강화할 카드가 없어요', dis: !canUp })}</div></div>`);
+        <div class="opts">${optHtml('data-rest', 0, healOpt(Math.round(S.p.maxHp * 0.35), canUp))}${optHtml('data-rest', 1, { k: 'rest', icon: UIC.upgrade, kl: '단련', t: '카드 하나 강화', d: canUp ? '고른 카드의 레벨 +1' : '강화할 카드가 없어요', dis: !canUp })}</div></div>`);
     }
     if (mode === 'event') {
       const E = DD.EVENTS[S.event.id], ops = DD.eventOptions(S);
@@ -917,7 +945,7 @@
   }
   function menuHtml() {
     const inRun = !!S && mode !== 'title' && mode !== 'over';
-    return `<div class="sheet">${gameboxBack('menuHubLink')}<h2>${inRun ? '잠시 멈춤' : '설정'}</h2>
+    return `<div class="sheet">${gameboxBack('menuHubLink')}<h2>${inRun ? '잠시 멈춤' : '설정'}</h2><div class="pause-resume"><button class="btn pri" id="closeMenu">${inRun ? '계속하기' : '닫기'}</button></div>
       ${document.fullscreenEnabled ? `<button class="btn screen-mode" id="screenMode" aria-pressed="${!!document.fullscreenElement}">${EN() ? (document.fullscreenElement ? 'Windowed display' : 'Full-screen display') : (document.fullscreenElement ? '창 모드로' : '전체 화면으로')}</button>` : ''}
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
       ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
@@ -925,7 +953,6 @@
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
-      <div class="row2"><button class="btn pri" id="closeMenu">${inRun ? '계속하기' : '닫기'}</button></div>
       <p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p></div>`;
   }
   function achHtml() {
@@ -1109,6 +1136,8 @@
   function stageOverHtml() {
     const R = lastEnd || {}, D = DD.stageAt(S.stage.id), C = DD.chapterAt(D.ch), B = R.bonus || runBonus(), W = R.was || {};
     const grew = B.hp > (W.hp || 0) || B.ups > (W.ups || 0) || B.relics > (W.relics || 0), bt = bonusText(B), cheap = cheapestUpg();
+    const balance = `룬 ${fmt(store.runes)}개`;
+    const advice = !cheap ? '' : store.runes >= cheap[2] ? '강화할 수 있어요' : `강화까지 룬 ${fmt(cheap[2] - store.runes)}개 더 필요해요`;
     return `<div class="sheet over sover dossier" style="text-align:center"><small class="plaque">전투 결과</small><div class="over-ic lost">${UIC.skull}</div>
       <h2>${DD.stageName(D.id)}에서 쓰러졌어요</h2>
       <p>${esc(DD.HEROES[S.hero].name)} · ${esc(C.name)}에서 ${esc(S.e.name)}에게 졌어요. 다음 도전은 1-1부터예요.</p>
@@ -1117,7 +1146,7 @@
       ${R.newBest && R.n ? `<div class="near hot">최고 기록이에요!</div>` : R.score > (R.mapBest0 || 0) && R.mapBest0 ? `<div class="near hot">지도 최고 점수예요!</div>` : ''}
       ${R.lv > R.lv0 ? `<div class="near hot">${esc(DD.HEROES[S.hero].name)} Lv ${fmt(R.lv0)} → Lv ${fmt(R.lv)}</div>` : ''}
       ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
-      <div class="goal"><b>${UIC.rune}룬 ${fmt(store.runes)}개 · 강화할 수 있어요</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>시작 보너스: ${bt ? esc(bt) + (grew ? ' · 늘었어요' : '') : '아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
+      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>시작 보너스: ${bt ? esc(bt) + (grew ? ' · 늘었어요' : '') : '아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
       ${achUnlockHtml(R.ach)}
       <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
@@ -1405,10 +1434,11 @@
   function float(id, text, color, size) {
     const box = $('floats'); if (!box) return;
     text = String(text).replace(/\d{5,}(\.\d+)?(e\+?\d+)?/g, m => fmt(+m));
-    const p = unitPt(id, 0.3);
+    const p = unitPt(id, 0.12);
+    const lane = box.querySelectorAll('[data-actor="' + id + '"]').length % 3;
     const f = document.createElement('div');
-    f.className = 'fl' + (size ? ' ' + size : ''); f.textContent = text; f.style.color = color;
-    f.style.left = (p.x + rnd(-14, 14)) + 'px'; f.style.top = p.y + 'px'; f.style.setProperty('--dx', rnd(-26, 26) + 'px');
+    f.dataset.actor = id; f.className = 'fl' + (size ? ' ' + size : ''); f.textContent = text; f.style.color = color;
+    f.style.left = Math.max(44, Math.min(box.clientWidth - 44, p.x + (lane - 1) * 14)) + 'px'; f.style.top = Math.max(76, p.y - lane * 24) + 'px'; f.style.setProperty('--dx', '0px');
     box.appendChild(f); setTimeout(() => f.remove(), 1100);
   }
   // Only the most recent actor action owns its pose; terminal poses are independent.
@@ -1570,6 +1600,7 @@
   // ---------- event playback ----------
   // Plays the engine's events with timing. V (the stage's view) is updated step by step; returns the total time.
   function play(evs, t0) {
+    let taken = 0, guarded = 0;
     let t = t0 || 0, lunged = false, enemyPhase = false, exact = false, praised = false;
     const stage = () => updateStage();
     const startEnemy = () => { if (enemyPhase) return; enemyPhase = true; at(t, () => { battlePhase = 'enemy'; updateBattleCue(); V.e.block = 0; restart($('intent'), 'fire'); stage(); }); t += 160; };
@@ -1612,8 +1643,9 @@
           if (!lunged) { lunged = true; at(t, () => { anim('foe', 'lunge'); SFX.swing(); }); t += 170; }
           const v = e.v, b = e.blocked;
           at(t, () => {
+            taken += Math.min(v, V.p.hp); guarded += b;
             V.p.hp = Math.max(0, V.p.hp - v); V.p.block = Math.max(0, V.p.block - b); stage();
-            combatCue(v ? `받은 피해 ${fmt(v)}` : '', b ? `막은 피해 ${fmt(b)}` : '');
+            combatCue(taken ? `받은 피해 ${fmt(taken)}` : '', guarded ? `막은 피해 ${fmt(guarded)}` : '');
             if (v > 0) { slash('hero', '#ff6a5a'); contactCut('hero', false); }
             if (b > 0) impactRing('hero');
             if (v > 0) { anim('hero', 'hurt'); float('hero', '-' + v, '#ff5f6d', v >= 12 ? 'big' : ''); quake(v); hurtFlash(); burst('hero', ['#ff4a4a', '#ff9a7a'], Math.min(40, 10 + v), { speed: 5 }); SFX.hurt(); buzz(30); }
@@ -1807,6 +1839,10 @@
     if (S.stage) return startRun('stage');
     return startRun(S.weekly ? 'weekly' : S.daily ? 'daily' : 'free');
   }
+  function syncCoachSelection() {
+    if (coach === 1 && sel < 0) coachGo(0);
+    else if (coach === 0 && sel >= 0) coachGo(1);
+  }
   function selectDie(i) {
     if (mode !== 'play' || busy()) return;
     const d = S.dice[i]; if (!d || d.used) return;
@@ -1814,7 +1850,7 @@
     if (sel === i) { DD.toggleLock(S, i); persist(); sel = -1; SFX.place(); }
     else sel = i;
     updateDice(false); updateCards(); updateButtons(); updateHint();
-    if (coach === 0 && sel >= 0) coachGo(1);
+    syncCoachSelection();
   }
   function flyDie(fromEl, toEl, v) {
     if (!fromEl || !toEl || HEADLESS || REDUCE || !document.body.animate) return;
@@ -1846,11 +1882,11 @@
   function doReroll() {
     if (mode !== 'play' || busy()) return;
     const spin = S.dice.map(d => !d.used && !d.lock && !d.seal);
-    if (DD.reroll(S)) { sel = -1; drain(S); SFX.roll(spin.filter(Boolean).length); updateDice(spin); updateCards(); updateButtons(); updateHint(); }
+    if (DD.reroll(S)) { sel = -1; drain(S); SFX.roll(spin.filter(Boolean).length); updateDice(spin); updateCards(); updateButtons(); updateHint(); syncCoachSelection(); }
   }
   function doEnd() {
     if (mode !== 'play' || busy() || S.phase !== 'turn') return;
-    sel = -1;
+    sel = -1; syncCoachSelection();
     DD.endTurn(S);
     battlePhase = 'ending'; lastBattleCue = [];
     const evs = drain(S);
@@ -1863,7 +1899,7 @@
   }
   function pickReward(i) {
     if (mode !== 'reward') return;
-    const o = S.rewards[i]; if (!o) return;
+    const o = S.rewards[i]; if (!o || (o.kind === 'heal' && S.p.hp >= S.p.maxHp)) return;
     if (o.kind === 'card' && S.cards.length >= DD.MAX_SLOTS) { picker = { kind: 'replace', i, from: 'reward' }; return renderOverlay(); }
     if (o.kind === 'relic' && S.stage && DD.relicsFull(S)) { picker = { kind: 'relic', i }; return renderOverlay(); }
     if (o.kind === 'hand') SFX.discover();
@@ -1877,6 +1913,7 @@
   }
   function onBuy(i) {
     const it = S.shop.items[i]; if (!it || !DD.canBuy(S, i)) { SFX.bad(); return; }
+    if (it.kind === 'heal' && S.p.hp >= S.p.maxHp) return;
     if (it.kind === 'card' && S.cards.length >= DD.MAX_SLOTS) { picker = { kind: 'replace', i, from: 'shop' }; return renderOverlay(); }
     if (it.kind === 'upgrade' || it.kind === 'remove') { picker = { kind: it.kind, i }; return renderOverlay(); }
     if (DD.buy(S, i)) { drain(S); SFX.coin(); updateTop(); updateRelics(true); renderOverlay(); }
@@ -1899,11 +1936,18 @@
     let b = $('coach');
     if (!b) { b = document.createElement('div'); b.id = 'coach'; document.body.appendChild(b); }
     b.innerHTML = `<div class="cstep">${i + 1} / ${COACH.length}</div><p>${esc(c.m)}</p><div class="crow"><button id="coachSkip">건너뛰기</button>${c.next ? `<button id="coachNext" class="cn">${c.last ? '알겠어요' : '다음'}</button>` : ''}</div>`;
+    positionCoach();
+  }
+  function positionCoach() {
+    const b = $('coach');
+    if (!b || !COACH[coach]) return;
+    const tgt = document.querySelector(COACH[coach].t);
     const r = tgt ? tgt.getBoundingClientRect() : null, vh = window.innerHeight || 800;
     b.className = 'on';
     if (r && r.bottom + 150 > vh) { b.style.top = ''; b.style.bottom = Math.max(8, vh - r.top + 8) + 'px'; }
     else { b.style.bottom = ''; b.style.top = (r ? r.bottom + 8 : 80) + 'px'; }
   }
+  window.addEventListener('resize', positionCoach);
   function coachEnd(done) {
     if (coach < 0 && !$('coach')) return;
     coach = -1;
@@ -2072,12 +2116,12 @@
     if (mode !== 'play') return;
     if (/^[1-6]$/.test(k)) return selectDie(+k - 1);
     const ci = CARD_KEYS.indexOf(k); if (ci >= 0) return placeOn(ci);
-    if (k === 'l' && sel >= 0) { DD.toggleLock(S, sel); persist(); sel = -1; updateDice(false); updateCards(); return; }
+    if (k === 'l' && sel >= 0) { DD.toggleLock(S, sel); persist(); sel = -1; updateDice(false); updateCards(); updateButtons(); updateHint(); syncCoachSelection(); return; }
     if (k === ' ') { ev.preventDefault(); return doReroll(); }
     if (k === 'enter') return doEnd();
     if (k === 'escape') {
       ev.preventDefault();
-      if (sel >= 0) { sel = -1; updateDice(false); updateCards(); updateHint(); }
+      if (sel >= 0) { sel = -1; updateDice(false); updateCards(); updateHint(); syncCoachSelection(); }
       else if (!busy()) { menu = true; quitArm = false; renderOverlay(); $('closeMenu') && $('closeMenu').focus({ preventScroll: true }); }
     }
   });

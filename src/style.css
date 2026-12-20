@@ -229,6 +229,7 @@ svg{display:block}
 
 /* overlays */
 #ov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 16px);background:radial-gradient(ellipse at 50% 40%,#140e1ad0,#050307f2);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#ov.on ~ #coach{display:none}
 #ov.on{display:flex;animation:fade .25s}
 @keyframes fade{from{opacity:0}}
 .sheet{position:relative;width:100%;max-width:460px;max-height:100%;overflow:auto;padding:20px 18px 18px;border-radius:22px;background:linear-gradient(180deg,#2a2033,#1a1420);border:1px solid #000;box-shadow:0 0 0 1px #c9984a55,0 0 0 5px #1a1420,0 0 0 6px #c9984a33,0 24px 60px #000;animation:rise .35s cubic-bezier(.2,1.2,.4,1)}
@@ -758,10 +759,12 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .checkpoint-mark{width:42px;height:48px;flex:none;color:#e8c08a;display:grid;place-items:center;border-right:1px solid #ab8b5255;padding-right:10px}
 .checkpoint-mark svg{width:32px;height:32px}.checkpoint-main{min-width:0;flex:1;display:grid;gap:6px}.checkpoint-main small{font-size:10px;letter-spacing:1.6px;color:#d6bb92}.checkpoint-main strong{font-size:15px;line-height:1.35;color:#fff1d6;overflow-wrap:anywhere}.checkpoint-main span{font-size:11px;color:#d9cbb9;line-height:1.4}.checkpoint-hp{height:4px;background:#100e15;border-radius:2px;overflow:hidden}.checkpoint-hp i{display:block;height:100%;background:linear-gradient(90deg,#68966e,#c4db92)}
 .pause-dossier{display:grid;gap:8px;border-block:1px solid #d4b87e55;background:#19141d;padding:18px;margin:12px 0;text-align:center}.pause-dossier b{font-size:18px;color:#ffe4b1}.pause-dossier span{font-size:15px;color:#f5ebd9}.pause-dossier small{font-size:12px;color:#d3c3ad}.lobby-save{width:100%;display:grid;gap:5px;border:1px solid #bfaa7a;background:linear-gradient(#514936,#2c2928);color:#fff1cc}.lobby-save small{font-size:11px;font-weight:400;line-height:1.4}.screen-mode{width:100%;margin-bottom:12px;min-height:44px}#lobbySaveNotice:empty{display:none}#lobbySaveNotice{color:#ffd8ad;font-size:13px;line-height:1.5}
-@media(min-width:1000px) and (min-height:600px){
+@media(min-width:1000px){
   #app:has(.title){max-width:1160px;width:calc(100% - 48px);margin:auto}
-  .title.t2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);align-items:stretch;gap:24px;padding:24px 0;min-height:min(760px,100dvh)}
-  .title.t2 .scene{height:auto;min-height:520px;margin:0;border-radius:16px;background:radial-gradient(ellipse at 50% 60%,#6d413455,transparent 65%)}
+  .title.t2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);align-items:stretch;gap:24px;padding:24px 0;min-height:min(760px,calc(100dvh - 18px))}
+  .title.t2:has(>.gamebox-back-row){grid-template-rows:auto 1fr;row-gap:12px;padding-block:12px}
+  .title.t2>.gamebox-back-row{grid-column:1/-1;align-self:start;margin:0}
+  .title.t2 .scene{height:auto;min-height:min(520px,80dvh);margin:0;border-radius:16px;background:radial-gradient(ellipse at 50% 60%,#6d413455,transparent 65%)}
   .title.t2 .scene .bg svg{height:100%;width:100%;object-fit:cover}
   .title.t2 .menu{padding:18px 16px;align-self:center;border-block:1px solid #a1845055;background:linear-gradient(90deg,#1b141caa,#120e15)}
   .t2 .logo{top:12%}.t2 .logo h1{font-size:64px}.t2 .logo .tag{font-size:15px}
@@ -827,10 +830,10 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 
 /* The expedition is a stage-and-hand composition on a PC, not a stretched phone column. */
 .chapter-dais{pointer-events:none}.stage .unit .shadow{background:radial-gradient(ellipse,#020307 14%,#020307a8 44%,transparent 72%);filter:none}
-@media(min-width:1100px) and (min-height:650px){
+@media(min-width:1000px) and (min-height:620px){
   #app:has(>.stage){max-width:1180px;width:calc(100% - 56px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-template-rows:44px auto auto auto auto 1fr auto;column-gap:28px;align-content:start;min-height:100dvh;padding-top:18px;padding-bottom:18px}
   #app>.top{grid-column:1/-1;grid-row:1;margin-bottom:0}
-  #app>.stage{grid-column:1;grid-row:2/8;align-self:stretch;min-height:560px;max-height:none;margin-top:12px;background:#080a0b}
+  #app>.stage{grid-column:1;grid-row:2/8;align-self:stretch;min-height:min(560px,80dvh);max-height:none;margin-top:12px;background:#080a0b}
   #app>.relics{grid-column:2;grid-row:2;margin-top:14px;min-height:36px}
   #app>.tray{grid-column:2;grid-row:3;margin-top:12px;padding:16px 14px}
   #app>.battle-readout{grid-column:2;grid-row:4;margin-top:14px}
@@ -839,7 +842,9 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
   #app>.actions{grid-column:2;grid-row:7;margin-top:16px;align-self:end}
   #app>.stage .hero{left:7%;width:38%}#app>.stage .foe{right:4%;width:45%}#app>.stage .foe.boss{width:50%}
   #app>.stage .unit{bottom:77px}#app>.stage .plates{bottom:17px;left:18px;right:18px}
-  #app>.stage .pname{font-size:15px}#app>.stage .hp{height:14px}
+  #app>.stage .pname{font-size:15px}#app>.stage .hp{height:18px}
+  #app>.stage .hp span{font-size:14px;line-height:16px}
+  #app>.stage .intent small,#app>.cards .card .cd em{font-size:13px}
 }
 
 
@@ -879,3 +884,42 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 
 /* Tactical cues remain in flow, never over the dice hit area. */
 .handb.on{position:relative;top:auto;left:auto;max-width:100%;width:fit-content;flex-wrap:wrap;margin:-4px 0 6px}.handb .hand-state{font:700 10px/1.4 system-ui;letter-spacing:.02em}.handb .hand-source{flex-basis:100%;font:600 11px/1.4 system-ui;color:#e6e2df}.boss-tactic{display:block;max-width:250px;padding:5px 8px;margin:0 0 6px;border:1px solid #c6a86b;border-radius:8px;background:#201926;color:#fff0c7;font:600 11px/1.45 system-ui;text-align:center}
+
+/* Detail pass: scrollable controls never cover the card they are confirming. */
+#app>.actions{position:relative;bottom:auto}
+#cards{scroll-margin-block:24px}
+#cards>.card{scroll-margin-block:24px}
+#ov .pause-resume{position:sticky;top:-20px;z-index:3;background:#241b2c;padding:8px 0 10px;border-bottom:1px solid #c4a16b55}
+#ov .pause-resume .btn{width:100%;min-height:48px}
+.incoming-card{display:grid;gap:6px;margin:10px 0 16px;padding:13px;border:1px solid #e1c583;border-left:4px solid #e1c583;background:linear-gradient(120deg,#514330,#25212a);border-radius:8px}
+.incoming-card small{font-size:11px;letter-spacing:.08em;color:#eed7a8}.incoming-card b{font-size:17px;color:#fff2cd}.incoming-card span{font-size:14px;line-height:1.5;color:#eee4d8}
+#floats .fl{padding:3px 7px;border-radius:5px;background:#100d18d9;border:1px solid #e7cda44a;font-variant-numeric:tabular-nums;font-size:27px;text-shadow:0 2px 1px #000;box-shadow:0 3px 8px #0008}
+#floats .fl.sm{font-size:16px}#floats .fl.big{font-size:32px}
+.stage .unit .slash{width:45%;height:45%;left:28%;top:32%;filter:none}
+.stage .room-detail{stroke-width:2;pointer-events:none}
+.stage .bg svg{shape-rendering:geometricPrecision}
+@media(min-width:1000px) and (max-height:800px){
+ .title.t2 .scene{min-height:460px}
+ .title.t2 .menu{padding:10px 12px}
+ .title.t2 .heroes{margin-block:8px;gap:5px}.title.t2 .hpick{min-height:44px}
+ .title.t2 .checkpoint{margin-block:8px;padding:10px}
+ .title.t2 .tgrid{gap:6px}.title.t2 .tic{min-height:52px}
+ .title.t2 .tic .ti{width:24px;height:24px}.title.t2 .tic .tl{font-size:12px}
+}
+@media(max-height:619px){
+ #app>.cards{padding-bottom:8px}
+ #app>.actions{margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ #floats .fl{animation:none;opacity:1;transform:translate(-50%,-50%)}
+}
+
+@media(min-width:1000px) and (max-height:619px){
+ .title.t2{min-height:0;grid-template-rows:auto 1fr!important;gap:10px 20px!important;padding-block:8px!important}
+ .title.t2 .scene{min-height:400px;height:calc(100dvh - 80px)}
+ .title.t2 .menu{padding:6px 10px}.title.t2 .tgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .title.t2 .play{min-height:52px;padding:8px}.title.t2 .heroes{margin-block:4px}
+ .title.t2 .hinfo{margin-block:4px;font-size:12px}.title.t2 .foot{margin-top:4px}
+ .title.t2 .checkpoint{padding:6px;margin-block:4px}.title.t2 .checkpoint-main{gap:3px}
+ .title.t2 .tchips{margin-bottom:6px}
+}
