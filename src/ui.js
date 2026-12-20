@@ -484,7 +484,8 @@
     }
     big = String(big).replace(/\d{5,}/g, m => fmt(+m));
     const tip = `${V.e.name}의 다음 행동: ${sm} ${big}${DD.isAttackIntent(it) ? ' 피해' : ''}`;
-    return `<div class="intent ${cls}" id="intent" title="다음 행동" data-tip="${esc(tip)}"><span class="ii">${ic}</span><span class="il"><b>${big}</b><small>${sm}</small></span></div>`;
+    const tactic = it.tactic ? `<span class="boss-tactic">${it.tactic === 'shield' ? (EN() ? 'SHIELD · 12 block now. Next: opening' : '방패 · 지금 방어 12. 다음 턴 공격 기회') : (EN() ? 'OPENING · direct damage ×1.30. Next: shield' : '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패')}</span>` : '';
+    return `${tactic}<div class="intent ${cls}" id="intent" title="다음 행동" data-tip="${esc(tip)}"><span class="ii">${ic}</span><span class="il"><b>${big}</b><small>${sm}</small></span></div>`;
   }
   function chip(cls, icon, txt, title) { return `<span class="chip ${cls}"${title ? ` title="${esc(title)}" data-tip="${esc(title)}"` : ''}>${icon}${txt}</span>`; }
   function updateStage(anim) {
@@ -575,7 +576,13 @@
     const hb = $('handb'); if (!hb) return;
     if (!S.stage || S.phase !== 'turn') { hb.className = 'handb'; lastHand = ''; return; }
     const id = DD.handNow(S), H = DD.HANDS[id], v = DD.handVal(S, id), key = id + (S.hand ? '!' : '') + v.lv;
-    hb.innerHTML = `${UIC.hand}<b>${esc(H.name)}</b>${v.lv > 1 ? `<small>Lv ${fmt(v.lv)}</small>` : ''}${id === 'none' ? '' : `<span><em>+${fmt(v.b)}</em> ×${mulTxt(v.m)}</span>`}`;
+    hb.innerHTML = `${UIC.hand}<b>${esc(H.name)}</b><small class="hand-state">${S.hand ? (EN() ? 'LOCKED THIS TURN' : '이번 턴 확정') : (EN() ? 'PREVIEW' : '예상 족보')}</small>${v.lv > 1 ? `<small>Lv ${fmt(v.lv)}</small>` : ''}${id === 'none' ? '' : `<span><em>+${fmt(v.b)}</em> ×${mulTxt(v.m)}</span>`}`;
+    hb.title = S.hand ? (EN() ? 'Locked from the dice before your first placement. Rerolling cannot change this turn’s hand.' : '첫 주사위를 놓기 직전 전체 눈으로 확정해요. 다시 굴려도 이번 턴 족보는 바뀌지 않아요.') : (EN() ? 'Reroll before placing a die to change this hand.' : '첫 주사위를 놓기 전에 다시 굴려 족보를 바꿀 수 있어요.');
+    const values = S.hand && S.hand.values;
+    if (Array.isArray(values) && values.length && values.length <= 6 && values.every(v => Number.isInteger(v) && v >= 1 && v <= 6)) {
+      const source = document.createElement('small'); source.className = 'hand-source';
+      source.textContent = values.join(' · '); hb.appendChild(source);
+    }
     hb.className = 'handb on h-' + id + (S.hand ? ' set' : '');
     if (key !== lastHand && lastHand && id !== 'none') { restart(hb, 'bump'); if (!S.hand) SFX.chain(Math.min(8, DD.HAND_ORDER.indexOf(id) + 1)); }
     lastHand = key;
@@ -706,8 +713,8 @@
   function rewardOpt(o) {
     if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${C.desc(1)}`, vp: V && V.name, vd: V && V.d }; }
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: R.desc + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
-    if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `이 족보가 나오면 피해 +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
-    if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [C.desc(c.lv + 1), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
+    if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
+    if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(C.desc(c.lv)) + ' → ' + I18N.t(C.desc(c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
     return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(o.v)} 회복`, d: `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` };
   }
   function relicPickSheet() {
@@ -715,6 +722,10 @@
     return `<div class="sheet"><h2>바꿀 유물을 고르세요</h2><p>유물 칸 ${fmt(DD.relicSlots(S))}개가 다 찼어요. <b>${esc(R.name)}</b>와 바꿀 유물을 누르세요. 강화에서 칸을 늘릴 수 있어요.</p>
       <div class="opts">${S.relics.map((r, j) => optHtml('data-relrep', j, { k: 'relic', icon: RICONS[r], kl: '내 유물', t: DD.RELICS[r].name, d: DD.RELICS[r].desc, vp: shiny(r) ? DD.SHINE.name : '', vd: shiny(r) ? DD.SHINE.d : '' })).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
+  }
+  function upgradeDelta(c) {
+    const C = DD.CARDS[c.id];
+    return I18N.t(C.desc(c.lv)) + ' → ' + I18N.t(C.desc(c.lv + 1)) + (unchangedUpgradeNote(c) ? ' · ' + unchangedUpgradeNote(c) : '');
   }
   function unchangedUpgradeNote(c) {
     return c.id === 'leech' && c.lv >= 2
@@ -730,7 +741,7 @@
     const upgrading = picker.kind === 'upgrade' || picker.kind === 'rest';
     const can = (c) => !upgrading || DD.canMeaningfullyUpgrade(S, c);
     return `<div class="sheet"><h2>${titles[picker.kind]}</h2><p>${note}</p>
-      <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep', (upgrading ? unchangedUpgradeNote(c) : '')) : cardHtml(c, i, 'data-x', (upgrading ? unchangedUpgradeNote(c) : '')).replace('class="card', 'disabled class="card no')).join('')}</div>
+      <div class="cards pick">${S.cards.map((c, i) => can(c) ? cardHtml(c, i, 'data-rep', (upgrading ? upgradeDelta(c) : '')) : cardHtml(c, i, 'data-x', (upgrading ? upgradeDelta(c) : '')).replace('class="card', 'disabled class="card no')).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
   }
   let pauseFocus = null;
@@ -1349,14 +1360,14 @@
 
   function helpHtml() {
     if (EN()) return helpHtmlEn();
-    return `<div class="sheet help"><h2>하는 법</h2>
+    return `<div class="sheet help"><h2>하는 법</h2><p>표준 게임패드: 이동 키로 선택, A로 누르기, B로 뒤로, Start로 일시정지, X로 다시 굴리기, Y로 턴 끝. 위아래는 주사위·카드·행동 줄을 이동해요.</p>
       <p>매 턴 주사위 5개가 굴러가요. 주사위를 골라 카드에 놓으면 바로 효과가 나요. 카드마다 받을 수 있는 눈이 그려져 있고, 한 턴에 한 번씩 써요.</p>
       <h3>다시 굴리기와 잠금</h3><p>턴마다 두 번 다시 굴릴 수 있어요. 지킬 주사위는 한 번 더 눌러 잠가요.</p>
       <h3>연계</h3><p>방금 놓은 주사위와 <b>같은 눈</b>이나 <b>1 큰 눈</b>을 이어 놓으면 연계가 쌓여요. 연계 1마다 효과 수치 +1 (최대 +4). 예: 3 → 4 → 4 → 5. 이어 놓을 수 있는 주사위는 주황색으로 빛나요.</p>
       <h3>적의 다음 행동</h3><p>적 머리 위에 다음 행동이 보여요. 공격이면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요. <b>봉인</b>은 다음 턴 주사위 몇 개를 얼려 못 쓰게 해요.</p>
       <h3>모험 지도</h3><p>처음 화면의 <b>모험 지도</b>는 6장 48개 스테이지를 1-1부터 한 번에 가는 도전이에요. 한 스테이지는 전투 1~3번이고, 장마다 8번째에 보스가 있어요. 체력, 카드, 강화, 유물이 쓰러질 때까지 계속 이어지고, 스테이지를 깰 때마다 체력이 조금 차요(장 보스 뒤에는 절반). 쓰러지면 다음 도전은 1-1부터지만 별, 최고 기록, 열린 영웅은 남아요. 별 4개마다 최대 체력 +1, 장 보스를 처음 쓰러뜨릴 때마다 카드 강화나 유물이 시작 보너스로 붙어요. 별은 셋: 깨기, 체력 3분의 1 이상 남기기, 스테이지마다 다른 목표. 진행은 저장되니 언제든 닫았다가 이어서 해요.</p>
       <h3>족보와 유물 칸</h3><p>모험 지도에서는 턴에 처음 주사위를 놓을 때 굴린 주사위로 <b>족보</b>가 정해져요(원 페어, 풀하우스, 스트레이트…). 그 턴의 공격은 (기본 피해 + 족보 보너스) × 배율로 한꺼번에 터져요. 보상에서 <b>족보 책</b>을 고르면 그 족보가 끝없이 세져요. 유물은 <b>5칸</b>까지 들고 가고, 꽉 차면 하나와 바꿔요. 칸은 강화에서 늘려요.</p>
-      <h3>전설의 족보와 특별한 보상</h3><p>큰 스트레이트, 포카드, 파이브 다이스는 <b>전설의 족보</b>예요. 나오면 화면이 잠깐 빛나고, 그 턴의 공격은 적의 방어를 무시해요. 처음 만든 족보는 도감에 날짜가 남아요. 지도 보상에는 가끔 이름이 붙은 카드(날카로운, 단단한…)나 <b>반짝이는</b> 유물이 나와요. 이름이 붙은 카드는 쓸 때마다 작은 효과가 하나 더 나요.</p>
+      <p>첫 주사위를 놓으면 족보는 이번 턴에 확정돼요. 남은 눈을 다시 굴려도 바뀌지 않아요. 새 모험의 1-8 수문장은 방패와 공격 기회를 번갈아 보여요. 방패는 방어 12, 공격 기회는 타격 피해 ×1.30이에요. 망치로 방어를 부수거나 큰 눈을 다음 턴에 쓰세요.</p><h3>전설의 족보와 특별한 보상</h3><p>큰 스트레이트, 포카드, 파이브 다이스는 <b>전설의 족보</b>예요. 나오면 화면이 잠깐 빛나고, 그 턴의 공격은 적의 방어를 무시해요. 처음 만든 족보는 도감에 날짜가 남아요. 지도 보상에는 가끔 이름이 붙은 카드(날카로운, 단단한…)나 <b>반짝이는</b> 유물이 나와요. 이름이 붙은 카드는 쓸 때마다 작은 효과가 하나 더 나요.</p>
       <h3>계절</h3><p>날짜에 따라 봄, 여름, 가을, 겨울이 바뀌고, 계절마다 지도에 작은 규칙이 하나 붙어요. 지도 한 판은 시작한 계절의 규칙을 끝까지 써요. 계절마다 가장 멀리 간 기록이 도감에 배지로 남아요. 지도 기록도 공유해서 받은 사람이 진짜인지 확인할 수 있어요.</p>
       <h3>10층 던전과 갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
       <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
@@ -1367,14 +1378,14 @@
   }
 
   function helpHtmlEn() {
-    return `<div class="sheet help"><h2>How to play</h2>
+    return `<div class="sheet help"><h2>How to play</h2><p>Standard gamepad: D-pad selects visible controls, A activates, B goes back, Start pauses, X rerolls, Y ends the turn. Up/down changes die, card and action groups; left/right changes the selection. The same controls work with touch or Tab and Enter.</p>
       <p>Every turn you roll 5 dice. Pick a die, drop it on a card, and the card fires right away. Each card shows which numbers it accepts, and each card works once per turn.</p>
       <h3>Rerolls and locks</h3><p>You get two rerolls every turn. Tap a die you like once more to lock it before you reroll.</p>
       <h3>Chains</h3><p>Follow the die you just placed with <b>the same number</b> or <b>one higher</b> to build a chain. Every chain step adds +1 to the card's effect (up to +4). For example: 3 → 4 → 4 → 5. Dice that keep the chain going glow orange.</p>
       <h3>What the enemy does next</h3><p>The enemy's next move floats above its head. If it's about to attack, block. If it's turtling up, try poison or an attack that ignores block. <b>Seal</b> freezes a few of your dice for the next turn.</p>
       <h3>The adventure map</h3><p>The <b>adventure map</b> on the title screen is one long run through 6 chapters and 48 stages, starting at 1-1. A stage is 1 to 3 fights, and every chapter ends with a boss on stage 8. Your HP, cards, upgrades and relics carry over until you fall, and clearing a stage heals you a little (half after a chapter boss). If you fall, the next run starts again at 1-1, but your stars, best record and unlocked heroes stay. Every 4 stars give +1 max HP, and each chapter boss you beat for the first time adds a card upgrade or a relic to your starting bonus. Each stage has three stars: clear it, finish with at least a third of your HP, and hit that stage's own goal. Your progress is saved, so close the game any time and pick it up later.</p>
       <h3>Dice hands and relic slots</h3><p>On the map, the dice you rolled make a <b>hand</b> the moment you place your first die in a turn (Pair, Full House, Straight…). That turn, every attack hits for (base damage + hand bonus) × multiplier, revealed all at once. Pick a <b>Hand Book</b> from rewards to level a hand up, with no limit. You can carry <b>5 relics</b>; when they're full, swap one out. Get more slots from upgrades.</p>
-      <h3>Legendary hands and special rewards</h3><p>The Big Straight, Four of a Kind and Five Dice are <b>legendary hands</b>. When you roll one, the screen lights up for a moment and every attack that turn ignores the enemy's block. The first time you make a hand, the Codex notes the date. Map rewards sometimes bring a named card (Keen, Sturdy…) or a <b>Shining</b> relic. A named card adds a small extra effect every time you use it.</p>
+      <p>The first placement locks the hand for this turn; rerolling remaining dice cannot change it. In new campaigns, the 1-8 guard alternates a 12-block shield and an opening: direct damage before block is ×1.30. Break the shield with Hammer or time your strongest dice for the opening.</p><h3>Legendary hands and special rewards</h3><p>The Big Straight, Four of a Kind and Five Dice are <b>legendary hands</b>. When you roll one, the screen lights up for a moment and every attack that turn ignores the enemy's block. The first time you make a hand, the Codex notes the date. Map rewards sometimes bring a named card (Keen, Sturdy…) or a <b>Shining</b> relic. A named card adds a small extra effect every time you use it.</p>
       <h3>Seasons</h3><p>Spring, summer, autumn and winter follow the calendar, and each season adds one small rule to the map. A map run keeps the rule of the season it started in. Your farthest run in each season stays in the Codex as a badge. You can share map records too, and whoever gets the link can check they're real.</p>
       <h3>The 10-floor dungeon and its forks</h3><p>Clear a floor to earn a reward and gold. On the next floor you pick one of two doors: Fight, Elite (relic), Shop, Campfire (heal or upgrade) or Mystery. Floors 3, 6 and 9 are elites, and floor 10 is the boss.</p>
       <p>Keyboard: <kbd>1</kbd>–<kbd>6</kbd> dice, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> cards, <kbd>L</kbd> lock, <kbd>Space</kbd> reroll, <kbd>Enter</kbd> end turn, <kbd>M</kbd> sound</p>
@@ -1662,7 +1673,7 @@
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 2 });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 2, tactics: 1 });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
@@ -2070,6 +2081,61 @@
       else if (!busy()) { menu = true; quitArm = false; renderOverlay(); $('closeMenu') && $('closeMenu').focus({ preventScroll: true }); }
     }
   });
+
+  // Standard pads activate the same visible controls as touch/keyboard. Rising
+  // edges only: held A cannot spend several rewards or confirm a second sheet.
+  let padRAF = 0, padPrevious = [], padArmed = false, padBlurred = false;
+  const padActive = () => !document.hidden && !padBlurred && document.hasFocus();
+  function padStop() {
+    if (padRAF) cancelAnimationFrame(padRAF);
+    padRAF = 0; padPrevious = []; padArmed = false;
+  }
+  function padControls() {
+    const root = ov.classList.contains('on') ? ov : app;
+    return [...root.querySelectorAll('button:not([disabled]),a[href],summary,input:not([disabled]),textarea:not([disabled])')]
+      .filter(e => e.getClientRects().length && !e.closest('[inert]') && getComputedStyle(e).visibility !== 'hidden');
+  }
+  function padTick() {
+    padRAF = 0;
+    if (!padActive()) { padStop(); return; }
+    let pad;
+    // Portal iframe policies may expose the API while denying its use.
+    try { pad = Array.from(navigator.getGamepads()).find(p => p && p.connected && p.mapping === 'standard'); }
+    catch (_) { padStop(); return; }
+    if (!pad) { padStop(); return; }
+    const down = pad.buttons.map(b => b.pressed), edge = i => down[i] && !padPrevious[i];
+    if (!padArmed) { padArmed = !down.some(Boolean); padPrevious = down; padRAF = requestAnimationFrame(padTick); return; }
+    // Claim edges before click because activation may replace the whole view.
+    const confirm = edge(0), back = edge(1), pause = edge(9), reroll = edge(2), end = edge(3);
+    const move = edge(12) || edge(14) ? -1 : edge(13) || edge(15) ? 1 : 0, vertical = edge(12) || edge(13);
+    padPrevious = down;
+    if (!busy()) {
+      if (back) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      else if (pause && mode === 'play' && !ov.classList.contains('on')) { const b = $('menuBtn'); if (b) b.click(); }
+      else if ((reroll || end) && mode === 'play' && !ov.classList.contains('on')) { const b = $(reroll ? 'rerollBtn' : 'endBtn'); if (b && !b.disabled) b.click(); }
+      else {
+        const list = padControls(); let at = list.indexOf(document.activeElement);
+        if (move && list.length) {
+          let next;
+          if (mode === 'play' && !ov.classList.contains('on')) {
+            const groups = [list.filter(e => e.hasAttribute('data-die')), list.filter(e => e.hasAttribute('data-card')), list.filter(e => ['rerollBtn','endBtn'].includes(e.id))].filter(g => g.length);
+            let gi = groups.findIndex(g => g.includes(document.activeElement));
+            if (groups.length) { if (gi < 0) next = groups[0][0]; else { const j = groups[gi].indexOf(document.activeElement); if (vertical) { gi = (gi + move + groups.length) % groups.length; next = groups[gi][Math.min(j, groups[gi].length - 1)]; } else next = groups[gi][(j + move + groups[gi].length) % groups[gi].length]; } }
+          }
+          (next || list[at < 0 ? (move > 0 ? 0 : list.length - 1) : (at + move + list.length) % list.length]).focus({ preventScroll: true });
+        }
+        else if (confirm && list.length) { const b = at < 0 ? (list.find(e => e.id === 'playBtn') || list[0]) : list[at]; b.focus({ preventScroll: true }); b.click(); }
+      }
+    }
+    padWake();
+  }
+  function padWake() { if (!padRAF && padActive() && typeof navigator.getGamepads === 'function') padRAF = requestAnimationFrame(padTick); }
+  window.addEventListener('gamepadconnected', () => { padStop(); padWake(); });
+  window.addEventListener('gamepaddisconnected', () => { padStop(); padWake(); });
+  window.addEventListener('blur', () => { padBlurred = true; padStop(); });
+  window.addEventListener('focus', () => { padBlurred = false; padStop(); padWake(); });
+  document.addEventListener('visibilitychange', () => { padStop(); padWake(); });
+  padWake();
 
   const render = () => { if (mode === 'title') buildTitle(); else if (mode === 'boon') renderOverlay(); else { renderPlayAll(); renderOverlay(); } };
   window.DDUI = { _goldSpawn: () => goldSpawn(), _skin: () => skinOf(upgSum()), buyUpg: id => buyUpg(id), state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };

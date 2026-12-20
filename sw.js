@@ -5,7 +5,7 @@
  * so the game starts even when ads are blocked or offline.
  */
 'use strict';
-const VERSION = '2026-12-20.11';
+const VERSION = '2026-12-20.12';
 const PREFIX = 'dice-dungeon-';
 const CACHE = PREFIX + VERSION;
 const CORE = [

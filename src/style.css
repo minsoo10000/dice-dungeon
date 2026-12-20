@@ -876,3 +876,6 @@ a.gamebox-back{display:inline-flex;align-items:center;justify-content:center;gap
 a.gamebox-back svg{width:18px;height:18px;flex:none}
 a.gamebox-back:hover{background:#2c333d;border-color:#84909f}
 a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
+
+/* Tactical cues remain in flow, never over the dice hit area. */
+.handb.on{position:relative;top:auto;left:auto;max-width:100%;width:fit-content;flex-wrap:wrap;margin:-4px 0 6px}.handb .hand-state{font:700 10px/1.4 system-ui;letter-spacing:.02em}.handb .hand-source{flex-basis:100%;font:600 11px/1.4 system-ui;color:#e6e2df}.boss-tactic{display:block;max-width:250px;padding:5px 8px;margin:0 0 6px;border:1px solid #c6a86b;border-radius:8px;background:#201926;color:#fff0c7;font:600 11px/1.45 system-ui;text-align:center}

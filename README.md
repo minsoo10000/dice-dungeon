@@ -193,3 +193,28 @@ npm install --no-save puppeteer-core@23 && CHROME_PATH=/path/to/chrome npm run t
 New adventure-map starts mark their rules with `.b1` in a DD3 start spec. The second chapter boss has 15% lower HP and attack scaling, followed by 10% lower scaling on stage 3-1 only. This reduces an isolated early wall rather than flattening the campaign; stage 3-2 onward, rewards, upgrades, dice and the 10-floor/daily/weekly modes are unchanged. Historical map saves/specs without this mark retain their original numbers and replay exactly; ongoing runs are not silently retuned. No saved progress or earned upgrades are removed.
 
 A deterministic 320-seed wanderer bot check (no permanent upgrades, first-run pair enabled) reached chapter 2's boss on 163 seeds. Previously 84 cleared it; the revision clears 125, while preserving all 304 first-chapter clears. These are regression scenarios, not player win-rate forecasts. See `tests/map-balance.test.js`.
+
+
+### Tactical campaign revision (fresh adventures only)
+
+New adventure starts keep hand-balance `b2` and append `.t1` to the DD3 start
+spec. The chapter 1 guard alternates a visible 12-block shield and a direct
+attack opening (×1.30 before block). Armor breaking, damage-over-time and
+burst timing remain valid alternatives; no card is mandatory. Existing saved
+campaigns and published codes without `.t1` retain their old combat numbers.
+Hand preview is distinguished from the first-placement-locked hand, with the
+original dice preserved across save/reload for new tactical campaigns.
+Upgrade choices show the current and next effect, not only the level number.
+
+Standard mapped gamepads use D-pad to focus visible controls, A to activate,
+B to go back, Start to pause, X to reroll and Y to end the turn. Up/down changes
+die/card/action groups and left/right chooses within the group. A neutral
+button state is required after attach/reconnect/resume. Activation is
+edge-triggered; holding A cannot
+consume multiple choices. Input polling sleeps when hidden or disconnected.
+This is DOM-control navigation rather than free-aim analog controls. Keyboard,
+touch and portable saves remain available. Physical controller and iPhone
+hardware checks are still required before making hardware compatibility claims.
+
+Targeted checks: `node tests/tactics.test.cjs`; with Playwright available,
+`node tests/tactics.browser.cjs` (Chromium and WebKit, 320/390/1280px).

@@ -4,6 +4,13 @@
 (function (G) {
   'use strict';
   G.DD_EN_UI = {
+    '첫 주사위를 놓기 직전 전체 눈으로 확정해요. 다시 굴려도 이번 턴 족보는 바뀌지 않아요.': 'Locked from the dice before your first placement. Rerolling cannot change this turn’s hand.',
+    '첫 주사위를 놓기 전에 다시 굴려 족보를 바꿀 수 있어요.': 'Reroll before placing a die to change this hand.',
+    '이번 턴 확정': 'LOCKED THIS TURN',
+    '예상 족보': 'PREVIEW',
+    '방패 · 지금 방어 12. 다음 턴 공격 기회': 'SHIELD · 12 block now. Next: opening',
+    '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패': 'OPENING · direct damage ×1.30. Next: shield',
+
     '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.': 'No dice can be placed. Reroll or end your turn.',
     '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.': 'No dice can be placed now. End your turn.',
     '이 주사위는 놓을 곳이 없어요. 다른 주사위를 골라 보세요.': 'This die has no valid card. Try another die.',

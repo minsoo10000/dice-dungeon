@@ -250,6 +250,7 @@
       if (gx > 1) calc.hm = fin(h.m * gx);
       d = fin(Math.round((d + h.b) * h.m * gx * pa));
     } else if (s.pw) d = fin(Math.round(d * s.pw.atk));
+    if (s.stage && s.stage.tactics === 1 && s.e.intent && s.e.intent.tactic === 'open') { d = fin(Math.round(d * 1.3)); if (calc) calc.hm *= 1.3; }
     let dealt = d;
     if (!pierce && s.e.block > 0) { const b = Math.min(s.e.block, d); s.e.block -= b; dealt = d - b; }
     const hp0 = s.e.hp; // round 12: a finishing hit that lands on exactly the HP left is marked, for the "spot on" praise
@@ -338,10 +339,17 @@
     const d = ENEMIES[s.e.id];
     s.e.intent = scaleIntent(s, d.pat[s.e.step % d.pat.length]);
     s.e.step++;
+    // Fresh tactical campaigns only. A clear alternating shield/opening rewards
+    // breaking armor or saving high dice; historical specs consume no new RNG.
+    if (s.stage && s.stage.tactics === 1 && stageDef(s).n === 8 && s.e.id === 'guard') {
+      s.e.intent.tactic = s.e.step % 2 ? 'shield' : 'open';
+      if (s.e.intent.tactic === 'shield') s.e.block = Math.max(s.e.block, 12);
+    }
   }
   function startCombat(s, forceId) {
     s.room = 'fight';
     s.e = makeEnemy(s, forceId);
+    if (s.stage && s.stage.tactics === 1 && stageDef(s).n === 8 && s.e.id === 'guard') s.e.step = 0;
     s.p.block = (has(s, 'shell') ? 8 : 0) + (sy(s, 'ironheart') ? 8 : 0) + (s.hero === 'guardian' ? 5 : 0); s.p.str = 0; s.p.charge = 0; s.p.poison = 0; s.p.sealNext = 0;
     s.turn = 0; s.phase = 'turn'; s.fightHp0 = s.p.hp;
     nextIntent(s);
@@ -386,7 +394,7 @@
     if (!canPlace(s, di, ci)) return false;
     const d = s.dice[di], c = s.cards[ci];
     const raw = d.v;
-    if (s.stage && !s.firstPlaced) { s.hand = { id: handOf(s.dice.filter(x => !x.seal).map(x => x.v)) }; s.stage.hc = s.stage.hc || {}; s.stage.hc[s.hand.id] = (s.stage.hc[s.hand.id] || 0) + 1; ev(s, 'hand', 0, { id: s.hand.id }); if (LEGEND.includes(s.hand.id)) ev(s, 'legend', 0, { id: s.hand.id }); }
+    if (s.stage && !s.firstPlaced) { s.hand = { id: handOf(s.dice.filter(x => !x.seal).map(x => x.v)) }; if (s.stage.tactics === 1) s.hand.values = s.dice.filter(x => !x.seal).map(x => x.v); s.stage.hc = s.stage.hc || {}; s.stage.hc[s.hand.id] = (s.stage.hc[s.hand.id] || 0) + 1; ev(s, 'hand', 0, { id: s.hand.id }); if (LEGEND.includes(s.hand.id)) ev(s, 'legend', 0, { id: s.hand.id }); }
     const cmax = s.stage ? Infinity : CHAIN_MAX + (has(s, 'ring') ? 2 : 0) + (mut(s, 'chain') ? 3 : 0);
     s.chain = chainFor(s, raw) ? Math.min(cmax, s.chain + 1) : 0;
     s.lastV = raw;
@@ -757,6 +765,7 @@
       if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
       if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk)) return null; // a single-stage try from round 7
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
+      if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;
       if (s.stage && s.stage.balance !== undefined && !mapBalanced(s.stage.balance)) return null;
       if (s.stage) { s.stage.hl = s.stage.hl || {}; s.stage.hc = s.stage.hc || {}; } // runs saved before round 10
       s.events = []; s.rng = rng(s.seed); s.rng.setState(o.rngState);
@@ -1050,6 +1059,7 @@
     if (SEASONS[opts.season]) s.stage.ss = opts.season;
     if (opts.first) s.stage.nb = 1;
     if (mapBalanced(opts.balance)) s.stage.balance = opts.balance;
+    if (opts.tactics === 1) s.stage.tactics = 1;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -1068,18 +1078,19 @@
   const MAP_NUMS = ['hp', 'ups', 'relics'];
   function mapSpecOf(s) {
     const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
+    if (st.tactics !== undefined && st.tactics !== 1) return null;
     if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0 || (st.balance !== undefined && !mapBalanced(st.balance))) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '');
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([12]))?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([12]))?(\.t1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {
