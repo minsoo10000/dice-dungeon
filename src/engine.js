@@ -332,7 +332,8 @@
     const id = forceId || s.rng.pick(FLOOR_POOL[s.floor]);
     const d = ENEMIES[id];
     const hpF = s.stage ? stageMul(s).hp : HPMUL * TUNE.hp[s.floor] * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
-    const hp = fin(Math.round(d.hp * hpF * (mut(s, 'swift') ? 1.08 : mut(s, 'chain') ? 1.2 : 1)));
+    const routeHp = s.stage && s.stage.routes === 1 && s.stage.i === 0 && Number.isInteger(s.stage.route) && routeStage(s) ? ENEMIES[stageDef(s).fights[0].id].hp : d.hp;
+    const hp = fin(Math.round(routeHp * hpF * (mut(s, 'swift') ? 1.08 : mut(s, 'chain') ? 1.2 : 1)));
     return { id, name: d.name, maxHp: hp, hp, block: d.armor || 0, str: 0, poison: 0, weak: 0, step: s.rng.int(d.boss ? 1 : d.pat.length), intent: null, elite: !!d.elite, boss: !!d.boss, enraged: false };
   }
   function nextIntent(s) {
@@ -429,6 +430,18 @@
         charge: Math.max(0, copy.p.charge - s.p.charge), rerolls: Math.max(0, copy.rerolls - s.rerolls),
         lethal: copy.e.hp <= 0
       };
+    } catch (e) { return null; }
+  }
+  // Read-only consequence of ending this turn, using the same rules as the real action.
+  // The copied RNG, event queue and input history never escape to the live run.
+  function previewEndTurn(s) {
+    if (!s || s.phase !== 'turn' || !s.e) return null;
+    try {
+      const copy = restore(serialize(s));
+      if (!copy) return null;
+      endTurn(copy);
+      return { hp: copy.p.hp, maxHp: copy.p.maxHp, lost: copy.phase === 'lost',
+        defeated: copy.e.hp <= 0, revived: !s.p.revived && !!copy.p.revived };
     } catch (e) { return null; }
   }
   function endTurn(s) {
@@ -581,7 +594,12 @@
   }
   function chooseDoor(s, i) {
     if (s.phase !== 'map' || !s.doors || !s.doors[i]) return false;
-    const d = s.doors[i]; s.doors = null; s.room = d.t;
+    const d = s.doors[i];
+    if (s.stage && s.stage.routes === 1 && routeStage(s) && s.stage.i === 0 && s.stage.route == null) {
+      const choices = routeDoors(s); if (i < 0 || i > 1 || d.enemy !== choices[i].enemy) return false;
+      s.stage.route = i; s.doors = null; stageFight(s); return true;
+    }
+    s.doors = null; s.room = d.t;
     if (d.t === 'fight' || d.t === 'elite') { startCombat(s, d.enemy); return true; }
     if (d.t === 'shop') { s.phase = 'shop'; s.shop = makeShop(s); s.stats.shops++; }
     else if (d.t === 'rest') { s.phase = 'rest'; }
@@ -765,6 +783,7 @@
       if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
       if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk)) return null; // a single-stage try from round 7
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
+      if (s.stage && s.stage.routes !== undefined && (s.stage.routes !== 1 || (s.stage.route != null && s.stage.route !== 0 && s.stage.route !== 1))) return null;
       if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;
       if (s.stage && s.stage.balance !== undefined && !mapBalanced(s.stage.balance)) return null;
       if (s.stage) { s.stage.hl = s.stage.hl || {}; s.stage.hc = s.stage.hc || {}; } // runs saved before round 10
@@ -896,11 +915,20 @@
     const g = stageDef(s).goal, G = g && GOALS[g.k], v = G ? G.of(s) : 0;
     return 1 | (s.p.hp * 3 >= s.p.maxHp ? 2 : 0) | (G && (G.under ? v <= g.v : v >= g.v) ? 4 : 0);
   }
-  function stageBegin(s) { s.stage.i = 0; s.stage.b = { turns: s.stats.turns, flawless: s.stats.flawless }; s.stage.pk = { bestChain: 0, bigHit: 0 }; }
+  function stageBegin(s) { if (s.stage.routes === 1) s.stage.route = null; s.stage.i = 0; s.stage.b = { turns: s.stats.turns, flawless: s.stats.flawless }; s.stage.pk = { bestChain: 0, bigHit: 0 }; }
+  function routeStage(s) { const n = stageDef(s).n; return n === 2 || n === 4 || n === 6; }
+  function routeDoors(s) {
+    const t = stageDef(s).fights[0].f;
+    return [{ t:'fight', enemy:t <= 3 ? 'knight' : 'golem', route:0 },
+      { t:'fight', enemy:t <= 3 ? 'rat' : 'wolf', route:1 }];
+  }
   function stageFight(s) {
     const f = stageDef(s).fights[s.stage.i];
+    if (s.stage.routes === 1 && s.stage.i === 0 && routeStage(s) && s.stage.route == null) {
+      s.phase = 'map'; s.doors = routeDoors(s); s.floor = f.f; return;
+    }
     goldPlan(s);
-    s.floor = f.f; startCombat(s, f.id);
+    s.floor = f.f; startCombat(s, s.stage.routes === 1 && s.stage.i === 0 && routeStage(s) ? routeDoors(s)[s.stage.route].enemy : f.id);
   }
   // ---------- golden die (round 13, adventure map only) ----------
   // Every two or three fights a golden die drifts across the screen; a tap on it gives one small gift for that turn.
@@ -1060,6 +1088,7 @@
     if (opts.first) s.stage.nb = 1;
     if (mapBalanced(opts.balance)) s.stage.balance = opts.balance;
     if (opts.tactics === 1) s.stage.tactics = 1;
+    if (opts.routes === 1) s.stage.routes = 1;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -1078,19 +1107,20 @@
   const MAP_NUMS = ['hp', 'ups', 'relics'];
   function mapSpecOf(s) {
     const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
+    if (st.routes !== undefined && st.routes !== 1) return null;
     if (st.tactics !== undefined && st.tactics !== 1) return null;
     if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0 || (st.balance !== undefined && !mapBalanced(st.balance))) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '');
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '') + (st.routes === 1 ? '.r1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([12]))?(\.t1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([12]))?(\.t1)?(\.r1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined, routes: p[6] ? 1 : undefined });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {
@@ -1205,7 +1235,7 @@
 
   G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
     serialize, restore, score, canRevive, LOCKED_CARDS, BOONS,
-    newRun, canPlace, previewPlacement, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
+    newRun, canPlace, previewPlacement, previewEndTurn, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor,
     // player actions (recorded into s.inp)
     act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, canMeaningfullyUpgrade, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,

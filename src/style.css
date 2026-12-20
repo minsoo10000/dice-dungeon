@@ -690,6 +690,10 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .battle-turn[data-phase="enemy"] b{color:#ffb7aa}
 .battle-turn[data-phase="ending"] b{color:#d4c5cf}
 .battle-readout p{min-width:0;margin:0;color:#ffe3aa;font-weight:700;overflow-wrap:anywhere}
+.turn-forecast{flex-basis:100%;font:600 11px/1.45 system-ui;color:#edc9a9;border-top:1px solid #b3966a35;padding-top:3px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.turn-forecast[hidden]{display:none}.turn-forecast.danger{color:#ffaaa5}.turn-forecast.safe{color:#bce8ca}
+.tic .repeat-goal{display:block;color:#dfc494;font:600 10px/1.25 system-ui;max-width:100%;overflow-wrap:anywhere}
+.checkpoint-warning{margin:7px 0 0;padding:6px 8px;border-left:2px solid #e4b766;color:#fff0c6;font:600 12px/1.4 system-ui}
 .hint{margin-top:4px;color:#c5b6c2}
 .cards:not(.pick)> .card{background:
   repeating-linear-gradient(132deg,#ffffff05 0 1px,transparent 1px 5px),
@@ -923,3 +927,9 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
  .title.t2 .checkpoint{padding:6px;margin-block:4px}.title.t2 .checkpoint-main{gap:3px}
  .title.t2 .tchips{margin-bottom:6px}
 }
+
+.build-profile{display:grid;gap:5px;padding:12px;margin:10px 0;border:1px solid #87754d;border-radius:12px;background:#15141d;color:#eee7d6;text-align:left}
+.build-profile b{font-size:12px;letter-spacing:.04em;color:#ead19b}
+.build-profile span{font-size:14px;line-height:1.45}
+.build-profile small,.build-advice{font-size:12px;line-height:1.5;color:#d4c7af;overflow-wrap:anywhere}
+.build-advice{display:block;margin-top:7px;padding-top:7px;border-top:1px solid #75624d}

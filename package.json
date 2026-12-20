@@ -6,10 +6,13 @@
   "scripts": {
     "start": "npx --yes serve -l 5173 .",
     "build": "node tools/build.js",
-    "test": "node tests/tactics.test.cjs && node tests/map-balance.test.js && node tests/preview-test.js && node tests/logic-test.js && node tests/longevity-test.js && node tests/golden-test.js && node tests/crazygames.test.js",
+    "test": "node tests/route-choices.test.cjs && node tests/build-advice.test.cjs && node tests/checkpoints.test.cjs && node tests/end-turn-forecast.test.cjs && node tests/tactics.test.cjs && node tests/map-balance.test.js && node tests/preview-test.js && node tests/logic-test.js && node tests/longevity-test.js && node tests/golden-test.js && node tests/crazygames.test.js",
     "test:ui": "node tests/ui-smoke.js && node tests/ads-smoke.js && node tests/ui-longevity.js && node tools/i18n-data-check.js && node tools/i18n-scan.js && node tests/i18n-test.js",
     "test:browser": "node tests/browser-offline.js",
-    "test:audit": "node tests/full-audit.browser.cjs && node tests/audit-art.browser.cjs && node tests/audit-offline.browser.cjs"
+    "test:audit": "node tests/full-audit.browser.cjs && node tests/audit-art.browser.cjs && node tests/audit-offline.browser.cjs",
+    "test:checkpoints": "node tests/checkpoint-phases.test.cjs && node tests/mode-checkpoints.browser.cjs",
+    "test:build-advice": "node tests/build-advice.browser.cjs",
+    "test:routes": "node tests/route-choices.browser.cjs"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"

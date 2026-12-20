@@ -11,6 +11,9 @@
 (function (root) {
   'use strict';
   var KEY = 'diceDungeon.v1', RUN_KEY = 'diceDungeon.run', MAP_KEY = 'diceDungeon.map';
+  var SLOTS = Object.freeze({ free: RUN_KEY, stage: MAP_KEY, daily: 'diceDungeon.dailyRun',
+    weekly: 'diceDungeon.weeklyRun', challenge: 'diceDungeon.challengeRun' });
+  var SAVE_KEYS = Object.freeze([KEY].concat(Object.values(SLOTS)));
   var SCHEMA = 7;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
@@ -110,7 +113,7 @@
   // A backup is plain JSON text, readable by people and by any future version.
   function makeBackup(get, now) {
     var data = {};
-    [KEY, RUN_KEY, MAP_KEY].forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
+    SAVE_KEYS.forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }. Also takes a whole games-box backup.
@@ -120,7 +123,7 @@
     if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
     var entries = {}, n = 0;
     for (var k in b.data) {
-      if (k !== KEY && k !== RUN_KEY && k !== MAP_KEY) continue;
+      if (!SAVE_KEYS.includes(k)) continue;
       if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
       entries[k] = b.data[k]; n++;
     }
@@ -129,7 +132,66 @@
     return { ok: true, entries: entries, createdAt: b.createdAt || '' };
   }
 
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
+  // A token is a scoped checkpoint plus the exact value last read/written by this run.
+  // Different tabs/invalid or mismatched records are left alone. The old shared keys
+  // are read in place until a new run specifically needs to reclaim one.
+  function checkpoints(storage, restore, kindOf) {
+    const read = key => storage.getItem(key);
+    const get = (key, raw) => ({ key, raw, state: raw === null ? null : restore(raw) });
+    const typed = (key, raw, kind) => { const e = get(key, raw); return kindOf(e.state) === kind ? e : null; };
+    const legacyLane = (kind, key, state) => key === RUN_KEY && !state.stage && ['daily','weekly','challenge'].includes(kind) ||
+      key === MAP_KEY && !!state.stage && kind === 'challenge';
+    function find(kind) {
+      if (!storage || !Object.hasOwn(SLOTS, kind)) return null;
+      try {
+        for (const key of new Set([SLOTS[kind], RUN_KEY, MAP_KEY])) {
+          if ((kind === 'stage' || kind === 'free') && key !== SLOTS[kind]) continue;
+          const e = typed(key, read(key), kind);
+          if (e && (key === SLOTS[kind] || legacyLane(kind,key,e.state))) return e;
+        }
+      } catch (_) {}
+      return null;
+    }
+    function start(kind) {
+      if (!Object.hasOwn(SLOTS, kind)) return null;
+      const key = SLOTS[kind];
+      if (!storage) return { key, raw: null }; // private/partitioned browsers can still play
+      try {
+        const raw = read(key);
+        if (raw === null) return { key, raw };
+        if (key !== RUN_KEY && key !== MAP_KEY) return null;
+        const e = get(key, raw), oldKind = kindOf(e.state);
+        if (!oldKind || !legacyLane(oldKind,key,e.state)) return null;
+        const to = SLOTS[oldKind], existing = read(to);
+        if (existing !== null && existing !== raw) return null;
+        if (read(key) !== raw) return null;
+        if (existing === null) storage.setItem(to, raw);
+        if (read(to) !== raw || read(key) !== raw) return null;
+        storage.removeItem(key);
+        return read(key) === null ? { key, raw: null } : null;
+      } catch (_) { return null; }
+    }
+    function write(owner, raw) {
+      if (!storage || !owner || !SAVE_KEYS.includes(owner.key) || owner.key === KEY) return false;
+      try {
+        if (read(owner.key) !== owner.raw) return false;
+        storage.setItem(owner.key, raw);
+        if (read(owner.key) !== raw) return false;
+        owner.raw = raw; return true;
+      } catch (_) { return false; }
+    }
+    function clear(owner) {
+      if (!storage || !owner || owner.raw === null || !SAVE_KEYS.includes(owner.key) || owner.key === KEY) return false;
+      try {
+        if (read(owner.key) !== owner.raw) return false;
+        storage.removeItem(owner.key);
+        if (read(owner.key) !== null) return false;
+        owner.raw = null; return true;
+      } catch (_) { return false; }
+    }
+    return { find, start, write, clear };
+  }
+  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);
