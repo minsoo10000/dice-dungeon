@@ -5,7 +5,9 @@
   const app = $('app'), ov = $('ov');
   const HEADLESS = /jsdom/i.test(navigator.userAgent || '');
   const REDUCE = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let LS = null; try { LS = window.localStorage; LS.getItem('x'); } catch (e) { LS = null; }
+  // the CrazyGames build saves through its SDK (window.GAMEBOX_STORE, same calls as localStorage)
+  let LS = null; try { LS = window.GAMEBOX_STORE || window.localStorage; LS.getItem('x'); } catch (e) { LS = null; }
+  const CGM = !!window.CG; // the CrazyGames build (tools/build.js --crazygames): no links out, no own fullscreen button
   const SV = window.DDSAVE;
   const KEY = SV.KEY;
   // records go through DDSAVE.migrate: old saves get missing fields, unknown fields are kept (see src/save.js)
@@ -156,6 +158,7 @@
     skin: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.2, 'triangle', 0.04, 0, i * 0.08)); },
     legend: () => { tone(98, 0.7, 'sine', 0.08, 130); [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.5, 'triangle', 0.045, 0, 0.18 + i * 0.07)); tone(2093, 0.6, 'sine', 0.02, 0, 0.55); },
   };
+  const cgHappy = () => { try { window.GameAds && GameAds.happy && GameAds.happy(); } catch (e) {} };
   const buzz = ms => { if (!store.vib) return; try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
   // ---------- state ----------
@@ -172,7 +175,8 @@
   let lastIntentKey = '';
   let relicCount = 0;
   let adWait = false, inFight = false; // inFight: a fight is on screen, so no ad may break in
-  window.GameAds && GameAds.setGuard(() => inFight && mode === 'play');
+  // CrazyGames also reads this as gameplayStart/Stop, so the pause menu and a hidden tab count as not playing there
+  window.GameAds && GameAds.setGuard(CGM ? () => inFight && mode === 'play' && !menu && !help && !document.hidden : () => inFight && mode === 'play');
   const busy = () => adWait || Date.now() < busyUntil;
   const SPD = () => store.fast ? 0.55 : 1;
   const hold = ms => { busyUntil = Math.max(busyUntil, Date.now() + ms * SPD()); };
@@ -402,7 +406,7 @@
           ${tile('setBtn', UIC.gear, '설정', '')}
         </div>
         ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>10층 던전 승천 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
-        <div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>
+        ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1);
     ADS.home(true);
@@ -859,10 +863,15 @@
     if (mode === 'revive') {
       const st = revive.state;
       const label = { loading: '광고 불러오는 중', ready: '광고 보고 부활', showing: '광고 보는 중', none: '지금은 광고가 없어요', dismissed: '끝까지 봐야 해요' }[st];
+      // CrazyGames: the button shows that an ad plays, the skip button has the same size and look, and when no ad
+      // came the offer goes away with a short note (nothing is given)
+      const cgNo = CGM && st === 'none';
+      const rb = cgNo ? '' : `<button class="btn${CGM ? ' cg-rew' : ' pri'}" id="reviveBtn"${st === 'ready' ? '' : ' disabled'}>${CGM ? window.CG.AD_ICON : ''}${label}</button>`;
       return showOv(`<div class="sheet" style="text-align:center"><div class="over-ic lost">${UIC.skull}</div>
         <h2>한 번 더 일어설까요?</h2>
         <p>${esc(S.e.name)}에게 쓰러졌어요. 짧은 광고를 끝까지 보면 체력 절반으로 이 싸움을 이어 가요. 한 판에 한 번만 할 수 있어요.</p>
-        <div class="row2"><button class="btn" id="giveUpBtn">그만하기</button><button class="btn pri" id="reviveBtn"${st === 'ready' ? '' : ' disabled'}>${label}</button></div></div>`);
+        ${cgNo ? '<p class="cg-noad">지금은 광고가 없어요. 다음에 다시 해 보세요.</p>' : ''}
+        <div class="row2"><button class="btn${CGM ? ' cg-rew' : ''}" id="giveUpBtn">그만하기</button>${rb}</div></div>`);
     }
     if (mode === 'over' && S.stage) return showOv(stageOverHtml());
     if (mode === 'over') {
@@ -876,12 +885,12 @@
         ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
         ${R.goal ? `<div class="goal"><b>다음 목표</b><span>${esc(R.goal)}</span></div>` : ''}
         <div class="row2"><button class="btn" id="homeBtn">처음으로</button><button class="btn pri" id="againBtn">${S.challenge ? '다시 도전' : '한 번 더'}</button></div>
-        <button class="btn" id="shareBtn">${SHARE_IC}${R.code ? '친구에게 도전장 보내기' : '기록 공유하기'}</button>
+        <button class="btn" id="shareBtn">${SHARE_IC}${R.code && !CGM ? '친구에게 도전장 보내기' : '기록 공유하기'}</button>
         <div class="path">${S.path.map(t => `<i class="pt ${t}" title="${esc(DD.ROOM_NAMES[t] || t)}">${UIC[t] || UIC.fight}</i>`).join('')}<i class="pt ${won ? 'win' : 'lose'}">${won ? UIC.crown : UIC.skull}</i></div>
         <div class="stats"><div><b>${S.stats.kills}</b><span>처치</span></div><div><b>${S.stats.dmg}</b><span>준 피해</span></div><div><b>${S.stats.bestChain}</b><span>최고 연계</span></div></div>
         ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.HEROES[id].perk)}</span></div>`).join('')}
         ${achUnlockHtml(R.ach)}
-        ${R.code ? `<p class="saveinfo">${R.dayBest ? (R.newDayBest ? '오늘의 판 새 최고 기록이에요. ' : '오늘의 판 최고 ' + R.dayBest + '점. ') : ''}${R.weekBest ? (R.newWeekBest ? '이번 주 새 최고 기록이에요. ' : '이번 주 최고 ' + R.weekBest + '점. ') : ''}링크를 받은 친구는 같은 판을 그대로 해 볼 수 있고, 이 점수가 진짜인지도 확인할 수 있어요.</p>` : ''}
+        ${R.code && (!CGM || R.dayBest || R.weekBest) ? `<p class="saveinfo">${R.dayBest ? (R.newDayBest ? '오늘의 판 새 최고 기록이에요. ' : '오늘의 판 최고 ' + R.dayBest + '점. ') : ''}${R.weekBest ? (R.newWeekBest ? '이번 주 새 최고 기록이에요. ' : '이번 주 최고 ' + R.weekBest + '점. ') : ''}${CGM ? '' : '링크를 받은 친구는 같은 판을 그대로 해 볼 수 있고, 이 점수가 진짜인지도 확인할 수 있어요.'}</p>` : ''}
         <div id="adRes"></div></div>`);
     }
   }
@@ -895,7 +904,8 @@
       `깬 스테이지 ${R.n || 0} · 처치 ${S.stats.kills} · 최고 연계 ${S.stats.bestChain}`,
     ];
     const code = R.code;
-    if (code && code.length <= 30000 && /^https?:$/.test(location.protocol)) { lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code); }
+    if (CGM) { /* the game runs in a CrazyGames frame: its address is not a page to send */ }
+    else if (code && code.length <= 30000 && /^https?:$/.test(location.protocol)) { lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code); }
     else if (HUB) lines.push(location.origin + location.pathname);
     return EN() ? I18N.t(lines.join('\n')) : lines.join('\n');
   }
@@ -910,7 +920,8 @@
       `처치 ${S.stats.kills} · 최고 연계 ${S.stats.bestChain}`,
     ];
     const code = lastEnd && lastEnd.code;
-    if (code && /^https?:$/.test(location.protocol)) { lines.push('같은 판으로 나한테 도전해 봐요!'); lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code); }
+    if (CGM) { /* the game runs in a CrazyGames frame: its address is not a page to send */ }
+    else if (code && /^https?:$/.test(location.protocol)) { lines.push('같은 판으로 나한테 도전해 봐요!'); lines.push('기록 확인: ' + location.origin + location.pathname + '#v=' + code); }
     else if (HUB) lines.push(location.origin + location.pathname);
     return EN() ? I18N.t(lines.join('\n')) : lines.join('\n'); // the share sheet and the clipboard are not the page
   }
@@ -946,14 +957,14 @@
   function menuHtml() {
     const inRun = !!S && mode !== 'title' && mode !== 'over';
     return `<div class="sheet">${gameboxBack('menuHubLink')}<h2>${inRun ? '잠시 멈춤' : '설정'}</h2><div class="pause-resume"><button class="btn pri" id="closeMenu">${inRun ? '계속하기' : '닫기'}</button></div>
-      ${document.fullscreenEnabled ? `<button class="btn screen-mode" id="screenMode" aria-pressed="${!!document.fullscreenElement}">${EN() ? (document.fullscreenElement ? 'Windowed display' : 'Full-screen display') : (document.fullscreenElement ? '창 모드로' : '전체 화면으로')}</button>` : ''}
+      ${document.fullscreenEnabled && !CGM ? `<button class="btn screen-mode" id="screenMode" aria-pressed="${!!document.fullscreenElement}">${EN() ? (document.fullscreenElement ? 'Windowed display' : 'Full-screen display') : (document.fullscreenElement ? '창 모드로' : '전체 화면으로')}</button>` : ''}
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
       ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
       <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
-      <p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p></div>`;
+      ${CGM ? '' : '<p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>'}</div>`;
   }
   function achHtml() {
     return `<div class="sheet"><h2>업적 ${achCount()} / ${ACH.length}</h2><p>판이 끝날 때 확인해요. 카드가 붙은 업적을 이루면 그 카드가 보상과 상점에 나오기 시작해요.</p>
@@ -1107,6 +1118,7 @@
         const sea = DD.seasonOf(); if (S.stage.ss === sea.key) store.seasons[sea.id] = Math.max(store.seasons[sea.id] || 0, DD.chainCleared(S));
         stageNote = { id: e.id, bits: e.v, fresh: e.v & ~prev, heal: 0, runes: e.runes || 0, lv: lv > lv0 ? lv : 0, tower: d.tower, rec: e.rec || '', unlocks: Object.keys(DD.HEROES).filter(id => unlocked(id) && !heroes.includes(id)), ach: checkAch(S) };
         after = true; save();
+        if (CGM && (d.n === 8 || e.rec)) cgHappy(); // a chapter boss down or a new record
       } else if (e.type === 'mapClear') { store.chainWins++; save(); }
       else if (after && e.type === 'heal') { stageNote.heal = e.v; after = false; }
     }
@@ -1151,7 +1163,7 @@
       ${achUnlockHtml(R.ach)}
       <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
-      ${R.n ? `<button class="btn wide" id="shareBtn">${SHARE_IC}기록 공유하기</button>${R.code ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
+      ${R.n ? `<button class="btn wide" id="shareBtn">${SHARE_IC}기록 공유하기</button>${R.code && !CGM ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
       <div id="adRes"></div></div>`;
   }
   // ---------- permanent upgrades and hero levels (round 9): no top level ----------
@@ -1557,7 +1569,7 @@
 
   // particle layer
   const fx = (() => {
-    let cv = null, ctx = null, host = null, parts = [], raf = 0, ambient = 0, w = 0, h = 0, dpr = 1, embers = '#ffb347';
+    let cv = null, ctx = null, host = null, parts = [], raf = 0, ambient = 0, w = 0, h = 0, dpr = 1, embers = '#ffb347', last = 0;
     const EMB = { 1: '#ffc26a', 2: '#a8b8ff', 3: '#ff7a2f', 4: '#ffd36b' };
     function size() { if (!cv || !host) return; dpr = Math.min(2, window.devicePixelRatio || 1); w = host.clientWidth; h = host.clientHeight; cv.width = w * dpr; cv.height = h * dpr; ctx && ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     function attach(el, amb) {
@@ -1566,7 +1578,7 @@
       ctx = cv.getContext && cv.getContext('2d'); if (!ctx) { cv = null; return; }
       size(); ambient = REDUCE ? 0 : (amb ? 0.55 : 0.3); loop();
     }
-    function clear() { parts = []; if (raf) cancelAnimationFrame(raf); raf = 0; if (cv) cv.remove(); cv = null; ctx = null; host = null; }
+    function clear() { parts = []; if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; if (cv) cv.remove(); cv = null; ctx = null; host = null; }
     function burst(x, y, color, n, o) {
       if (!ctx || REDUCE) return; o = o || {};
       for (let i = 0; i < n; i++) {
@@ -1575,15 +1587,18 @@
       }
       if (!raf) loop();
     }
-    function loop() {
+    // particles move per 60 Hz frame of real time (dt = 1 at 60 Hz), so a 120/144/165 Hz screen looks the same
+    function loop(now) {
       raf = requestAnimationFrame(loop);
       if (!ctx) return;
+      const t = typeof now === 'number' ? now : (window.performance ? performance.now() : Date.now());
+      const dt = last ? Math.min(3, Math.max(0.2, (t - last) / (1000 / 60))) : 1; last = t;
       if (host && (host.clientWidth !== w || host.clientHeight !== h)) size();
-      if (ambient && Math.random() < ambient) { const e = EMB[zoneOf(S ? S.floor : 1)]; parts.push({ x: rnd(0, w), y: h + 4, vx: rnd(-0.3, 0.3), vy: rnd(-0.6, -1.4), g: -0.002, life: 0, max: rnd(120, 220), s: rnd(0.8, 2.2), c: e, amb: 1 }); }
+      if (ambient && Math.random() < ambient * Math.min(1, dt)) { const e = EMB[zoneOf(S ? S.floor : 1)]; parts.push({ x: rnd(0, w), y: h + 4, vx: rnd(-0.3, 0.3), vy: rnd(-0.6, -1.4), g: -0.002, life: 0, max: rnd(120, 220), s: rnd(0.8, 2.2), c: e, amb: 1 }); }
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       parts = parts.filter(p => {
-        p.life++; p.vy += p.g; p.x += p.vx + (p.amb ? Math.sin(p.life / 14) * 0.3 : 0); p.y += p.vy; p.vx *= 0.985;
+        p.life += dt; p.vy += p.g * dt; p.x += (p.vx + (p.amb ? Math.sin(p.life / 14) * 0.3 : 0)) * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.985, dt);
         const k = 1 - p.life / p.max; if (k <= 0) return false;
         ctx.globalAlpha = p.amb ? k * 0.7 * (0.6 + Math.random() * 0.4) : k;
         ctx.fillStyle = p.c;
@@ -1592,7 +1607,7 @@
         return true;
       });
       ctx.globalAlpha = 1;
-      if (!parts.length && !ambient) { cancelAnimationFrame(raf); raf = 0; }
+      if (!parts.length && !ambient) { cancelAnimationFrame(raf); raf = 0; last = 0; }
     }
     return { attach, clear, burst };
   })();
@@ -1689,7 +1704,7 @@
     at(t, () => {
       const m = modeOf();
       if (m !== 'play') inFight = false;
-      if (m === 'over') return S.phase === 'lost' && ADS.h5 && DD.canRevive(S) ? offerRevive() : adThen(S.phase === 'lost' ? 'death' : 'result', S.stage ? 'map' : 'floor' + S.floor, endRun);
+      if (m === 'over') return S.phase === 'lost' && ADS.h5 && DD.canRevive(S) && (!ADS.reviveOk || ADS.reviveOk(S)) ? offerRevive() : adThen(S.phase === 'lost' ? 'death' : 'result', S.stage ? 'map' : 'floor' + S.floor, endRun);
       if (m !== 'play') { mode = m; picker = null; updateTop(); renderOverlay(); if (m === 'reward') SFX.win(); return; }
       V = snap(); updateStage(); updateButtons(); updateHint();
     });
@@ -1739,7 +1754,7 @@
     if (mode === 'boon') return renderOverlay();
     V = snap();
     buildPlay();
-    if (mode === 'play') { updateStage('enter'); banner('이어하기', `${S.stage ? S.stage.id + ' 스테이지' : S.floor + '층'} · ${S.e.name}`); }
+    if (mode === 'play') { inFight = true; updateStage('enter'); banner('이어하기', `${S.stage ? S.stage.id + ' 스테이지' : S.floor + '층'} · ${S.e.name}`); }
     else { const f = $('foe'); if (f) f.style.visibility = 'hidden'; const ip = $('intentW'); if (ip) ip.innerHTML = ''; renderOverlay(); }
   }
   function enterCombat() {
@@ -1789,7 +1804,7 @@
   }
   function doRevive() {
     if (mode !== 'revive' || !DD.revive(S)) return;
-    cancelRevive(); hideOv(); mode = 'play'; sel = -1;
+    cancelRevive(); hideOv(); mode = 'play'; sel = -1; inFight = true;
     const t = play(drain(S), 0); hold(t + 60);
     at(t, () => { V = snap(); updateTop(); updateStage(); updateDice(false); updateCards(); updateButtons(); updateHint(); });
     if (S.phase !== 'turn') settle(t + 200);
@@ -1802,6 +1817,7 @@
     const before = Object.keys(DD.HEROES).filter(unlocked);
     const score = DD.score(S), prevBest = store.bestScore;
     lastEnd = { score, newBest: score > store.bestScore };
+    if (CGM && (won || lastEnd.newBest)) cgHappy(); // CrazyGames happytime: a clear or a new best only
     store.bestScore = Math.max(store.bestScore, score);
     store.heroBest[S.hero] = Math.max(store.heroBest[S.hero] || 0, won ? 10 : S.floor);
     store.best = Math.max(store.best, won ? 10 : S.floor);
@@ -2023,7 +2039,7 @@
     }
     if (id === 'helpBtn' || id === 'menuHelp') { menu = false; help = true; return renderOverlay(); }
     if (id === 'menuBtn' || id === 'setBtn') { menu = true; quitArm = false; return renderOverlay(); }
-    if (id === 'screenMode') return toggleFullScreen();
+    if (id === 'screenMode') return CGM ? undefined : toggleFullScreen();
     if (id === 'saveLobby') return saveToLobby();
     if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
     if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }

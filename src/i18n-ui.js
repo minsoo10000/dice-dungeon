@@ -469,6 +469,10 @@
     '그만하기': 'No thanks',
     '광고 불러오는 중': 'Loading ad',
     '광고 보고 부활': 'Watch ad to revive',
+    '광고 보는 중': 'Ad playing',
+    '지금은 광고가 없어요': 'No ad right now',
+    '끝까지 봐야 해요': 'Watch it to the end',
+    '지금은 광고가 없어요. 다음에 다시 해 보세요.': 'No ad right now. Try again later.',
     // ---------- check link ----------
     '진짜 기록이에요': 'It\'s legit',
     '{0}년 {1}월 {2}일 오늘의 판': 'Daily Run for {1}/{2}/{0}',
