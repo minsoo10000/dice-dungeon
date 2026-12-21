@@ -3,7 +3,7 @@
  * writes one self-contained index.html for a CrazyGames upload; the normal index.html is not touched. */
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), B = path.join(ROOT, 'src') + '/';
-const art = fs.readFileSync(B + 'art.js', 'utf8');
+const art = fs.readFileSync(B + 'art.js', 'utf8').replace('/*MODELS3D*/', () => fs.readFileSync(B + 'models3d.js', 'utf8'));
 const ui = fs.readFileSync(B + 'ui.js', 'utf8').replace('/*ART*/', () => art);
 function build() { return `<!doctype html>
 <html lang="ko">

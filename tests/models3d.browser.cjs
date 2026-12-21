@@ -1,0 +1,54 @@
+'use strict';
+const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),vm=require('node:vm');
+const PW=require(process.env.PLAYWRIGHT_MODULE||'playwright-core'),ROOT=path.resolve(__dirname,'..'),OUT=process.env.EVIDENCE_DIR||'/tmp/dice-model-evidence';fs.mkdirSync(OUT,{recursive:true});
+const artContext=vm.createContext({});vm.runInContext(fs.readFileSync(path.join(ROOT,'src/models3d.js'),'utf8')+';globalThis.models=DICE_MODELS3D;',artContext);const artHtml=Object.fromEntries(artContext.models.names.map(id=>[id,artContext.models.render(id)]));
+const server=http.createServer((q,r)=>{const n=new URL(q.url,'http://local').pathname,f=path.resolve(ROOT,n==='/'?'index.html':n.replace(/^\//,''));if(!f.startsWith(ROOT+path.sep)||!fs.existsSync(f))return r.writeHead(404).end();r.setHeader('content-type',f.endsWith('.html')?'text/html;charset=utf-8':f.endsWith('.js')?'text/javascript':'application/octet-stream');r.end(fs.readFileSync(f))});
+(async()=>{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let count=0;try{for(const engine of(process.env.DD_TEST_ENGINES||'chromium,webkit').split(',')){const b=await PW[engine].launch(engine==='chromium'&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});try{for(const[width,height,motion]of[[320,568,'reduce'],[568,320,'reduce'],[390,844,'no-preference'],[1280,800,'reduce']]){const c=await b.newContext({viewport:{width,height},locale:'en-US',reducedMotion:motion,serviceWorkers:'block'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto('http://127.0.0.1:'+server.address().port+'/');await p.locator('#playBtn').click();await p.waitForSelector('#coachSkip');await p.locator('#coachSkip').click();await p.waitForFunction(()=>!DDUI.state().busy);await p.waitForTimeout(300);
+A.equal(await p.locator('#hero [data-model3d="hero"]').count(),1);A.equal(await p.locator('#foe [data-model3d]').count(),1);
+A.equal(await p.locator('#stage .bg [data-room-model="portal"]').count(),1);
+A.equal(await p.locator('#stage .bg [data-room-model="sconce"]').count(),2);
+A.equal(await p.locator('#stage .bg [data-room-model="plinth"]').count(),2);
+A.ok(await p.locator('#stage .bg [data-room-model="portal"] polygon').count()>10);
+A.equal(await p.locator('#stage .bg .flame').count(),4,'animated flame kept over modeled holders');
+if(width===320||width===568){
+  const scene=await p.evaluate(()=>{
+    const r=s=>document.querySelector(s).getBoundingClientRect().toJSON();
+    return {stage:r('#stage'),hero:r('#hero .model-mesh'),foe:r('#foe .model-mesh'),
+      intent:r('#intent'),hp:r('#php'),ehp:r('#ehp'),title:r('#menuBtn'),end:r('#endBtn')};
+  });
+  for(const name of ['hero','foe']){
+    const mesh=scene[name],{stage,hp,ehp}=scene;
+    A.ok(mesh.height>12&&mesh.width>10,name+' has discernible geometry');
+    A.ok(mesh.top>=stage.top-1&&mesh.bottom<=Math.min(hp.top,ehp.top)+1,name+' visible above HP '+JSON.stringify(scene));
+  }
+  A.ok(scene.foe.right<=scene.intent.left+4||scene.foe.top>=scene.intent.bottom-1,'foe stays out of incoming-intent badge '+JSON.stringify(scene));
+  A.ok(scene.end.bottom<=height+1,'stage styling cannot move End Turn outside viewport');
+}
+
+
+const initial=await p.evaluate(()=>DD.serialize(DDUI.state().S));await p.evaluate(()=>DDUI.render());A.equal(await p.evaluate(()=>DD.serialize(DDUI.state().S)),initial,'render is read-only');await p.screenshot({path:path.join(OUT,engine+'-'+width+'-initial.png')});
+const attack=await p.evaluate(()=>{const s=DDUI.state().S;for(let d=0;d<s.dice.length;d++)for(let ci=0;ci<s.cards.length;ci++){const v=DD.previewPlacement(s,d,ci);if(v?.damage>0)return[d,ci]}return null});A.ok(attack,'natural initial attack');await p.locator('[data-die="'+attack[0]+'"]').click();await p.locator('[data-card="'+attack[1]+'"]').click();await p.waitForFunction(()=>!DDUI.state().busy);A.ok(await p.locator('#hero [data-model3d]').count(),'existing battle acting retains model');
+// Presentation fixtures cover every enemy family, not claims of natural late-game play.
+for(const id of await p.evaluate(()=>Object.keys(DD.ENEMIES))){await p.evaluate(({id,svg})=>{const foe=document.getElementById('foe');foe.classList.toggle('boss',!!DD.ENEMIES[id].boss);foe.classList.toggle('elite',!!DD.ENEMIES[id].elite);document.getElementById('foeSpr').innerHTML=svg;},{id,svg:artHtml[id]});const check=await p.evaluate(()=>{const u=document.querySelector('#foeSpr .model3d'),stage=document.querySelector('#stage').getBoundingClientRect(),r=u.getBoundingClientRect();return{id:u.dataset.model3d,faces:+u.dataset.modelFaces,visible:+u.dataset.renderedFaces,points:[...u.querySelectorAll('polygon')].every(x=>!/NaN|Infinity/.test(x.getAttribute('points'))),inside:r.x>=stage.x-1&&r.right<=stage.right+1,overflow:document.documentElement.scrollWidth>innerWidth+1,svg:u.outerHTML.length};});A.equal(check.id,id);A.ok(check.faces>20&&check.visible>10&&check.points&&check.inside&&!check.overflow,JSON.stringify(check));const before=await p.evaluate(()=>DD.serialize(DDUI.state().S));await p.evaluate(()=>document.getElementById('foe').classList.toggle('warded',false));A.equal(await p.evaluate(()=>DD.serialize(DDUI.state().S)),before);if(['slime','golem','snake','lord','witch'].includes(id))await p.screenshot({path:path.join(OUT,engine+'-'+width+'-'+id+'.png')});}
+
+if(width===568){
+  // Load a valid late opponent, then use the real End Turn control so the
+  // engine resolves its long attack-and-block pattern (not a fake DOM label).
+  await p.evaluate(()=>{const s=DDUI.state().S,d=DD.ENEMIES.witch;
+    s.p.hp=s.p.maxHp=1000;
+    s.e={...s.e,id:'witch',name:d.name,hp:d.hp,maxHp:d.hp,boss:true,elite:false,block:0,str:0,poison:0,weak:0,step:5,enraged:false,intent:{t:'atk',v:1}};
+  });
+  await p.locator('#endBtn').click();
+  await p.waitForFunction(()=>!DDUI.state().busy&&DDUI.state().S.e.intent.t==='atkblock');
+  const separation=await p.evaluate(()=>{
+    const rect=q=>document.querySelector(q).getBoundingClientRect().toJSON(),label=document.querySelector('#intent small');
+    return {intent:rect('#intent'),text:rect('#intent small'),foe:rect('#foe .model-mesh'),name:rect('#ename'),hp:rect('#ehp'),stage:rect('#stage'),end:rect('#endBtn'),caption:label.textContent};
+  });
+  A.match(separation.caption,/Attack.*Block/);
+  A.ok(separation.text.bottom<=separation.name.top+1,'complete boss intent text above the nameplate '+JSON.stringify(separation));
+  A.ok(separation.foe.right<=separation.intent.left+3&&separation.foe.top>=separation.stage.top-1&&separation.foe.bottom<=separation.hp.top+1,'boss silhouette stays clear '+JSON.stringify(separation));
+  A.ok(separation.foe.right<=separation.name.left+1||separation.foe.bottom<=separation.name.top+1,'no boss pixels over its name');
+  A.ok(separation.end.bottom<=height+1,'actual boss state leaves End Turn available');
+  await p.screenshot({path:path.join(OUT,engine+'-'+width+'-witch-atkblock.png')});
+}
+A.deepEqual(errors,[]);console.log('PASS original model native attack +18 enemy fixtures '+engine+' '+width+' '+motion);count++;await c.close();}}finally{await b.close()}}console.log('PASS '+count+' model browser cases');}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1;server.close()});
