@@ -1191,3 +1191,88 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
   #app>.stage .intent small{font-size:12px;line-height:1.05;overflow-wrap:anywhere}
 }
 @keyframes compact-intent-threat{50%{filter:brightness(1.16)}}
+
+/* Phone portrait uses the visible battle canvas, not the browser's layout
+   height. Keep the turn buttons in their own grid row; only the hand scrolls
+   if an unusually short viewport or large translated/text-zoom hand needs it. */
+@media (max-width:600px) and (orientation:portrait){
+  #app:has(>.stage){
+    --battle-h:min(100dvh,var(--battle-visible-height,100dvh));
+    --battle-safe-top:env(safe-area-inset-top,0px);--battle-safe-bottom:env(safe-area-inset-bottom,0px);
+    position:relative;display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+    width:100%;height:var(--battle-h);min-height:0;max-width:600px;
+    padding:calc(var(--battle-safe-top) + 4px) max(7px,env(safe-area-inset-right)) calc(var(--battle-safe-bottom) + 5px) max(7px,env(safe-area-inset-left));gap:3px;
+  }
+  #app>.top{grid-row:1;height:44px;gap:4px}
+  #app>.top>.ib{width:44px;height:44px}
+  #app>.top .mapw{min-width:0}
+  #app>.top .mapw>.map{display:none}
+  #app>.top .floorlbl{display:grid;grid-template-columns:max-content minmax(0,1fr);max-width:100%;width:100%;align-items:center;gap:2px 4px;line-height:1.15}
+  #app>.top .floorlbl>b{white-space:nowrap}
+  #app>.top .floorlbl>span:not(.gchip):not(.goldc){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #app>.top .floorlbl>:is(.gchip,.goldc){grid-column:1/-1;justify-self:start;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  #app>.top #relicToggle:not([hidden]){display:grid;width:44px;height:44px}
+  #app>.relics:not(.drawer-open){display:none}
+  #app>.relics>.rslot{display:none}
+  #app>.relics.drawer-open{position:absolute;inset:calc(env(safe-area-inset-top) + 50px) 7px auto;display:flex;max-width:100%;padding:6px;gap:5px;margin:0;z-index:11;background:#241b2cf5;border:1px solid #97794d;border-radius:8px}
+  #app>.relics.drawer-open>:is(.relic,.syn){min-width:44px;min-height:44px;flex:none}
+  #app>.stage{grid-row:2;min-height:0;height:clamp(104px,calc(var(--battle-h) * .22),156px);margin:0;border-radius:10px}
+  #app>.stage .unit{bottom:39px}
+  #app>.stage .plates{padding:2px 5px;gap:6px;background:linear-gradient(0deg,#100d16f0 0%,#100d16be 66%,#100d1600 100%)}
+  #app>.stage .plates .plate{gap:1px;padding:1px 4px 2px;background:none;border:0;box-shadow:none}
+  #app>.stage .plates .pname{font-size:12px;line-height:14px}
+  #app>.stage .plates .chips{gap:2px;min-height:0}
+  #app>.stage .plates .chips:empty{display:none}
+  #app>.stage .plates .chip{height:15px;gap:2px;padding-inline:3px;font-size:10px}
+  #app>.stage:has(.chips:not(:empty)) .unit{bottom:min(55px,calc(var(--sh,110px)*.50))}
+  #app>.stage .unit.hero{left:12%;width:clamp(34px,calc(var(--sh,110px)*.42),64px)}
+  #app>.stage .unit.foe{right:19%;width:clamp(42px,calc(var(--sh,110px)*.49),77px)}
+  #app>.stage .unit.foe.boss{right:26%;width:clamp(47px,calc(var(--sh,110px)*.55),82px)}
+  #app>.stage .intent{transform:none;top:4px;right:4px;max-width:37%;padding:3px 5px;border-radius:7px}
+  #app>.stage .intent .ii svg{width:13px;height:13px}
+  #app>.stage .intent b{font-size:15px;line-height:1.05}
+  #app>.stage .intent small{font-size:11px;line-height:1.15;overflow-wrap:anywhere}
+  #app>.tray{grid-row:3;margin:0;padding:4px 6px 3px;border-radius:10px}
+  #app>.tray .handb.on{margin:0 0 3px;gap:4px;padding-block:2px}
+  #app>.tray .hand-source{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #app>.tray .dice{gap:5px;flex-wrap:wrap}
+  #app>.tray .die{width:44px;height:44px}
+  #app>.tray .die::before{content:"";position:absolute;inset:0;z-index:3;background:transparent;transform:translateZ(23px)}
+  #app>.tray .die .f{padding:5px}
+  #app>.tray .die .f i{width:8px;height:8px}
+  #app>.tray .die .f.v1 i.on{width:12px;height:12px}
+  #app>.tray .die .f.v1{transform:translateZ(22px)}
+  #app>.tray .die .f.v6{transform:rotateY(180deg) translateZ(22px)}
+  #app>.tray .die .f.v3{transform:rotateY(90deg) translateZ(22px)}
+  #app>.tray .die .f.v4{transform:rotateY(-90deg) translateZ(22px)}
+  #app>.tray .die .f.v2{transform:rotateX(90deg) translateZ(22px)}
+  #app>.tray .die .f.v5{transform:rotateX(-90deg) translateZ(22px)}
+  #app>.tray .die-controls{gap:4px;padding-top:0}
+  #app>.tray .die-controls button{min-height:44px;margin-block:0;padding:3px 7px}
+  #app>.battle-readout{grid-row:4;margin:0;padding:3px 5px;gap:2px 5px;font-size:.75rem}
+  #app>.battle-readout .turn-forecast{font-size:.6875rem}
+  #app>.hint:not(.hot){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #app>.hint.hot{position:absolute;inset:calc(env(safe-area-inset-top) + 51px) auto auto 7px;width:min(64%,220px);height:auto;padding:4px 6px;clip-path:none;overflow:visible;white-space:normal;z-index:10;pointer-events:none;border-radius:5px;background:#18111df5;border:1px solid #97794d}
+  #app>.cards{grid-row:5;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start;margin:0;padding:2px 2px 4px;gap:5px;scrollbar-width:thin;touch-action:pan-y pinch-zoom}
+  #app>.cards:has(>.card:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #app>.cards>.card{min-height:60px;gap:5px;padding:5px}
+  #app>.cards:has(>.card:nth-child(5)) .card .ci{display:none}
+  #app>.cards .card .nm{font-size:.8125rem;line-height:1.15;gap:2px;overflow-wrap:anywhere}
+  #app>.cards .card .cd{min-height:0;margin-top:1px}
+  #app>.cards .card .cd em{font-size:.6875rem}
+  #app>.cards .card .ds,#app>.cards .card .vd{font-size:.71875rem;line-height:1.25;margin-top:2px}
+  #app>.cards .cb:has(.placement-preview)>.ds,#app>.cards .cb:has(.placement-preview)>.vd{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;visibility:visible}
+  #app>.cards .card .placement-preview{position:static;display:block;margin-top:2px;padding:1px 2px;font-size:.71875rem;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+  #app>.cards .preview-standard{display:none}
+  #app>.cards .preview-compact{display:inline}
+  #app>.actions{grid-row:6;margin:0;padding:2px 0 0;gap:6px}
+  #app>.actions>.btn{min-height:44px;padding:8px 5px;font-size:.8125rem}
+  #coach{max-height:calc(100% - 8px);overflow:auto}
+}
+
+@media (max-width:360px) and (max-height:620px) and (orientation:portrait){
+  #app>.stage{height:96px}
+  #app>.tray .die-controls #dieChoiceLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #app>.cards .card .ds,#app>.cards .card .vd,#app>.cards .card .placement-preview{font-size:.6875rem}
+}

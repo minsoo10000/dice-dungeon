@@ -412,11 +412,11 @@
       flurry: EN() ? 'Extra hit on chain' : '연계로 한 번 더',
     }[card.id];
     let compact = essential || (text === '효과 적용' ? rules : I18N.t(text));
+    const core = {midas: 'damage', hammer: 'damage', quake: 'damage', bolt: 'damage',
+      pierce: 'damage', twin: 'damage', flurry: 'damage', thorn: 'block', cleanse: 'heal'}[card.id];
     if (essential && !p.conditional) {
       // Use the same read-only actual forecast as the full card: damage may
       // be zero through block, and healing may be zero at maximum HP.
-      const core = {midas: 'damage', hammer: 'damage', quake: 'damage', bolt: 'damage',
-        pierce: 'damage', twin: 'damage', flurry: 'damage', thorn: 'block', cleanse: 'heal'}[card.id];
       if (core) {
         const tag = EN() ? {damage:'Damage',block:'Block',heal:'Heal'}[core]
           : {damage:'피해',block:'방어',heal:'회복'}[core];
@@ -427,7 +427,11 @@
       fresh: EN() ? 'Heal' : '회복', lucky: EN() ? 'Reroll' : '다시 굴리기',
       bright: EN() ? 'Clear runes' : '룬'}[card.vt]);
     const variantAmount = V && V.d.match(/\d+%?/);
-    const variant = variantLabel && variantAmount ? variantLabel + ' +' + variantAmount[0] : V ? I18N.t(V.d) : '';
+    const variantKey = V && {keen:'charge',sturdy:'block',fresh:'heal',lucky:'rerolls'}[card.vt];
+    let variant = variantLabel && variantAmount ? variantLabel + ' +' + variantAmount[0] : V ? I18N.t(V.d) : '';
+    if (variantKey && !p.conditional && p[variantKey] > 0 && (!essential || core === variantKey)) {
+      variant = EN() ? 'Variant included' : '특성 포함';
+    }
     return '<span class="placement-preview" id="placement-preview-' + i + '">' +
       '<span class="preview-standard">' + esc(text) + '</span>' +
       '<span class="preview-compact">' + esc(compact) + (variant ? ' · ' + esc(variant) : '') + '</span></span>';
@@ -442,7 +446,7 @@
       else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
     }
     const V = c.vt && DD.VARIANTS[c.vt]; if (V) cls += ' var';
-    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
+    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${V && attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Base':'기본'} · </span>` : ''}${esc(C.desc(c.lv))}</span>${V ? `<span class="vd">${attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Variant':'특성'} · </span>` : ''}${esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
   }
   function goldHtml(n) { return `<span class="goldc">${UIC.gold}${n}</span>`; }
 
@@ -541,6 +545,25 @@
   function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
   window.addEventListener('resize', sizeStage);
   window.addEventListener('resize', () => fitDice());
+  // iOS browser controls can change the visible height without changing the
+  // media-query layout viewport. Do not reflow the interface during pinch zoom.
+  let battleViewportRAF = 0, battleViewportHeight = 0;
+  function queueBattleViewport() {
+    if (battleViewportRAF) return;
+    battleViewportRAF = requestAnimationFrame(() => {
+      battleViewportRAF = 0;
+      const v = window.visualViewport;
+      if (!v || Math.abs(v.scale - 1) > .02) return;
+      const h = Math.floor(v.height);
+      if (h <= 0 || Math.abs(h - battleViewportHeight) < 2) return;
+      battleViewportHeight = h;
+      document.documentElement.style.setProperty('--battle-visible-height', h + 'px');
+      sizeStage();
+    });
+  }
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', queueBattleViewport);
+  window.addEventListener('resize', queueBattleViewport);
+  queueBattleViewport();
   function updateTop() {
     if (!$('map')) return;
     if (S.stage) return updateTopStage();
