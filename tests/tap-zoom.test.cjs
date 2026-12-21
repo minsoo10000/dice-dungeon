@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const css = fs.readFileSync(path.join(root, 'src/style.css'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+assert.match(css, /html\s*\{\s*touch-action:\s*manipulation\s*;/);
+assert.ok(html.includes(css), 'generated page contains current gesture policy');
+assert.match(css, /:where\(body, body \*\)\s*\{\s*touch-action:\s*manipulation/, 'nested scroll ports inherit the low-specificity tap policy');
+const viewport = html.match(/<meta\s+name="viewport"[^>]*>/i)?.[0] || '';
+assert.doesNotMatch(viewport, /user-scalable\s*=\s*(?:no|0)|maximum-scale/i);
+assert.match(css, /\.die\s*\{[^}]*touch-action:\s*none/, 'die drag keeps its original policy');
+console.log('PASS touch policy: document, accessible viewport, die drag and source/build parity');

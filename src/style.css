@@ -1,3 +1,6 @@
+/* Repeated taps are game input, not browser double-tap zoom. Keep pan and pinch zoom available; drag boards retain their own touch-action. */
+html { touch-action: manipulation; }
+:where(body, body *) { touch-action: manipulation; }
 :root{--bg0:#0b0810;--bg1:#151019;--stone:#211a29;--stone2:#2d2436;--line:#43374f;--ink:#f4ead6;--mute:#a698b3;--gold:#ffd36b;--gold2:#e8a33a;--torch:#ffae42;--atk:#ff5b4f;--def:#4db3ff;--heal:#46e08f;--util:#ffc94a;--psn:#9fe23a;--wk:#8fd8ff;--disp:'Black Han Sans','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
   --wall:#222b26;--wall2:#2b362f;--mortar:#121814;--floor1:#1c2219;--floor2:#0f130d;--glow:#ffb347;--mist:#6fbf73;--arch:#060805}
 .z2{--wall:#232238;--wall2:#2c2b45;--mortar:#12111e;--floor1:#1b1a2b;--floor2:#0d0c17;--glow:#9fb6ff;--mist:#8a7fff;--arch:#05040b}
