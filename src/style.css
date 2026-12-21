@@ -1198,6 +1198,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 @media (max-width:600px) and (orientation:portrait){
   #app:has(>.stage){
     --battle-h:min(100dvh,var(--battle-visible-height,100dvh));
+    --portrait-intent-cap:37%;
     --battle-safe-top:env(safe-area-inset-top,0px);--battle-safe-bottom:env(safe-area-inset-bottom,0px);
     position:relative;display:grid;grid-template-columns:minmax(0,1fr);
     grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
@@ -1227,9 +1228,12 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
   #app>.stage .plates .chip{height:15px;gap:2px;padding-inline:3px;font-size:10px}
   #app>.stage:has(.chips:not(:empty)) .unit{bottom:min(55px,calc(var(--sh,110px)*.50))}
   #app>.stage .unit.hero{left:12%;width:clamp(34px,calc(var(--sh,110px)*.42),64px)}
-  #app>.stage .unit.foe{right:19%;width:clamp(42px,calc(var(--sh,110px)*.49),77px)}
-  #app>.stage .unit.foe.boss{right:26%;width:clamp(47px,calc(var(--sh,110px)*.55),82px)}
-  #app>.stage .intent{transform:none;top:4px;right:4px;max-width:37%;padding:3px 5px;border-radius:7px}
+  /* Reserve the same upper-right column for every intent width, including
+     wrapped attack/block and multi-hit labels. Whole 3D silhouettes stay in
+     the duel lane; preserving the width keeps the shared art at native detail. */
+  #app>.stage .unit.foe{right:calc(var(--portrait-intent-cap) + 15px);width:clamp(42px,calc(var(--sh,110px)*.49),77px)}
+  #app>.stage .unit.foe.boss{right:calc(var(--portrait-intent-cap) + 20px);width:clamp(47px,calc(var(--sh,110px)*.55),82px)}
+  #app>.stage .intent{transform:none;top:4px;right:4px;max-width:var(--portrait-intent-cap);padding:3px 5px;border-radius:7px}
   #app>.stage .intent .ii svg{width:13px;height:13px}
   #app>.stage .intent b{font-size:15px;line-height:1.05}
   #app>.stage .intent small{font-size:11px;line-height:1.15;overflow-wrap:anywhere}
@@ -1273,6 +1277,16 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 
 @media (max-width:360px) and (max-height:620px) and (orientation:portrait){
   #app>.stage{height:96px}
+  #app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:min(51px,calc(var(--sh,110px)*.50 - 4px))}
   #app>.tray .die-controls #dieChoiceLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #app>.cards .card .ds,#app>.cards .card .vd,#app>.cards .card .placement-preview{font-size:.6875rem}
+}
+
+/* The narrow portrait badge has a single value/legend row, just like short
+   landscape. Preserve every word and number, omitting only the redundant icon. */
+@media (max-width:410px) and (orientation:portrait){
+  #app>.stage .intent{gap:0;animation:none}
+  #app>.stage .intent.atk{animation:compact-intent-threat 1.1s ease-in-out infinite}
+  #app>.stage .intent .ii{display:none}
+  #app>.stage .intent .il{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:4px;min-width:0}
 }
