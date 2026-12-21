@@ -3,6 +3,7 @@ const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:p
 const pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core'),root=path.resolve(__dirname,'..'),previous='116e3a139901843d9aebf85e200570b46763abda';
 const keys={free:'diceDungeon.run',stage:'diceDungeon.map',daily:'diceDungeon.dailyRun',weekly:'diceDungeon.weeklyRun',challenge:'diceDungeon.challengeRun'};
 const oldFiles=Object.fromEntries(['index.html','sw.js'].map(k=>[k,cp.execFileSync('git',['show',previous+':'+k],{cwd:root,maxBuffer:2e6})]));
+const finalVersion=fs.readFileSync(path.join(root,'sw.js'),'utf8').match(/const VERSION = '([^']+)'/)[1];
 const game=fs.readFileSync(path.join(root,'index.html')),newFiles={'index.html':game,'sw.js':fs.readFileSync(path.join(root,'sw.js'))},friend=require('./fixtures/dd2-codes.json').codes;
 let old=false;
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');if(!u.pathname.startsWith('/dice-dungeon/'))return res.writeHead(404).end();const rel=u.pathname.slice(14)||'index.html',f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return res.writeHead(404).end();res.writeHead(200,{'Content-Type':f.endsWith('.html')?'text/html; charset=utf-8':f.endsWith('.js')?'application/javascript':'application/octet-stream','Cache-Control':'no-store'});res.end((old?oldFiles:newFiles)[rel]||fs.readFileSync(f));});
@@ -12,31 +13,31 @@ const data=p=>p.evaluate(keys=>Object.fromEntries(Object.entries(keys).map(([nam
 const type=(p,kind)=>p.evaluate(kind=>{const s=DDUI.state().S;return kind==='stage'?!!s.stage:kind==='daily'?!!s.daily&&!s.challenge:kind==='weekly'?!!s.weekly&&!s.challenge:kind==='challenge'?!!s.challenge:!s.stage&&!s.daily&&!s.weekly&&!s.challenge},kind);
 async function realModes(b,url){
  const ctx=await b.newContext({viewport:{width:390,height:844},locale:'en-US',timezoneId:'UTC',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.setDefaultTimeout(10000);
- await p.clock.install({time:new Date('2026-12-20T12:00:00Z')});await p.goto(url);await play(p,'#playBtn');await backup(p);await play(p,'#newBtn');await backup(p);const a=await data(p);
+ await p.clock.install({time:new Date('2026-12-20T12:00:00Z')});await p.goto(url);const retired=await p.evaluate(()=>{const s=DD.newRun(175,{hero:'wanderer'});DD.chooseBoon(s,0);const raw=DD.serialize(s);localStorage.setItem('diceDungeon.run',raw);return raw;});await p.reload();A.equal(await p.locator('#newBtn,#contBtn,#ascDn,#ascUp').count(),0);A.equal(await p.locator('#retiredRunNotice').count(),1);await play(p,'#playBtn');await backup(p);const a=await data(p);A.equal(a.free,retired);
  await play(p,'#dailyBtn');await backup(p);const d=await data(p);A.equal(d.free,a.free);A.equal(d.stage,a.stage);A.ok(d.daily);
  await p.locator('#weekBtn').click();await play(p,'#weekPlay');await backup(p);const w=await data(p);A.equal(w.free,a.free);A.equal(w.stage,a.stage);A.equal(w.daily,d.daily);A.ok(w.weekly);
  await p.evaluate(code=>location.hash='#v='+code,friend[0].code);await p.locator('#vPlay').waitFor();await play(p,'#vPlay');await backup(p);const f=await data(p);A.ok(f.challenge);for(const k of ['free','stage','daily','weekly'])A.equal(f[k],w[k]);
  await p.clock.setSystemTime(new Date('2026-12-28T12:00:00Z'));await p.reload();
- for(const [mode,sel] of [['stage','#playBtn'],['free','#contBtn'],['daily','#dailyBtn'],['weekly','#weekPlay'],['challenge','#challengeContinue']]){
+ for(const [mode,sel] of [['stage','#playBtn'],['daily','#dailyBtn'],['weekly','#weekPlay'],['challenge','#challengeContinue']]){
   if(mode==='weekly'){await p.locator('#weekBtn').click();A.match(await p.locator('#ov').innerText(),/Saved Weekly Challenge/);}
   await play(p,sel);A.equal(await type(p,mode),true);A.deepEqual(JSON.parse(await p.evaluate(()=>DD.serialize(DDUI.state().S))),JSON.parse(f[mode]),mode+' exact restored');
   await backup(p);
  }
  const after=await data(p);for(const k of Object.keys(keys))A.deepEqual(JSON.parse(after[k]),JSON.parse(f[k]),k+' still present and exact state');
- A.deepEqual(errs,[]);await ctx.close();console.log('PASS',b.browserType().name(),'four mode switches + friend, cold next-period resume exact for all five');
+ A.deepEqual(errs,[]);await ctx.close();console.log('PASS',b.browserType().name(),'four current modes cold next-period resume exact; retired free raw stays inert');
 }
 async function upgrade(b,url){
  const ctx=await b.newContext({viewport:{width:390,height:844},locale:'en-US',timezoneId:'UTC',reducedMotion:'reduce'}),p=await ctx.newPage();p.setDefaultTimeout(15000);
  old=true;await p.clock.install({time:new Date('2026-12-20T12:00:00Z')});await p.goto(url);await p.waitForFunction(()=>navigator.serviceWorker.controller);await p.waitForFunction(async()=> (await caches.keys()).includes('dice-dungeon-2026-12-20.14'));
  await play(p,'#playBtn');await backup(p);await play(p,'#dailyBtn');await backup(p);const legacy=await data(p);A.ok(JSON.parse(legacy.free).daily);A.equal(legacy.daily,null);
  old=false;await p.evaluate(async()=>{window.priorController=navigator.serviceWorker.controller;await(await navigator.serviceWorker.getRegistration()).update()});
- await p.waitForFunction(async()=>{const k=await caches.keys();return navigator.serviceWorker.controller&&navigator.serviceWorker.controller!==window.priorController&&k.includes('dice-dungeon-2026-12-21.17')&&!k.includes('dice-dungeon-2026-12-20.14')});
+ await p.waitForFunction(async expected=>{const k=await caches.keys();return navigator.serviceWorker.controller&&navigator.serviceWorker.controller!==window.priorController&&k.includes('dice-dungeon-'+expected)&&!k.includes('dice-dungeon-2026-12-20.14')},finalVersion);
  await p.reload();await p.waitForFunction(()=>DDSAVE.SLOTS?.daily==='diceDungeon.dailyRun');await ctx.setOffline(true);
  const res=await p.goto(url);A.equal(res.fromServiceWorker(),true);const bytes=await res.body();A.equal(bytes.length,game.length);A.equal(bytes.equals(game),true,'served the exact new cached bytes');
  await play(p,'#dailyBtn');A.deepEqual(JSON.parse(await p.evaluate(()=>DD.serialize(DDUI.state().S))),JSON.parse(legacy.free));await backup(p);const beforeMigration=await data(p);
- await play(p,'#newBtn');await backup(p);const moved=await data(p);A.equal(moved.daily,beforeMigration.free);A.equal(moved.stage,legacy.stage);A.equal(JSON.parse(moved.free).daily,false);
+ await play(p,'#playBtn');await backup(p);const moved=await data(p);A.equal(moved.free,beforeMigration.free,'legacy Daily raw lane is never overwritten by a retired free start');A.deepEqual(JSON.parse(moved.stage),JSON.parse(legacy.stage));A.equal(moved.daily,beforeMigration.daily);
  await p.reload();await play(p,'#dailyBtn');A.deepEqual(JSON.parse(await p.evaluate(()=>DD.serialize(DDUI.state().S))),JSON.parse(legacy.free));await backup(p);
- await play(p,'#playBtn');A.deepEqual(JSON.parse(await p.evaluate(()=>DD.serialize(DDUI.state().S))),JSON.parse(legacy.stage));await finishOneTurn(p);await ctx.close();console.log('PASS',b.browserType().name(),'public .14 to exact offline .16; old Daily is recovered lazily without changing Adventure');
+ await play(p,'#playBtn');A.deepEqual(JSON.parse(await p.evaluate(()=>DD.serialize(DDUI.state().S))),JSON.parse(legacy.stage));await finishOneTurn(p);await ctx.close();console.log('PASS',b.browserType().name(),'public .14 to current offline; old Daily resumes lazily and its raw lane remains without exposing retired free');
 }
 async function finishOneTurn(p){
  const before=await p.evaluate(()=>DDUI.state().S.turn);
@@ -68,8 +69,8 @@ async function malformed(b,url){
  const badDaily=await p.evaluate(keys=>{const s=DD.newDaily(DD.dayKey(),2);DD.chooseBoon(s,0);s.cards[0].id='unknownCard';const raw=DD.serialize(s);localStorage.setItem(keys.daily,raw);return raw;},keys);
  await p.reload();A.equal((await p.locator('#dailyBtn').innerText()).includes('Resume'),false);
  await p.locator('#dailyBtn').click();A.match(await p.locator('#checkpointNotice').innerText(),/restore a backup in Settings/);A.equal((await data(p)).daily,badDaily);
- await play(p,'#newBtn');await backup(p);const a=await data(p);A.ok(a.free);A.equal(a.daily,badDaily);
- await p.reload();await play(p,'#contBtn');await finishOneTurn(p);
+ await p.evaluate(keys=>localStorage.removeItem(keys.stage),keys);await p.reload();await play(p,'#playBtn');await backup(p);const a=await data(p);A.ok(a.stage);A.equal(a.daily,badDaily);
+ await p.reload();await play(p,'#playBtn');await finishOneTurn(p);
  A.deepEqual(errs,[]);await ctx.close();console.log('PASS',b.browserType().name(),'13 corrupt turn shapes do not resume, report and preserve raw bytes; valid resume can end a turn');
 }
 (async()=>{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port+'/dice-dungeon/';for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{old=false;await realModes(b,url);await malformed(b,url);await upgrade(b,url);}finally{await b.close();}}})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

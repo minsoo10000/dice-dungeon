@@ -121,7 +121,7 @@
     { id: 'poison', t: '독 장인', d: '한 판에 독으로 50 피해를 줘요', ok: S => S.stats.poisonDmg >= 50, card: 'venom' },
     { id: 'elite2', t: '정예 사냥꾼', d: '한 판에 정예를 2번 쓰러뜨려요', ok: S => S.stats.elites >= 2, card: 'quake' },
     { id: 'floor9', t: '심연의 끝', d: '9층에 들어가거나 지도 3장을 깨요', ok: (S, won, n) => n == null ? won || S.floor >= 9 : n >= 24 },
-    { id: 'win', t: '던전 정복', d: '10층 보스나 지도 6장 보스를 쓰러뜨려요', ok: (S, won, n) => n == null ? won : n >= 48, card: 'blood' },
+    { id: 'win', t: '던전 정복', d: '지도 6장 보스나 도전의 마지막 보스를 쓰러뜨려요', ok: (S, won, n) => n == null ? won : n >= 48, card: 'blood' },
     { id: 'rich', t: '부자', d: '한 판에 전투로 골드 200을 벌어요', ok: S => S.stats.gold >= 200 },
     { id: 'shopper', t: '단골손님', d: '한 판에 상점을 2번 들러요', ok: S => S.stats.shops >= 2 },
     { id: 'flawless', t: '무결점', d: '한 판에 체력이 줄지 않은 채로 전투 4번 이기기', ok: S => S.stats.flawless >= 4 },
@@ -458,7 +458,7 @@
         <div class="hinfo" id="hinfo"><b>${esc(H.name)}</b> Lv ${fmt(hl)} · ${esc(H.perk)}</div>
         <div class="tgrid">
           ${tile('mapBtn', UIC.stageMap, '지도', '', canUpg() ? ' can' : '')}
-          ${saved ? tile('contBtn', UIC.tower, '10층 이어하기', saved.floor + '층', ' on') : tile('newBtn', UIC.tower, '10층 던전', store.best ? store.best + '층' : '')}
+          ${saved ? '<p class="checkpoint-warning" id="retiredRunNotice">'+(EN()?'The retired 10-floor save is kept in your backup. Start or continue the current adventure above.':'이전 10층 던전 저장은 백업에 보관돼요. 위에서 최신 모험을 시작하거나 이어가세요.')+'</p>' : ''}
           ${tile('dailyBtn', UIC.sun, sd ? (EN() ? 'Resume Daily' : '오늘의 판 이어하기') : '오늘의 판', dd ? (dd.s ? dd.s + '점' : dd.won ? '깼어요' : dd.floor + '층') : '', sd ? ' on' : '', dailyGoal)}
           ${tile('weekBtn', UIC.cal, sw ? (EN() ? 'Resume Weekly' : '이번 주 이어하기') : '이번 주', wr && wr.s ? wr.s + '점' : '', sw ? ' on' : '', weekGoal)}
           ${tile('achBtn', UIC.trophy, '업적', achCount() + '/' + ACH.length)}
@@ -467,7 +467,7 @@
           ${tile('setBtn', UIC.gear, '설정', '')}
           ${sf ? tile('challengeContinue', UIC.chain, (EN() ? 'Resume Friend Challenge' : '친구 도전 이어하기'), '', ' on') : ''}
         </div>
-        ${store.ascMax > 0 ? `<div class="ascsel"><button id="ascDown" aria-label="승천 낮추기">−</button><span>10층 던전 승천 <b>${store.asc}</b> / ${store.ascMax}</span><button id="ascUp" aria-label="승천 올리기">+</button></div>` : ''}
+
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1);
@@ -1521,7 +1521,7 @@
       <h3>족보와 유물 칸</h3><p>모험 지도에서는 턴에 처음 주사위를 놓을 때 굴린 주사위로 <b>족보</b>가 정해져요(원 페어, 풀하우스, 스트레이트…). 그 턴의 공격은 (기본 피해 + 족보 보너스) × 배율로 한꺼번에 터져요. 보상에서 <b>족보 책</b>을 고르면 그 족보가 끝없이 세져요. 유물은 <b>5칸</b>까지 들고 가고, 꽉 차면 하나와 바꿔요. 칸은 강화에서 늘려요.</p>
       <p>첫 주사위를 놓으면 족보는 이번 턴에 확정돼요. 남은 눈을 다시 굴려도 바뀌지 않아요. 새 모험의 1-8 수문장은 방패와 공격 기회를 번갈아 보여요. 방패는 방어 12, 공격 기회는 타격 피해 ×1.30이에요. 망치로 방어를 부수거나 큰 눈을 다음 턴에 쓰세요.</p><h3>전설의 족보와 특별한 보상</h3><p>큰 스트레이트, 포카드, 파이브 다이스는 <b>전설의 족보</b>예요. 나오면 화면이 잠깐 빛나고, 그 턴의 공격은 적의 방어를 무시해요. 처음 만든 족보는 도감에 날짜가 남아요. 지도 보상에는 가끔 이름이 붙은 카드(날카로운, 단단한…)나 <b>반짝이는</b> 유물이 나와요. 이름이 붙은 카드는 쓸 때마다 작은 효과가 하나 더 나요.</p>
       <h3>계절</h3><p>날짜에 따라 봄, 여름, 가을, 겨울이 바뀌고, 계절마다 지도에 작은 규칙이 하나 붙어요. 지도 한 판은 시작한 계절의 규칙을 끝까지 써요. 계절마다 가장 멀리 간 기록이 도감에 배지로 남아요. 지도 기록도 공유해서 받은 사람이 진짜인지 확인할 수 있어요.</p>
-      <h3>10층 던전과 갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
+      <h3>일일·주간 도전과 갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
       <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
       <h3>조합</h3><p>어떤 카드와 유물을 함께 가지면 작은 보너스가 켜져요. 켜진 조합은 유물 줄에 보이고, 처음 찾은 조합은 <b>도감</b>에 남아요.</p>
       <h3>오늘의 판, 이번 주 도전, 친구 도전</h3><p>오늘의 판과 이번 주 도전은 모두가 같은 던전을 돌아요. 이번 주 도전에는 그 주만의 규칙이 하나 붙어요. 판이 끝나면 <b>친구에게 도전장 보내기</b>로 링크를 보내 보세요. 받은 사람은 같은 판을 그대로 하고 점수를 견줄 수 있어요.</p>
@@ -1825,7 +1825,7 @@
   // kind: 'free' (or false), 'daily' (or true), 'weekly', or 'challenge' with { ver, spec, score } from a friend's link.
   // Every run can be rebuilt from its spec, so every finished run gets a share code that a friend can replay and beat.
   function startRun(kind, ch) {
-    if (kind === true) kind = 'daily'; else if (!kind) kind = 'free';
+    if (kind === true) kind = 'daily'; else if (!kind || kind === 'free') kind = 'stage';
     const existing = checkpoints.find(kind);
     if (existing) {
       const previous = existing.state.challenge;
@@ -1876,7 +1876,7 @@
     $('playBtn').insertAdjacentElement('afterend', notice); notice.focus();
   }
   function resumeRun(map) {
-    const entry = checkpoints.find(map === true ? 'stage' : typeof map === 'string' ? map : 'free');
+    const entry = checkpoints.find(map === true || !map || map === 'free' ? 'stage' : map);
     if (!entry) return buildTitle();
     return resumeCheckpoint(entry);
   }

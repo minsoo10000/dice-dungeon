@@ -24,7 +24,7 @@ function boot(url, saved, run, map) {
   {
     const { w, d, errors, click } = boot(null, fx('save-v1-launch.json'));
     const st = w.DDUI.state().store;
-    check(st.schema === w.DDSAVE.SCHEMA && st.schema >= 3 && st.best === 4 && st.muted === true && d.getElementById('newBtn').textContent.includes('4층'), 'a first-release save opens with its best floor');
+    check(st.schema === w.DDSAVE.SCHEMA && st.schema >= 3 && st.best === 4 && st.muted === true && !d.getElementById('newBtn') && !!d.getElementById('playBtn'), 'a first-release record retains best floor without retired launch controls');
     click(d.getElementById('setBtn')); click(d.getElementById('tgVib'));
     const back = JSON.parse(w.localStorage.getItem('diceDungeon.v1'));
     check(back.schema === w.DDSAVE.SCHEMA && back.best === 4 && back.daily['2026-12-16'].floor === 4 && back.codex && back.weekly, 'the next save writes the new schema and keeps the old days');
@@ -55,7 +55,7 @@ function boot(url, saved, run, map) {
     check(d.getElementById('bkApply') && d.querySelector('.sheet .stats b').textContent === '7', 'a games box backup shows what it holds before replacing');
     click(d.getElementById('bkApply'));
     check(w.DDUI.state().store.best === 7 && JSON.parse(w.localStorage.getItem('diceDungeon.v1')).best === 7 && JSON.parse(w.localStorage.getItem('diceDungeon.v1')).schema === w.DDSAVE.SCHEMA, 'confirming replaces the records');
-    check(!w.DDUI.state().backup && d.getElementById('newBtn').textContent.includes('7층') && d.body.textContent.includes('기록을 불러왔어요'), 'the title shows the loaded records');
+    check(!w.DDUI.state().backup && !!d.getElementById('playBtn') && !d.getElementById('newBtn') && d.body.textContent.includes('기록을 불러왔어요'), 'the current title keeps the imported records without a retired launch tile');
     click(d.getElementById('setBtn')); click(d.getElementById('bkBtn')); key('Escape');
     check(!w.DDUI.state().backup && w.DDUI.state().menu, 'Escape leaves the backup sheet');
     check(errors.length === 0, 'backup: no script errors' + (errors.length ? ': ' + errors[0] : ''));
@@ -93,7 +93,7 @@ function boot(url, saved, run, map) {
     check(bad.d.body.textContent.includes('확인하지 못했어요'), 'a changed score does not pass');
     const old = boot('http://localhost/#v=' + JSON.parse(fx('dd1-codes.json')).codes[0].code);
     check(old.d.body.textContent.includes('진짜 기록이에요') && old.d.body.textContent.includes('2026년 12월 18일') && !!old.d.getElementById('vPlay'), 'an older day still verifies and can be played as a challenge');
-    click(d.getElementById('newBtn')); await wait(200);
+    click(d.getElementById('playBtn')); await wait(200);
     w.location.hash = '#v=nonsense'; await wait(50);
     check(w.DDUI.state().verify && d.body.textContent.includes('코드 모양이 맞지 않아요'), 'a link opened while the page is open is checked too');
     check(errors.length + bad.errors.length + old.errors.length === 0, 'check links: no script errors');
@@ -207,11 +207,11 @@ function boot(url, saved, run, map) {
   }
   {
     // closing the app in the middle of a map run, next to a 10-floor run in progress
-    const ten = boot(); ten.w.DDUI.startRun(false); await wait(300);
-    const runJson = ten.w.localStorage.getItem('diceDungeon.run');
+    const ten = boot(); const oldRun = ten.w.DD.newRun(17,{hero:'wanderer'}); ten.w.DD.chooseBoon(oldRun,0);
+    const runJson = ten.w.DD.serialize(oldRun);
     const { w, d, errors, click } = boot(null, recJson, runJson, mapJson);
     const mb = d.getElementById('mapBtn');
-    check(d.getElementById('contBtn') && d.getElementById('playBtn').textContent.includes('이어하기') && d.getElementById('playBtn').textContent.includes('1-4'), 'the 10-floor run and the map run are both kept');
+    check(!d.getElementById('contBtn') && !!d.getElementById('retiredRunNotice') && d.getElementById('playBtn').textContent.includes('이어하기') && d.getElementById('playBtn').textContent.includes('1-4'), 'retired 10-floor save is disclosed but only the current map can resume');
     click(mb);
     check(d.getElementById('stPlay').textContent.includes('이어하기') && d.querySelector('.srun').textContent.includes('1-4'), 'the map offers to carry on the run in progress');
     click(d.getElementById('stPlay')); await wait(200);

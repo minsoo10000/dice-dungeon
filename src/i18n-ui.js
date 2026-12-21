@@ -4,6 +4,9 @@
 (function (G) {
   'use strict';
   G.DD_EN_UI = {
+    '끝까지 깼어요.': 'Cleared all floors.',
+    '지도 {0}장 보스나 도전의 마지막 보스를 쓰러뜨려요': 'Beat the Chapter {0} map boss or a challenge final boss',
+    '일일·주간 도전과 갈림길': 'Daily and Weekly Challenges and Forks',
     '내 최고 기록 도전': 'Beat your best',
     '모두 같은 주사위': 'Same dice for everyone',
     '오늘의 판 이어하기': 'Resume Daily',

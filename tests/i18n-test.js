@@ -19,6 +19,7 @@ function boot(lang, opts = {}) {
     Object.defineProperty(w.navigator, 'languages', { value: [lang], configurable: true });
     Object.defineProperty(w.navigator, 'language', { value: lang, configurable: true });
     w.onerror = m => errors.push(String(m)); w.console.error = (...a) => errors.push(a.join(' '));
+    if (opts.now) { const NativeDate=w.Date; w.Date=class extends NativeDate { constructor(...a){super(...(a.length?a:[opts.now]));} static now(){return new NativeDate(opts.now).getTime();} }; }
     if (opts.saved) w.localStorage.setItem('diceDungeon.v1', opts.saved);
     if (opts.box) w.localStorage.setItem('gamebox:lang', opts.box);
   } });
@@ -100,11 +101,11 @@ function step(P) {
     for (let k = 0; k < 6000 && step(vet); k++) { if (k % 9 === 0) await look(vet, 'tower ' + V.state().S.stage.id); if (V.state().S.stage.done.length > 55) break; }
     if (V.state().S.phase === 'reward') { const r = V.state().S.rewards.findIndex(o => o.kind === 'relic'); if (r >= 0) { vet.click(vet.d.querySelector(`[data-rew="${r}"]`)); await look(vet, 'relic replace'); } }
     vet.w.DDUI.state().S.p.hp = 0; vet.w.DDUI.state().S.phase = 'lost'; V._endRun(); await wait(50); await look(vet, 'tower result');
-    // 10-floor runs: shop, campfire, events, boons, results; a few seeds so every room shows up
+    // Current Daily runs: shop, campfire, events, boons, results; six fixed dates provide six public seeded runs
     for (let seed = 1; seed <= 6; seed++) {
-      const T = boot('en-US', { saved: JSON.stringify({ tut: true, best: 3, runs: 2 }) });
+      const T = boot('en-US', { now: '2026-12-'+String(10+seed).padStart(2,'0')+'T12:00:00Z', saved: JSON.stringify({ tut: true, best: 3, runs: 2 }) });
       T.w.Math.random = (() => { let x = seed * 9973; return () => (x = (x * 16807) % 2147483647) / 2147483647; })();
-      T.click(T.d.getElementById('newBtn')); await wait(300); await look(T, 'boon');
+      T.click(T.d.getElementById('dailyBtn')); await wait(300); await look(T, 'boon');
       for (let k = 0; k < 4000 && step(T); k++) if (k % 3 === 0) await look(T, '10-floor ' + T.w.DDUI.state().S.floor + ' ' + T.w.DDUI.state().S.phase);
       T.w.DDUI._endRun(); await wait(50); await look(T, '10-floor result');
       if (seed === 1) { T.click(T.d.getElementById('shareBtn')); await wait(50); await look(T, 'share'); }
@@ -112,7 +113,7 @@ function step(P) {
     }
     // ads preview, revive offer
     const A = boot('en-US', { url: 'http://localhost/?adsdemo=1', saved: JSON.stringify({ tut: true }) });
-    await look(A, 'ads title'); A.click(A.d.getElementById('newBtn')); await wait(300); A.click(A.d.querySelector('[data-boon="0"]')); await wait(900);
+    await look(A, 'ads title'); A.click(A.d.getElementById('dailyBtn')); await wait(300); A.click(A.d.querySelector('[data-boon="0"]')); await wait(900);
     const AS = A.w.DDUI.state().S; AS.p.hp = 1; AS.p.block = 0; AS.e.intent = { t: 'atk', v: 80 };
     for (let i = 0; i < 100 && A.w.DDUI.state().busy; i++) await wait(50);
     A.click(A.d.getElementById('endBtn')); for (let i = 0; i < 100 && A.w.DDUI.state().busy; i++) await wait(50); await wait(900); await look(A, 'revive');

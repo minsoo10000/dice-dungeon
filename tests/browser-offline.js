@@ -39,7 +39,7 @@ setTimeout(() => { console.log('FAIL the browser check timed out'); process.exit
   page.on('request', r => { const u = r.url(); if (/^https?:\/\/localhost:/.test(u) || u.startsWith('data:')) r.continue(); else { outside.push(u); r.abort(); } });
 
   await page.goto(base, { waitUntil: 'load' });
-  check(await page.$('#newBtn') !== null, 'the game opens with outside requests blocked');
+  check(await page.$('#playBtn') !== null, 'the game opens with outside requests blocked');
   const man = await page.evaluate(async () => { const r = await fetch('manifest.webmanifest'); const j = await r.json(); const ok = await Promise.all(j.icons.map(i => fetch(i.src).then(x => x.ok))); return { name: j.name, icons: ok.every(Boolean), apple: (await fetch('icons/apple-touch-icon.png')).ok }; });
   check(man.name.includes('주사위 던전') && man.name.includes('Dice Dungeon') && man.icons && man.apple, 'manifest and all icons load');
   // round 11: the same share codes and golden numbers in a real browser as in Node
@@ -59,7 +59,7 @@ setTimeout(() => { console.log('FAIL the browser check timed out'); process.exit
   const cached = await page.evaluate(async () => { const ks = await caches.keys(); const c = await caches.open(ks.find(k => k.startsWith('dice-dungeon-'))); return (await c.keys()).map(r => new URL(r.url).pathname); });
   check(cached.includes('/dice-dungeon/index.html') && cached.includes('/dice-dungeon/privacy.html'), 'the game and privacy page are stored');
   check(!cached.some(p => !p.startsWith('/dice-dungeon/')), 'nothing from other sites is stored');
-  await page.click('#newBtn'); await new Promise(r => setTimeout(r, 600));
+  await page.click('#playBtn'); await new Promise(r => setTimeout(r, 600));
   await page.evaluate(() => { const ui = window.DDUI; if (ui.state().mode === 'boon') ui.pickBoon(0); });
   await new Promise(r => setTimeout(r, 1500));
   check(await page.evaluate(() => window.DDUI.state().mode === 'play'), 'a run starts while ads are blocked');
@@ -67,8 +67,8 @@ setTimeout(() => { console.log('FAIL the browser check timed out'); process.exit
   // the server goes away: everything must come from the stored copy
   await new Promise(r => srv.close(r)); srv.closeAllConnections && srv.closeAllConnections();
   await page.goto(base, { waitUntil: 'load' });
-  check(await page.$('#contBtn') !== null, 'with the server gone the game still opens, with the run to continue');
-  await page.click('#contBtn'); await new Promise(r => setTimeout(r, 800));
+  check(await page.$('#playBtn') !== null, 'with the server gone the game still opens, with the run to continue');
+  await page.click('#playBtn'); await new Promise(r => setTimeout(r, 800));
   check(await page.evaluate(() => window.DDUI.state().mode === 'play'), 'the saved run continues offline');
   await page.goto(base + 'privacy.html', { waitUntil: 'load' });
   check((await page.content()).includes('개인정보'), 'the privacy page opens offline');
