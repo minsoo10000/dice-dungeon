@@ -1,4 +1,6 @@
-/* Builds index.html from src/. Run: node tools/build.js  (tests/build-check.js fails if index.html is out of date) */
+/* Builds index.html from src/. Run: node tools/build.js  (tests/longevity-test.js fails if index.html is out of date)
+ * CrazyGames build: node tools/build.js --crazygames [out folder]  (default /mnt/project-files/crazygames/dice-dungeon)
+ * writes one self-contained index.html for a CrazyGames upload; the normal index.html is not touched. */
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), B = path.join(ROOT, 'src') + '/';
 const art = fs.readFileSync(B + 'art.js', 'utf8');
@@ -56,5 +58,68 @@ ${ui}
 </html>
 `; }
 const html = build();
-if (require.main === module) { fs.writeFileSync(path.join(ROOT, 'index.html'), html); console.log('wrote index.html', html.length); }
-module.exports = { html };
+
+// ---------- CrazyGames build ----------
+// The same page with: the AdSense setting and src/ads.js left out (src/ads-crazygames.js gives the game the same ads
+// API on top of the CrazyGames SDK), every game script in the one code slot that tools/crazygames/cg-build.js runs
+// after the SDK is ready, no icon or manifest files (the upload is one page), and no service worker or Game Box link.
+const CG_OUT = '/mnt/project-files/crazygames/dice-dungeon';
+const CG_CSS = [
+  // the rewarded offer: the ad button and the skip button look the same and are the same size
+  '#ov .cg-rew{flex:1 1 0;min-height:52px}',
+  '#ov .cg-noad{margin:8px 0 0;color:#ffd8ad;font-size:13px}',
+  // a short landscape frame (CrazyGames 821x462, phones at 800x450): the desktop stage-and-hand layout, made compact,
+  // so the dice, the cards and the buttons sit beside the stage instead of below it
+  '@media (min-width:700px) and (max-height:619px) and (min-aspect-ratio:4/3){',
+  ' #app:has(>.stage){max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,1fr);grid-template-rows:40px auto auto auto auto 1fr auto;column-gap:14px;align-content:start;min-height:100dvh;padding:6px 12px}',
+  ' #app>.top{grid-column:1/-1;grid-row:1;height:40px}',
+  ' #app>.stage{grid-column:1;grid-row:2/8;align-self:stretch;min-height:0;max-height:none;margin-top:6px}',
+  ' #app>.relics{grid-column:2;grid-row:2;margin-top:4px}',
+  ' #app>.tray{grid-column:2;grid-row:3;margin-top:4px;padding:6px 6px 7px}',
+  ' #app>.battle-readout{grid-column:2;grid-row:4;margin-top:4px}',
+  ' #app>.hint{grid-column:2;grid-row:5;margin-top:2px;min-height:0}',
+  ' #app>.cards{grid-column:2;grid-row:6;align-self:start;margin-top:4px;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}',
+  ' #app>.cards>.card{min-height:50px;padding:5px 7px}',
+  ' #app>.actions{grid-column:2;grid-row:7;margin-top:6px;padding-top:4px;align-self:end}',
+  ' #app>.actions .btn{min-height:42px}',
+  ' #app>.tray .die{width:44px;height:44px}',
+  '}'
+].join('\n');
+function cgPage() {
+  const cut = html.indexOf('<script id="ads">'), tail = '</body>\n</html>\n';
+  if (cut < 0 || !html.endsWith(tail)) throw new Error('build --crazygames: page layout changed');
+  const conf = /<script>\n\/\* ===== Google 광고 설정[\s\S]*?<\/script>\n/;
+  if (!conf.test(html)) throw new Error('build --crazygames: AdSense setting block not found');
+  const icon = '<link rel="icon" href="icons/icon-192.png" type="image/png">\n';
+  if (html.indexOf(icon) < 0) throw new Error('build --crazygames: icon link not found');
+  return html.slice(0, cut).replace(conf, '').replace(icon, '') + '<script>/*JS*/</script>\n' + tail;
+}
+function cgJs() {
+  const cut = (src, from, to) => { if (src.indexOf(from) < 0) throw new Error('build --crazygames: not found: ' + from); return src.split(from).join(to); };
+  let u = ui;
+  u = cut(u, "navigator.serviceWorker.register('sw.js').catch(() => {})", 'void 0'); // no offline cache inside CrazyGames
+  u = cut(u, 'href="/games/"', 'href="#"');                                    // the Game Box link never shows there (GAMEBOX is false)
+  return [
+    fs.readFileSync(B + 'ads-crazygames.js', 'utf8'),
+    fs.readFileSync(B + 'save.js', 'utf8'),
+    fs.readFileSync(B + 'engine.js', 'utf8'),
+    fs.readFileSync(B + 'i18n-data.js', 'utf8'),
+    fs.readFileSync(B + 'i18n-ui.js', 'utf8'),
+    fs.readFileSync(B + 'i18n.js', 'utf8'),
+    u
+  ].join('\n;\n');
+}
+function buildCG(out) {
+  const cg = require('./crazygames/cg-build.js');
+  return cg.make({ html: cgPage(), js: cgJs(), out, css: CG_CSS, title: 'Dice Dungeon' });
+}
+
+if (require.main === module) {
+  const a = process.argv.indexOf('--crazygames');
+  if (a >= 0) {
+    const out = process.argv[a + 1] && !process.argv[a + 1].startsWith('--') ? path.resolve(process.argv[a + 1]) : CG_OUT;
+    const page = buildCG(out);
+    console.log('wrote ' + path.join(out, 'index.html'), page.length);
+  } else { fs.writeFileSync(path.join(ROOT, 'index.html'), html); console.log('wrote index.html', html.length); }
+}
+module.exports = { html, buildCG, cgPage, cgJs, CG_OUT };
