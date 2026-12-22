@@ -17,6 +17,7 @@
     "test:firstplay": "node tests/first-play.browser.cjs",
     "test:viewport": "node tests/viewport.browser.cjs",
     "test:iphone": "node tests/iphone-battle.browser.cjs",
+    "test:3d": "node tests/dungeon3d.browser.cjs",
     "test:models": "node tests/models3d.browser.cjs"
   },
   "devDependencies": {

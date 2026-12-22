@@ -1373,6 +1373,16 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 }
 @media(max-width:719px) and (max-height:430px){.title .logo .tag{display:none}}
 
+/* ---------- 3D pictures on (src/dungeon3d.js): the drawn room, fighters and dice step aside; words, bars and marks stay ---------- */
+.g3d{display:block}
+html.d3 :is(.stage,.scene)>.bg>svg,html.d3 .unit :is(.spr,.shadow,.ward),html.d3 .title :is(.heroT,.foeT)>.spr,html.d3 .bigdie>*,html.d3 .hpick .hs>svg{display:none}
+html.d3 .bigdie::after,html.d3 .tray .die::after,html.d3 .tray .die::before{display:none}
+html.d3 .tray .die .cube{visibility:hidden}html.d3 .tray .die .f i.on{visibility:hidden}
+html.d3 .tray{position:relative}html.d3 .dice{position:relative}
+html.d3 .stage:not(.hurtflash) .vig{background:radial-gradient(ellipse at 50% 52%,transparent 58%,#05040a88 100%)}
+.hpick .hs img{display:block;width:100%;height:100%}
+html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(#07060cc0,#07060c70 42%,#07060c00 62%)}
+
 </style>
 </head>
 <body>
@@ -4411,6 +4421,291 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script id="look3d">
+/* Loads the shared 3D kernel after the page is already usable, then calls back. Each game bundles this file.
+ * G3DLoad(fn): fn() runs once 3D can be used. It never runs where WebGL 2 is missing, too slow, or switched off
+ * (?flat in the address, or localStorage gamebox:flat = 1): the game then simply keeps its drawn 2D picture. */
+(function (root) {
+  'use strict';
+  var wait = [], asked = false, doc = root.document;
+  function go() { if (!root.G3D || !root.G3D.supported()) { wait = []; return; } var w = wait; wait = []; w.forEach(function (f) { try { f(); } catch (e) { if (root.console) console.warn('3D off:', e && e.message, e && e.stack); } }); }
+  function off() { try { return !root.WebGL2RenderingContext || /[?&#]flat\b/.test(root.location.search + root.location.hash) || root.localStorage.getItem('gamebox:flat') === '1'; } catch (e) { return !root.WebGL2RenderingContext; } }
+  root.G3DLoad = function (fn, src) {
+    if (!doc || !doc.createElement || off()) return; wait.push(fn);
+    if (root.G3D) { go(); return; }
+    if (asked) return; asked = true; root.addEventListener('g3dready', go);
+    if (doc.getElementById('g3d-inline')) return;   // the CrazyGames build carries the kernel inside the page
+    var s = doc.createElement('script'); s.src = src || '../3d/g3d.js'; s.async = true; (doc.head || doc.body).appendChild(s);
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+/* 작은 게임 상자 3D — props the games share, sculpted in code: trees, stones, flames, small helpers. Bundled into each game after load.js.
+ * Models stand on y = 0 and look towards +z. Call G3P.use() once G3D is there. */
+(function (root) {
+  'use strict';
+  var K = null, G = null, TAU = Math.PI * 2, P = {};
+  P.use = function () { G = root.G3D; K = P.K = G.M; return P; };
+  P.range = function (n, f) { for (var i = 0; i < n; i++) f(i, i / n * TAU); };
+  P.shade = function (c, k) { return new G.T.Color(c).multiplyScalar(k); };
+  P.mix = function (a, b, k) { return new G.T.Color(a).lerp(new G.T.Color(b), k); };
+  P.still = function () { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); };
+  var LEAF = [.85, 0, 0, .35];
+  P.pine = function (b, x, y, z, s, leaf, seed, snow) {
+    b.at(x, y, z, function () {
+      b.cyl(.06, .11, .6, { at: [0, .2, 0], c: '#5a4230', seg: 6 });
+      [0, 1, 2, 3].forEach(function (i) { b.cone(.6 - i * .13, .62, { at: [0, .6 + i * .33, 0], rot: [.04 * Math.sin(seed + i), i * .9 + seed, 0], c: leaf[0], c2: snow && i ? snow : leaf[1], m: [.88, 0, 0, .08 + i * .12], seg: 9, flat: true }); });
+      if (snow) b.cone(.2, .26, { at: [0, 1.82, 0], c: snow, m: [.7, 0, 0, .5], seg: 9 });
+    }, 0, seed, 0, s);
+  };
+  P.tree = function (b, x, y, z, s, leaf, seed) {
+    b.at(x, y, z, function () {
+      b.tube([[0, -.1, 0], [.04, .3, .02], [-.02, .62, 0]], .075, { c: '#6a4c34', seg: 5 }); b.tube([[.02, .4, 0], [.2, .6, .05]], .035, { c: '#6a4c34', seg: 3, sides: 5 });
+      [[0, .98, 0, .42], [.3, .78, .1, .28], [-.28, .82, -.05, .27], [.05, .84, .28, .24], [.1, 1.22, -.08, .25]].forEach(function (q) { b.ball(q[3], { at: [q[0], q[1], q[2]], c: leaf[0], c2: leaf[1], m: LEAF, jit: .2, seg: 9, flat: true }); });
+    }, 0, seed, 0, s);
+  };
+  P.dead = function (b, x, y, z, s, seed, c) {
+    b.at(x, y, z, function () { c = c || '#4a3a38'; b.tube([[0, -.1, 0], [.06, .5, .02], [-.05, 1.05, 0], [.1, 1.6, .05]], .08, { c: c, seg: 7, sides: 6 }); b.tube([[0, .6, 0], [.35, .95, .1], [.4, 1.3, .1]], .04, { c: c, seg: 5, sides: 5 }); b.tube([[-.02, .85, 0], [-.35, 1.1, -.05], [-.5, 1.45, 0]], .035, { c: c, seg: 5, sides: 5 }); }, 0, seed, 0, s);
+  };
+  P.tuft = function (b, x, y, z, s, c, seed, c2) { P.range(4, function (i, a) { a += seed; b.cone(.024 * s, .22 * s, { at: [x + Math.cos(a) * .045 * s, y + .1 * s, z + Math.sin(a) * .045 * s], rot: [Math.sin(a) * .4, 0, -Math.cos(a) * .4], c: c, c2: c2, m: [.8, 0, 0, .5], seg: 4 }); }); };
+  P.flower = function (b, x, y, z, s, c) { b.cyl(.01 * s, .012 * s, .2 * s, { at: [x, y + .1 * s, z], c: '#5fae5a', m: [.8, 0, 0, .3], seg: 4 }); P.range(5, function (i, a) { b.ball(.04 * s, { at: [x + Math.cos(a) * .045 * s, y + .21 * s, z + Math.sin(a) * .045 * s], s: [1, .45, 1], c: c, m: K.soft, seg: 5 }); }); b.ball(.028 * s, { at: [x, y + .225 * s, z], c: '#fff0a0', m: K.glow, seg: 5 }); };
+  P.shroom = function (b, x, y, z, s, c) { b.cyl(.05 * s, .07 * s, .24 * s, { at: [x, y + .12 * s, z], c: '#e8dcc8', m: K.satin, seg: 8 }); b.ball(.19 * s, { at: [x, y + .22 * s, z], t1: Math.PI / 2, s: [1, .85, 1], c: c, m: [.4, 0, .4, 0], seg: 12 }); P.range(4, function (i, a) { b.ball(.03 * s, { at: [x + Math.cos(a) * .1 * s, y + .33 * s, z + Math.sin(a) * .1 * s], c: '#ffffff', m: K.soft, seg: 5 }); }); };
+  P.log = function (b, x, y, z, len, r, ry, c, rz) { b.at(x, y, z, function () { b.cyl(r, r * 1.08, len, { rot: [0, 0, Math.PI / 2], c: c || '#5a3a26', seg: 9, m: K.clay, jit: .05 }); [-1, 1].forEach(function (k) { b.cyl(r * .86, r * .86, .02, { at: [k * len / 2, 0, 0], rot: [0, 0, Math.PI / 2], c: '#c89a66', seg: 9, m: K.clay }); b.cyl(r * .45, r * .45, .03, { at: [k * len / 2, 0, 0], rot: [0, 0, Math.PI / 2], c: '#9a6a40', seg: 8, m: K.clay }); }); }, 0, ry || 0, rz || 0); };
+  P.fence = function (b, x, y, z, w, ry, c) { b.at(x, y, z, function () { [-.5, 0, .5].forEach(function (k) { b.box(.1, .62, .1, { at: [k * w, .28, 0], c: c || '#7a563a', r: .02 }); }); [.2, .44].forEach(function (h) { b.box(w * 1.12, .07, .05, { at: [0, h, .05], c: c || '#8c6644', r: .015 }); }); }, 0, ry || 0); };
+  // one tongue of a cartoon flame, white so every copy can be tinted; it shines by itself and takes no light (metal 1); the tip sways by itself
+  P.flame = function (b) { b.lathe([[0, 0], [.3, .02], [.47, .16], [.5, .32], [.42, .52], [.27, .72], [.14, .88], [.05, 1], [0, 1.08]], { seg: 14, c: '#ffffff', m: [1, 1, .33, 1] }); };
+  // the ring of stones and crossed logs under a fire
+  P.hearth = function (b, r) {
+    r = r || 1; P.range(11, function (i, a) { b.rock(r * (.17 + (i % 3) * .025), { at: [Math.cos(a) * r, r * .08, Math.sin(a) * r], s: [1.1, .85, 1], c: i % 2 ? '#6c6470' : '#857a80', c2: '#b6a89c', seed: i + 3 }); });
+    b.cyl(r * .86, r * .9, .05, { at: [0, .01, 0], c: '#1c1414', seg: 18 }); P.range(3, function (i, a) { P.log(b, 0, r * (.16 + i * .06), 0, r * 1.45, r * .11, a * .5 + .3, '#4a2c1e', .07 * (i - 1)); });
+    P.range(8, function (i, a) { b.rock(r * .09, { at: [Math.cos(a * 1.7) * r * .5, r * .07, Math.sin(a * 1.7) * r * .5], c: '#ff6a2a', m: K.glow, seed: i }); });
+  };
+  // a CPU model { v: [[x, y, z, part]], f: [{ v: [index...], c: '#hex' or [r, g, b], m: material }] } -> one smooth-shaded geometry per part,
+  // each moved so that its joint (pivot of the part) sits at 0,0,0
+  P.fromFaces = function (model, mat, pivots) {
+    var parts = {}, out = {}, q = new G.T.Color(), crease = .55;
+    model.f.forEach(function (f) { var v = f.v.map(function (i) { return model.v[i]; }), k = v[0][3] || 'body', p = parts[k] || (parts[k] = { faces: [], at: {} }), n = [0, 0, 0], i;
+      for (i = 0; i < v.length; i++) { var a = v[i], b = v[(i + 1) % v.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); }
+      var l = Math.hypot(n[0], n[1], n[2]); if (l < 1e-6) return; var F = { v: v, n: [n[0] / l, n[1] / l, n[2] / l], w: l, f: f }; p.faces.push(F); v.forEach(function (a) { var h = Math.round(a[0] * 50) + ',' + Math.round(a[1] * 50) + ',' + Math.round(a[2] * 50); (p.at[h] || (p.at[h] = [])).push(F); });
+    });
+    Object.keys(parts).forEach(function (k) {
+      var p = parts[k], P0 = pivots && pivots[k] || [0, 0, 0], pos = [], nor = [], col = [], mt = [], idx = [];
+      p.faces.forEach(function (F) {
+        var base = pos.length / 3, c = mat(F.f), m = c.m; if (Array.isArray(c.c)) q.setRGB(c.c[0] / 255, c.c[1] / 255, c.c[2] / 255, 'srgb'); else q.set(c.c);
+        F.v.forEach(function (a) { var h = Math.round(a[0] * 50) + ',' + Math.round(a[1] * 50) + ',' + Math.round(a[2] * 50), x = 0, y = 0, z = 0; p.at[h].forEach(function (o) { if (o.n[0] * F.n[0] + o.n[1] * F.n[1] + o.n[2] * F.n[2] > crease) { x += o.n[0] * o.w; y += o.n[1] * o.w; z += o.n[2] * o.w; } }); var l = Math.hypot(x, y, z) || 1;
+          pos.push(a[0] - P0[0], a[1] - P0[1], a[2] - P0[2]); nor.push(x / l, y / l, z / l); col.push(q.r, q.g, q.b); mt.push(m[0] * 255, m[1] * 255, m[2] * 255, 0); });
+        for (var i = 1; i < F.v.length - 1; i++) idx.push(base, base + i, base + i + 1);
+      });
+      var g = new G.T.BufferGeometry(); g.setAttribute('position', new G.T.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new G.T.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('color', new G.T.BufferAttribute(new Float32Array(col), 3)); g.setAttribute('aMat', new G.T.BufferAttribute(new Uint8Array(mt), 4, true)); g.setIndex(idx); g.computeBoundingSphere(); out[k] = g;
+    });
+    return out;
+  };
+  // colours of a ground: fn(x, z, colour) changes the colour of each point
+  P.paint = function (geo, fn) { var p = geo.attributes.position, c = geo.attributes.color, q = new G.T.Color(); for (var i = 0; i < p.count; i++) { q.setRGB(c.getX(i), c.getY(i), c.getZ(i)); fn(p.getX(i), p.getZ(i), q, p.getY(i)); c.setXYZ(i, q.r, q.g, q.b); } return geo; };
+  // smooth value noise, about -1..1
+  P.wave = function (x, z) { return (Math.sin(x * .9 + Math.sin(z * .7) * 1.3) + Math.sin(z * 1.1 - x * .35 + 1.7) + Math.sin((x + z) * .53 + 4)) / 3; };
+  // runs draw(now) while the element has class "on" and the page is visible; about `fps` pictures a second
+  P.watch = function (el, draw, fps) {
+    var going = false, last = 0, gap = 1000 / (fps || 40) - 4, doc = root.document;
+    function live() { return el.classList.contains('on') && !doc.hidden; }
+    function tick(now) { if (!live()) { going = false; return; } root.requestAnimationFrame(tick); if (now - last < gap) return; last = now; draw(now); }
+    function go() { if (!going && live()) { going = true; root.requestAnimationFrame(tick); } }
+    new root.MutationObserver(go).observe(el, { attributes: true, attributeFilter: ['class'] }); doc.addEventListener('visibilitychange', go); go(); return go;
+  };
+  // lays the 3D canvas exactly under an element's box, as its first child; returns [w, h] and calls size only on change
+  P.under = function (S, host, css) { var w = Math.max(2, host.clientWidth), h = Math.max(2, host.clientHeight), k = w + 'x' + h; if (S.canvas.parentNode !== host) { host.insertBefore(S.canvas, host.firstChild); S.at = ''; } if (S.at !== k) { S.at = k; S.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;' + (css || ''); S.size(w, h); return 2; } return 1; };
+  root.G3P = P;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+/* 주사위 던전 3D — the dungeon room, the fighters and the dice as real 3D models. The engine, the saves, the timing, the taps and every
+ * word stay in engine.js and ui.js; this file only looks at where the page put the hero, the foe and the dice, and draws them there.
+ * The camera never moves and nothing shakes. Without WebGL 2 (or with ?flat) none of it runs and the drawn picture stays. */
+(function (root) {
+  'use strict';
+  var P = root.G3P, doc = root.document, G, M, S = null, T = null, TAU = Math.PI * 2, D3 = { on: false, stage: null }, DIST = 12, EYE = 4;
+  var pools = {}, tray = {}, geos = {}, pics = {}, v = {}, host = null, then = 0, going = false, m0, m1, unit = { hero: { d: 1 }, foe: { d: -1 } }, dice = [], until = 0, trayGoing = false, watcher = null, lit = 0, lamps = [], sizes = '';
+  function hash(n) { var q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }
+  function lerp(a, b, k) { return a + (b - a) * k; } function clamp(x) { return Math.max(0, Math.min(1, x)); }
+  function pool(k, max, f, o) { return pools[k] || (pools[k] = S.pool(G.make(f), max, o)); }
+
+  root.G3DLoad && root.G3DLoad(function () {
+    G = root.G3D; M = G.M; P.use(); m0 = new G.T.Matrix4(); m1 = new G.T.Matrix4();
+    S = D3.stage = new G.Stage({ fov: 30, quads: 500, shadow: 7, sky: ['#2a3a4a', '#4a4a50', '#1a1614'], onLost: off });
+    T = D3.tray = new G.Stage({ fov: 16, quads: 60, shadow: 0, pace: false, grain: .5, sky: ['#fff4e0', '#c8b8a8', '#5a4a50'], sunColor: '#fff6e4', sunPower: 1.7, sunDir: [-.5, .9, .8], hemi: 1, envPower: .75, back: null, rim: '#ffe8c0', onLost: off });
+    room(); S.size(64, 64); T.size(64, 64); fit(360, 300, 240, 43); mood(1);
+    tray.die = T.pool(G.make(body), 9, { shadow: false }); tray.pip = T.pool(G.make(pips), 9, { shadow: false }); pool('die', 1, body); pool('pip', 1, pips); lamps = [-1, 1].map(function (k) { return S.point('#ffb060', 14, 9, k * 1.95, 3.4, -2.2); });
+    Promise.all([S.warm(), T.warm()]).then(function () { if (S.lost || T.lost) return; D3.on = true; doc.documentElement.classList.add('d3'); D3.enter(); });
+  }, '3d/g3d.js');
+  function off() { if (!D3.on) return; D3.on = false; doc.documentElement.classList.remove('d3'); S.canvas.remove(); T.canvas.remove(); doc.querySelectorAll('.hs>img').forEach(function (i) { i.remove(); }); }
+
+  // ------------------------------------------------------------ the room, built from pieces 5.8 wide
+  var PIECE = 5.8, BACK = -3.4;
+  var ZONE = [null,
+    { wall: '#636e68', floor: '#878c80', sky: ['#31463c', '#5c7054', '#1c241c'], fog: '#1a2620', sun: '#e4f0cc', lamp: '#ffb45c', rim: '#8ac88a', mist: '#7ae08a', cloth: '#4f8a4a' },
+    { wall: '#62667c', floor: '#80849a', sky: ['#2c3264', '#565c90', '#1a1a34'], fog: '#1a1c38', sun: '#dce4ff', lamp: '#7ab0ff', rim: '#8a9cff', mist: '#8a9cff', cloth: '#4a58b0' },
+    { wall: '#75605a', floor: '#8c7a74', sky: ['#4a2420', '#a04a30', '#2a100c'], fog: '#2c100c', sun: '#ffdcc0', lamp: '#ff7a34', rim: '#ff8a50', mist: '#ff6a2a', cloth: '#b03a28' },
+    { wall: '#706078', floor: '#857a90', sky: ['#40265c', '#7a4a90', '#20102c'], fog: '#251232', sun: '#ffeccc', lamp: '#ffae48', rim: '#d090ff', mist: '#d07aff', cloth: '#8a34a0' }];
+  function mood(z) { if (lit === z) return; lit = z; var L = ZONE[z]; S.light({ sky: L.sky, fog: [L.fog, DIST + 1.5, DIST + 13], back: L.fog, sunColor: L.sun, sunPower: 2.5, sunDir: [-.35, .75, .95], hemi: 1.35, rim: L.rim, exposure: 1.12, envPower: .8, shadow: 7 }); S.aim(G.V(0, .8, -.6), 7); lamps.forEach(function (l) { l.color.set(P.mix(L.lamp, '#ffe8d0', .45)); }); }
+  function room() {
+    pool('wall', 9, function (b) { for (var r = 0; r < 19; r++) for (var i = 0; i < 6; i++) { var h = hash(r * 7.3 + i * 3.1), w = PIECE / 6, k = Math.max(.24, 1.02 - r * .046) * (.84 + h * .24); b.box(w - .05, .47, .5 + h * .16, { at: [(i - 2.5) * w + (r % 2 ? w / 4 : -w / 4), .24 + r * .52, 0], c: P.shade('#ffffff', k * .8), c2: P.shade('#ffffff', k), m: [.92, 0, 0, 0], r: .06, jit: .02, seed: r * 9 + i }); } b.box(PIECE + 1, 10, .2, { at: [0, 5, -.2], c: '#1c1c20' }); }, { shadow: false });
+    pool('floor', 9, function (b) { for (var r = 0; r < 9; r++) for (var i = 0; i < 4; i++) { var h = hash(r * 5.7 + i * 11.3 + 2), w = PIECE / 4; b.box(w - .06, .3, 1.12, { at: [(i - 1.5) * w + (r % 2 ? w / 3 : 0), -.17 + h * .05, -3 + r * 1.18], rot: [0, 0, (h - .5) * .014], c: P.shade('#ffffff', .62 + h * .2), c2: P.shade('#ffffff', .84 + h * .18), m: [.72, 0, 0, 0], r: .05 }); } b.box(PIECE + 1, .1, 12, { at: [0, -.26, 1.6], c: '#18181c' }); }, { shadow: false });
+    pool('pier', 10, function (b) { b.box(1.05, .4, 1, { at: [0, .2, 0], c: '#b0b0b0', c2: '#ffffff', r: .07 }); b.box(.86, .22, .82, { at: [0, .5, 0], c: '#c8c8c8', c2: '#ffffff', r: .06 }); for (var i = 0; i < 9; i++) b.box(.68, .84, .64, { at: [0, 1.05 + i * .88, 0], c: P.shade('#ffffff', Math.max(.3, .95 - i * .08)), c2: P.shade('#ffffff', Math.max(.34, 1.02 - i * .08)), r: .08, m: [.85, 0, 0, 0] }); });
+    pool('gate', 1, function (b) { b.box(2.1, 3, .1, { at: [0, 1.3, .06], c: '#08070c' }); b.cyl(1.05, 1.05, .1, { at: [0, 2.7, .06], rot: [Math.PI / 2, 0, 0], c: '#08070c', seg: 26 }); [-1, 1].forEach(function (k) { b.box(.72, .34, .9, { at: [k * 1.3, .17, .1], c: '#b8b8b8', c2: '#ffffff', r: .06 }); for (var i = 0; i < 4; i++) b.box(.54 + i % 2 * .1, .56, .66, { at: [k * 1.3, .63 + i * .59, .1], c: P.shade('#ffffff', .8), c2: '#ffffff', r: .07, m: [.8, 0, 0, 0] }); }); for (var i = 0; i < 9; i++) { var a = Math.PI * (i + .5) / 9; b.box(i === 4 ? .58 : .5, i === 4 ? .8 : .62, i === 4 ? .86 : .66, { at: [Math.cos(a) * 1.32, 2.78 + Math.sin(a) * 1.32, .1], rot: [0, 0, a - Math.PI / 2], c: P.shade('#ffffff', .84), c2: '#ffffff', r: .07, m: [.8, 0, 0, 0] }); } [.95, 1.4].forEach(function (r, i) { b.box(r * 2, .16, .5, { at: [0, .08 - i * .02, .3 + i * .34], c: '#c0c0c0', c2: '#ffffff', r: .04 }); }); }, { shadow: false });
+    pool('bars', 1, function (b) { for (var i = -3; i < 4; i++) { b.cyl(.045, .045, 3.7, { at: [i * .28, 1.75, 0], c: '#4a4a58', c2: '#9a9aac', m: M.metal, seg: 8 }); } [.7, 1.7, 2.7].forEach(function (y) { b.box(2.05, .09, .07, { at: [0, y, .02], c: '#6a6a7a', m: M.metal, r: .02 }); }); });
+    pool('sconce', 10, function (b) { b.box(.26, .62, .1, { at: [0, -.1, -.2], c: '#4a3a34', c2: '#8a6a50', m: M.metal, r: .03 }); b.tube([[0, -.25, -.15], [0, -.32, .12], [0, -.08, .2]], .045, { c: '#8a6a50', m: M.metal }); b.lathe([[0, -.12], [.1, -.1], [.2, .06], [.23, .12], [.17, .1], [0, .06]], { at: [0, 0, .2], c: '#9a6c3c', c2: '#e8b870', m: M.brass, seg: 14 }); }); pool('fire', 20, P.flame, { shadow: false });
+    pool('banner', 8, function (b) { b.cyl(.04, .04, .95, { at: [0, .02, 0], rot: [0, 0, Math.PI / 2], c: '#e8c070', m: M.brass, seg: 8 }); b.plate([[-.38, 0], [.38, 0], [.38, -1.45], [0, -1.85], [-.38, -1.45]], .04, { c: '#ffffff', m: [.8, 0, 0, .12] }); }, { shadow: false });
+    pool('crest', 8, function (b) { b.star(4, .24, .1, .05, { at: [0, -.72, .05], c: '#ffe0a0', m: M.brass }); b.ring(.29, .03, { at: [0, -.72, .05], c: '#ffe0a0', m: M.brass, seg: 20 }); }, { shadow: false }); pool('chain', 4, function (b) { for (var i = 0; i < 16; i++) b.ring(.1, .03, { at: [0, i * .17, 0], rot: [0, i % 2 * Math.PI / 2, 0], s: [.75, 1.15, 1], c: '#8a8494', m: M.metal, seg: 10, sides: 5 }); b.ring(.16, .05, { at: [0, -.24, 0], c: '#a08c70', m: M.metal, seg: 14 }); });
+    var moss = function (b, x, z, s, k) { b.ball(.3 * s, { at: [x, .0, z], s: [1.5, .3, 1], c: '#3f6a34', c2: '#8cc060', m: M.leaf, jit: .2, seg: 10 }); P.tuft(b, x + .1, .04, z + .05, 1.6 * s, '#5a9a48', k, '#b8e080'); };
+    var PROP = {
+      1: [function (b) { b.rock(.42, { at: [0, .18, 0], c: '#59685a', c2: '#a8b89a', seed: 2 }); b.rock(.26, { at: [.5, .1, .16], c: '#59685a', c2: '#a8b89a', seed: 5 }); moss(b, -.35, .3, 1, 1); P.shroom(b, .15, .5, .1, 1.5, '#ff8a6a'); P.shroom(b, .42, .02, .45, 1.9, '#7affb0'); P.shroom(b, .7, 0, .3, 1.2, '#7affb0'); },
+        function (b) { b.cyl(.34, .4, .5, { at: [0, .25, 0], c: '#6a4a34', c2: '#a88058', seg: 11 }); b.cyl(.3, .3, .02, { at: [0, .51, 0], c: '#d8b888', seg: 14 }); [.1, .2].forEach(function (r) { b.ring(r, .012, { at: [0, .52, 0], rot: [Math.PI / 2, 0, 0], c: '#a07850', seg: 14 }); }); P.shroom(b, .38, .2, .22, 1.3, '#ffd06a'); P.shroom(b, -.42, 0, .2, 1.8, '#ff8a6a'); moss(b, .5, .2, 1, 3); }],
+      2: [function (b) { b.box(1.1, .6, .7, { at: [0, .3, 0], c: '#5a6088', c2: '#a0a8cc', r: .07 }); b.box(1.24, .16, .84, { at: [.05, .69, .04], rot: [0, .06, .03], c: '#7a80a8', c2: '#c4cbe8', r: .05 }); skull(b, .2, .95, .05, .5); },
+        function (b) { [[0, .5, 1.3, 0], [.32, .32, .8, -.35], [-.3, .34, .9, .3], [.1, .2, .5, -.7]].forEach(function (q) { b.gem(.16 * (q[1] + .7), q[2], { at: [q[0], q[1], 0], rot: [0, 0, q[3]], c: '#4a78e0', c2: '#c8e4ff', m: [.08, 0, .42, 0], seg: 6 }); }); b.rock(.3, { at: [0, .05, .1], s: [1.6, .7, 1], c: '#4a5078', c2: '#8088b0', seed: 3 }); skull(b, .6, .16, .35, .55); }],
+      3: [function (b) { b.box(.5, .5, .4, { at: [0, .25, 0], c: '#5a3a34', c2: '#8a5a4a', r: .06 }); b.box(.95, .2, .42, { at: [0, .62, 0], c: '#50505e', c2: '#b0b0c0', m: M.metal, r: .06 }); b.cone(.17, .5, { at: [.62, .62, 0], rot: [0, 0, -Math.PI / 2], c: '#8a8a9a', m: M.metal, seg: 10 }); b.box(.3, .17, .17, { at: [-.1, .84, 0], rot: [0, .5, 0], c: '#ff8a3a', m: M.glow, r: .03 }); },
+        function (b) { b.rock(.55, { at: [0, .15, 0], s: [1.2, .9, 1], c: '#4a2a26', c2: '#8a5044', seed: 4 }); [[.1, .55, .25], [-.25, .35, .4], [.4, .25, .38]].forEach(function (q, i) { b.rock(.13, { at: q, c: '#ff7a2a', c2: '#ffd070', m: M.glow, seed: i }); }); b.lathe([[0, 0], [.22, .02], [.26, .2], [.2, .3], [0, .27]], { at: [.8, 0, .2], c: '#3a3a48', c2: '#80808c', m: M.metal, seg: 14 }); b.cyl(.18, .18, .03, { at: [.8, .29, .2], c: '#ff9a3a', m: M.glow, seg: 14 }); }],
+      4: [function (b) { P.range(3, function (i, a) { b.lathe([[0, 0], [.2, 0], [.2, .07], [.14, .07], [.14, 0]], { at: [Math.cos(a) * .4, i * .02, Math.sin(a) * .25], c: '#ffcf50', m: M.brass, seg: 14 }); }); b.ball(.5, { at: [0, -.12, 0], t1: 1.5, s: [1.3, .8, 1], c: '#e0a030', c2: '#ffe48a', m: M.brass, seg: 16, jit: .12, flat: true }); b.gem(.13, .3, { at: [.2, .38, .2], rot: [.4, 0, .5], c: '#e0407a', c2: '#ffb0d0', m: [.06, 0, .3, 0] }); b.gem(.1, .24, { at: [-.3, .3, .3], rot: [.2, 0, -.6], c: '#30b0e0', c2: '#c0f4ff', m: [.06, 0, .3, 0] }); },
+        function (b) { b.lathe([[0, 0], [.34, 0], [.36, .08], [.12, .16], [.09, .7], [.14, .84], [.36, 1.02], [.4, 1.1], [.3, 1.06], [0, 1]], { c: '#a87ab8', c2: '#f0d8a0', m: M.satin, seg: 18 }); b.ball(.17, { at: [0, 1.2, 0], c: '#d08aff', m: M.glow, seg: 12 }); }] };
+    for (var z = 1; z < 5; z++) PROP[z].forEach(function (f, i) { pool('p' + z + i, 6, f); });
+    pool('vine', 6, function (b) { [[0, 0, 2.4], [.3, .05, 1.6], [-.32, .05, 1.9]].forEach(function (q, k) { var pts = []; for (var i = 0; i < 6; i++) pts.push([q[0] + Math.sin(i * 1.4 + k) * .09, -i * q[2] / 5, q[1]]); b.tube(pts, .03, { c: '#3a5a30', seg: 16, sides: 5 }); for (i = 1; i < 14; i++) b.ball(.085, { at: [q[0] + Math.sin(i * 1.9 + k) * .13, -i * q[2] / 14, q[1] + .05], s: [1, .7, .5], c: '#4a8a3c', c2: '#a0d86a', m: [.7, 0, 0, .3], seg: 6 }); }); }, { shadow: false });
+    pool('crack', 6, function (b) { b.tube([[-1.3, 0, .1], [-.6, 0, -.15], [0, 0, .12], [.5, 0, -.1], [1.3, 0, .05]], .035, { s: [1, .4, 1], c: '#ff7a2a', m: M.glow, sides: 4, seg: 5 }); b.tube([[0, 0, .12], [.2, 0, .6], [.05, 0, 1]], .028, { s: [1, .4, 1], c: '#ff9a3a', m: M.glow, sides: 4, seg: 3 }); }, { shadow: false });
+    pool('carpet', 1, function (b) { b.box(2.2, .03, 9, { at: [0, .03, 1.4], c: '#4c1658', c2: '#6c2474', m: [.95, 0, 0, 0], r: .01 }); [-1, 1].forEach(function (k) { b.box(.1, .035, 9, { at: [k * .95, .035, 1.4], c: '#ffd070', m: M.satin, r: .01 }); }); }, { shadow: false });
+  }
+  function skull(b, x, y, z, s) { b.at(x, y, z, function () { b.ball(.34, { s: [1, .95, .95], c: '#d8ccb0', c2: '#fff8e4', m: M.satin, seg: 16 }); b.box(.36, .2, .3, { at: [0, -.28, .1], c: '#e8dcc0', m: M.satin, r: .06 }); [-1, 1].forEach(function (k) { b.ball(.1, { at: [k * .13, .0, .28], s: [1, 1.15, .5], c: '#1a1420', seg: 10 }); }); b.cone(.04, .08, { at: [0, -.12, .33], c: '#1a1420', seg: 4 }); [-.1, 0, .1].forEach(function (k) { b.box(.015, .1, .02, { at: [k, -.3, .26], c: '#6a5a50', r: 0 }); }); }, 0, .2, 0, s); }
+
+  // ------------------------------------------------------------ fighters: feet on y = 0, about 2 tall, looking to +z. arm: the right arm with its weapon, hung at the shoulder
+  var SKIN = '#ffd6b4', GOLD = '#f0b848', STEEL = '#b4c0d0', DARK = '#262436', SHOULDER = [.36, 1.0, 0];
+  function man(b, o) {
+    var c = o.cloth, d = P.shade(c, .62), leg = o.leg || '#3a3448';
+    [-1, 1].forEach(function (k) { b.cyl(.12, .11, .32, { at: [k * .16, .3, 0], c: leg, seg: 10 }); b.ball(.16, { at: [k * .17, .1, .06], s: [.85, .72, 1.25], c: o.boot || '#4a3024', c2: P.mix(o.boot || '#4a3024', '#ffffff', .25), m: M.satin, seg: 12 }); });
+    b.lathe(o.robe ? [[0, .06], [.46, .06], [.47, .12], [.36, .5], [.29, .78], [.32, .98], [.2, 1.12], [0, 1.14]] : [[0, .34], [.35, .34], [.37, .42], [.3, .7], [.33, .98], [.2, 1.12], [0, 1.14]], { c: d, c2: c, m: o.armor ? M.metal : M.clay, seg: 22, s: [1, 1, .82] });
+    b.ring(.31, .05, { at: [0, .64, 0], rot: [Math.PI / 2, 0, 0], s: [1, .84, 1.2], c: '#5a3a28', m: M.satin, seg: 22 }); b.box(.16, .14, .06, { at: [0, .64, .28], c: GOLD, m: M.brass, r: .02 });
+    b.tube([[-.3, 1, 0], [-.47, .82, .06], [-.44, .64, .3]], .1, { c: d, c2: c, m: o.armor ? M.metal : M.clay, seg: 10, sides: 9 }); b.ball(.105, { at: [-.44, .62, .34], c: o.glove || SKIN, m: M.satin, seg: 10 });
+    if (o.pads) [-1, 1].forEach(function (k) { b.ball(.19, { at: [k * .36, 1.04, 0], s: [1, .8, 1], c: o.pads, c2: P.mix(o.pads, '#ffffff', .4), m: M.metal, seg: 14 }); });
+    if (o.bone) skull(b, 0, 1.52, 0, 1.16); else {
+      b.ball(.4, { at: [0, 1.5, 0], s: [1, .95, .93], c: P.shade(SKIN, .88), c2: SKIN, m: [.55, 0, .03, 0], seg: 24 }); if (!o.mask) { b.eyes(.145, 1.5, .345, .058, { tall: 1.35 }); [-1, 1].forEach(function (k) { b.box(.13, .03, .03, { at: [k * .15, 1.62, .345], rot: [0, 0, k * (o.angry ? .35 : -.12)], c: o.hair || '#5a3a2a', r: .01 }); b.ball(.05, { at: [k * .24, 1.4, .3], s: [1, .6, .4], c: '#f08a78', seg: 8 }); }); b.ball(.04, { at: [0, 1.43, .385], c: '#e09a78', seg: 8 }); b.tube([[-.05, 1.345, .35], [0, 1.33, .36], [.05, 1.345, .35]], .013, { c: '#8a4038', seg: 5, sides: 4 }); }
+    }
+  }
+  function arm(b, o, tool) { b.tube([[-.04, 0, 0], [.14, -.16, .08], [.12, -.32, .32]], .1, { c: P.shade(o.cloth, .62), c2: o.cloth, m: o.armor ? M.metal : M.clay, seg: 10, sides: 9 }); b.ball(.11, { at: [.12, -.33, .36], c: o.glove || (o.bone ? '#e8dcc0' : SKIN), m: M.satin, seg: 10 }); if (tool) b.at(.12, -.33, .38, function () { tool(b); }, .35, 0, -.12); }
+  function sword(b) { b.cyl(.035, .035, .28, { at: [0, -.04, 0], c: '#5a3424', seg: 8 }); b.ball(.055, { at: [0, -.2, 0], c: GOLD, m: M.brass, seg: 9 }); b.box(.36, .07, .09, { at: [0, .13, 0], c: GOLD, m: M.brass, r: .025 }); b.plate([[-.075, 0], [.075, 0], [.065, .95], [0, 1.12], [-.065, .95]], .035, { at: [0, .16, 0], c: '#dce8f4', m: [.2, .65, .06, 0], bevel: .015 }); b.box(.02, .8, .055, { at: [0, .6, 0], c: '#8aa0b8', m: M.metal, r: .005 }); }
+  function shield(b, c, x) { b.at(x || -.46, .72, .42, function () { var o = [[-.3, .32], [0, .38], [.3, .32], [.28, -.06], [0, -.42], [-.28, -.06]]; b.plate(o, .09, { c: GOLD, m: M.brass }); b.plate(o.map(function (p) { return [p[0] * .82, p[1] * .82]; }), .06, { at: [0, 0, .05], c: P.shade(c, .8), c2: c, m: M.satin }); b.star(4, .16, .06, .05, { at: [0, .02, .1], c: '#fff0c0', m: M.brass }); }, 0, -.3); }
+  function hair(b, c, c2) { b.ball(.425, { at: [0, 1.54, -.04], t1: 1.6, rot: [-.35, 0, 0], c: c, c2: c2, m: M.satin, seg: 20 }); for (var i = 0; i < 5; i++) b.cone(.1, .24, { at: [(i - 2) * .13, 1.78 - Math.abs(i - 2) * .04, .24], rot: [2.2, 0, (i - 2) * .25], c: c, c2: c2, m: M.satin, seg: 7 }); }
+  function helm(b, c, dark) { b.ball(.44, { at: [0, 1.53, 0], c: P.shade(c, .75), c2: P.mix(c, '#ffffff', .35), m: M.metal, seg: 24 }); b.box(.56, .1, .12, { at: [0, 1.52, .37], c: '#0c0a12', r: .03 }); b.box(.07, .46, .1, { at: [0, 1.44, .41], c: dark ? '#6a5a48' : GOLD, m: M.brass, r: .02 }); [-1, 1].forEach(function (k) { b.ball(.035, { at: [k * .14, 1.52, .43], c: dark ? '#ff7a4a' : '#a8f0ff', m: M.glow, seg: 8 }); }); b.ring(.435, .035, { at: [0, 1.6, 0], rot: [Math.PI / 2, 0, 0], c: dark ? '#6a5a48' : GOLD, m: M.brass, seg: 24 }); }
+  function hood(b, c, c2) { b.ball(.47, { at: [0, 1.54, -.07], t1: 1.75, rot: [-.55, 0, 0], c: c, c2: c2, m: M.clay, seg: 22 }); b.cone(.2, .42, { at: [0, 1.86, -.3], rot: [-1.1, 0, 0], c: c, c2: c2, m: M.clay, seg: 12 }); b.ring(.3, .1, { at: [0, 1.13, 0], rot: [Math.PI / 2, 0, 0], c: c, m: M.clay, seg: 20 }); }
+  function cape(b, c, c2) { b.plate([[-.34, 1.08], [.34, 1.08], [.56, .16], [.2, .08], [-.2, .12], [-.56, .16]], .05, { at: [0, 0, -.32], rot: [.16, 0, 0], c: c, c2: c2, m: [.85, 0, 0, .1] }); }
+  function staff(b, c, c2, orb) { b.tube([[0, -.75, 0], [.02, .1, 0], [-.02, .85, 0]], .04, { c: '#5a3a28', c2: '#a87a50', seg: 10, sides: 7 }); b.ring(.15, .035, { at: [0, .98, 0], c: GOLD, m: M.brass, seg: 16, arc: 5 }); if (orb) b.ball(.115, { at: [0, .98, 0], c: c, c2: c2, m: [.06, 0, .7, 0], seg: 14 }); }
+  function hat(b, c, c2, tip) { b.lathe([[0, 1.72], [.66, 1.7], [.67, 1.745], [.36, 1.8], [.34, 1.95], [.2, 2.25], [0, 2.3]], { c: c, c2: c2, m: M.clay, seg: 24 }); if (tip) b.tube([[0, 2.2, 0], [.04, 2.5, -.04], [.2, 2.68, -.02]], .1, { c: c2, seg: 10, sides: 8 }); }
+  function fur(b, pts, c, c2) { pts.forEach(function (q, i) { b.cone(q[3], q[4], { at: [q[0], q[1], q[2]], rot: [q[5] || 0, 0, q[6] || 0], c: c, c2: c2, m: M.clay, seg: 6 }); }); }
+  var W = {
+    hero: { arm: 1, o: { cloth: '#2f9c94', boot: '#6a4028' }, f: function (b, o) { man(b, o); hair(b, '#7a4a2c', '#c8884c'); cape(b, '#a8322c', '#e85a48'); b.ring(.27, .09, { at: [0, 1.12, 0], rot: [Math.PI / 2, 0, 0], c: '#e85a48', m: M.clay, seg: 18 }); shield(b, '#2f7ab0'); }, a: function (b, o) { arm(b, o, sword); } },
+    guardian: { arm: 1, o: { cloth: '#8098c0', armor: 1, glove: STEEL, pads: STEEL, mask: 1 }, f: function (b, o) { man(b, o); helm(b, '#a8b8d0'); b.tube([[0, 1.95, .2], [0, 2.2, 0], [0, 2.05, -.35], [0, 1.7, -.5]], .1, { c: '#d84a44', c2: '#ff8a78', m: M.clay, seg: 14, sides: 8 }); shield(b, '#2f5ac0', -.5); }, a: function (b, o) { arm(b, o, function () { b.cyl(.035, .035, 1.2, { at: [0, .3, 0], c: '#7a4a30', seg: 8 }); b.ball(.19, { at: [0, .95, 0], c: STEEL, m: M.metal, seg: 14 }); P.range(8, function (i, a) { b.cone(.05, .13, { at: [Math.cos(a) * .2, .95, Math.sin(a) * .2], rot: [Math.sin(a) * 1.57, 0, -Math.cos(a) * 1.57], c: '#e8f0ff', m: M.metal, seg: 7 }); }); }); } },
+    gambler: { arm: 1, o: { cloth: '#8a44b8', hair: '#2a2030', boot: '#2a2030' }, f: function (b, o) { man(b, o); hair(b, '#2a2030', '#5a4668'); b.lathe([[0, 1.74], [.56, 1.76], [.58, 1.8], [.36, 1.82], [.35, 2.16], [.37, 2.2], [0, 2.21]], { c: '#2c2438', c2: '#5a4870', m: M.satin, seg: 24 }); b.ring(.36, .045, { at: [0, 1.87, 0], rot: [Math.PI / 2, 0, 0], c: '#e04a5a', m: M.satin, seg: 24 }); [-1, 1].forEach(function (k) { b.cone(.1, .18, { at: [k * .1, 1.08, .28], rot: [0, 0, k * 1.57], c: '#ffd060', m: M.satin, seg: 8 }); }); cape(b, '#3a2050', '#6a3a90'); }, a: function (b, o) { arm(b, o, function () { b.at(0, .26, .05, function () { die3(b, '#fffaf0', '#c02a48'); }, .3, .5, .2, .4); }); } },
+    alchemist: { arm: 1, o: { cloth: '#4aa468', robe: 1, hair: '#e8e0d0', boot: '#5a4030' }, f: function (b, o) { man(b, o); hood(b, '#2c7048', '#5ab87a'); [-1, 1].forEach(function (k) { b.ring(.11, .03, { at: [k * .145, 1.5, .37], c: GOLD, m: M.brass, seg: 16 }); }); b.ball(.2, { at: [0, 1.24, .28], s: [1.1, 1.1, .6], c: '#e8e0d0', c2: '#ffffff', m: M.clay, jit: .1, seg: 12 }); [['#ff6a8a', -.16], ['#ffd050', 0], ['#5ac8ff', .16]].forEach(function (q) { b.cyl(.04, .05, .15, { at: [q[1], .52, .33], c: q[0], m: [.08, 0, .4, 0], seg: 8 }); }); }, a: function (b, o) { arm(b, o, function () { b.lathe([[0, 0], [.17, .02], [.22, .16], [.17, .3], [.06, .38], [.06, .52], [.08, .54]], { c: '#7aff8a', c2: '#e0ffc0', m: [.06, 0, .5, 0], seg: 16 }); b.cyl(.06, .05, .1, { at: [0, .58, 0], c: '#a87048', seg: 8 }); }); } },
+    bandit: { arm: 1, o: { cloth: '#8a5a3c', angry: 1, hair: '#2a2028' }, f: function (b, o) { man(b, o); hood(b, '#4a4048', '#7a6a74'); b.ball(.405, { at: [0, 1.46, .02], t0: 1.55, s: [1, .95, .95], c: '#a83838', c2: '#d85a50', m: M.clay, seg: 20 }); }, a: function (b, o) { arm(b, o, function () { b.cyl(.035, .035, .22, { c: '#3a2a20', seg: 8 }); b.plate([[-.08, 0], [.07, 0], [.16, .35], [.1, .72], [0, .4]], .035, { at: [0, .12, 0], c: '#dce8f4', m: M.metal }); }); } },
+    guard: { arm: 1, o: { cloth: '#5c6484', armor: 1, glove: '#70788c', pads: '#70788c', mask: 1 }, f: function (b, o) { man(b, o); helm(b, '#70788c', 1); [-1, 1].forEach(function (k) { b.cone(.09, .4, { at: [k * .42, 1.82, 0], rot: [0, 0, -k * .7], c: '#e8d8b0', m: M.satin, seg: 9 }); }); shield(b, '#7a3a50', -.5); }, a: function (b, o) { arm(b, o, function () { b.cyl(.04, .04, 1.9, { at: [0, .35, 0], c: '#5a3a2a', seg: 8 }); b.plate([[0, -.25], [.42, -.34], [.5, .02], [.38, .34], [0, .24]], .05, { at: [.03, 1, 0], c: '#c8d4e4', m: M.metal }); b.cone(.07, .36, { at: [0, 1.46, 0], c: '#dce8f4', m: M.metal, seg: 8 }); }); } },
+    knight: { arm: 1, o: { cloth: '#b07848', armor: 1, glove: '#9a6a44', pads: '#c88a54', mask: 1 }, f: function (b, o) { man(b, o); helm(b, '#b88456', 1); [-1, 1].forEach(function (k) { b.tube([[k * .38, 1.7, 0], [k * .6, 1.82, 0], [k * .62, 2.08, .05]], .07, { c: '#e8dcc0', m: M.satin, seg: 8, sides: 7 }); }); cape(b, '#5a3a34', '#8a5a48'); shield(b, '#8a4a30', -.5); }, a: function (b, o) { arm(b, o, sword); } },
+    archer: { arm: 1, o: { cloth: '#7a8a5c', bone: 1, glove: '#e8dcc0', boot: '#5a4a3a' }, f: function (b, o) { man(b, o); b.ball(.44, { at: [0, 1.6, -.06], t1: 1.4, rot: [-.5, 0, 0], c: '#5a6a44', c2: '#9ab070', m: M.clay, seg: 18 }); b.cyl(.12, .1, .7, { at: [.18, 1, -.34], rot: [0, 0, -.35], c: '#7a4a30', seg: 10 }); [0, .07, -.07].forEach(function (k) { b.cone(.05, .18, { at: [.33 + k, 1.45, -.34 + k * .4], rot: [0, 0, -.35], c: '#ff9a6a', seg: 5 }); }); }, a: function (b, o) { arm(b, o, function () { b.tube([[-.1, .72, -.12], [.02, .4, .12], [.02, 0, .18], [.02, -.4, .12], [-.1, -.72, -.12]], .04, { c: '#8a5230', c2: '#d89a5a', seg: 18, sides: 7 }); b.cyl(.008, .008, 1.44, { at: [-.1, 0, -.12], c: '#fff8e0', seg: 4 }); b.cyl(.014, .014, .8, { at: [.02, 0, .2], rot: [Math.PI / 2, 0, 0], c: '#e8c890', seg: 5 }); b.cone(.05, .14, { at: [.02, 0, .66], rot: [Math.PI / 2, 0, 0], c: '#dce8f4', m: M.metal, seg: 6 }); }); } },
+    lord: { arm: 1, o: { cloth: '#a8304c', bone: 1, robe: 1, pads: GOLD, glove: '#e8dcc0' }, f: function (b, o) { man(b, o); cape(b, '#4a1430', '#8a2850'); b.ring(.31, .12, { at: [0, 1.12, 0], rot: [Math.PI / 2, 0, 0], c: '#fff4e4', m: M.clay, seg: 20 }); b.cyl(.37, .34, .16, { at: [0, 1.88, 0], c: GOLD, m: M.brass, seg: 20 }); P.range(7, function (i, a) { b.cone(.08, .26, { at: [Math.cos(a) * .33, 2.06, Math.sin(a) * .33], c: '#ffd870', m: M.brass, seg: 7 }); b.ball(.04, { at: [Math.cos(a + .45) * .37, 1.9, Math.sin(a + .45) * .37], c: i % 2 ? '#ff4a6a' : '#5ad0ff', m: M.glow, seg: 8 }); }); [-1, 1].forEach(function (k) { b.ball(.055, { at: [k * .15, 1.52, .37], c: '#ff5a4a', m: M.glow, seg: 8 }); }); b.at(-.5, .78, .46, function () { die3(b, '#fff2d8', '#a8203a'); }, .3, .4, .1, .42); }, a: function (b, o) { arm(b, o, function () { b.at(0, 0, 0, function () { sword(b); }, 0, 0, 0, 1.25); }); } },
+    witch: { arm: 1, o: { cloth: '#7a48b0', robe: 1, hair: '#c86ae0', angry: 1 }, f: function (b, o) { man(b, o); b.ball(.44, { at: [0, 1.5, -.06], t1: 1.9, rot: [-.7, 0, 0], c: '#b84ad0', c2: '#f0a0ff', m: M.satin, seg: 20 }); [-1, 1].forEach(function (k) { b.tube([[k * .36, 1.5, -.02], [k * .46, 1.2, .05], [k * .38, .88, .12]], .1, { c: '#b84ad0', c2: '#f0a0ff', m: M.satin, seg: 10, sides: 8 }); }); hat(b, '#3c2458', '#7a50a8', 1); b.ring(.37, .05, { at: [0, 1.83, 0], rot: [Math.PI / 2, 0, 0], c: GOLD, m: M.brass, seg: 22 }); }, a: function (b, o) { arm(b, o, function () { staff(b, '#ff7ae8', '#ffe0ff', 1); }); } },
+    slime: { squash: 1, f: function (b) { b.lathe([[0, 0], [.72, 0], [.84, .1], [.82, .36], [.66, .74], [.38, 1.02], [0, 1.12]], { c: '#3f9a48', c2: '#a8f080', m: [.08, 0, .12, 0], seg: 30 }); b.eyes(.23, .6, .7, .1, { tall: 1.4 }); b.tube([[-.13, .36, .8], [0, .3, .82], [.13, .36, .8]], .025, { c: '#1f5a34', seg: 8 }); [-1, 1].forEach(function (k) { b.ball(.07, { at: [k * .42, .42, .67], s: [1.3, .7, .4], c: '#ff9a9a', m: M.soft, seg: 8 }); }); b.ball(.13, { at: [-.3, .86, .42], s: [1.5, .7, .6], rot: [0, 0, .5], c: '#ffffff', m: M.glow, seg: 10 }); [[.3, .14, .9], [-.62, .1, .5], [.75, .08, .3]].forEach(function (q, i) { b.ball(.1 + i * .02, { at: q, c: '#8ae070', m: M.glaze, seg: 10 }); }); } },
+    rat: { f: function (b) { var c = '#8a7c74', c2 = '#d0c0ae'; b.ball(.6, { at: [0, .56, -.25], s: [.92, .85, 1.15], c: c, c2: c2, m: M.clay, seg: 20 }); b.ball(.42, { at: [0, .72, .42], s: [1, .92, 1.1], c: c, c2: c2, m: M.clay, seg: 18 }); b.cone(.22, .42, { at: [0, .64, .86], rot: [1.57, 0, 0], c: c2, m: M.clay, seg: 12 }); b.ball(.08, { at: [0, .66, 1.08], c: '#ff8a9a', m: M.glaze, seg: 10 }); b.eyes(.18, .82, .75, .07, { c: '#3a0a14' }); [-1, 1].forEach(function (k) { b.ball(.25, { at: [k * .34, 1.08, .3], s: [1, 1.1, .3], c: c, m: M.clay, seg: 14 }); b.ball(.17, { at: [k * .34, 1.08, .37], s: [1, 1.1, .25], c: '#ffa8a8', m: M.satin, seg: 12 }); b.ball(.12, { at: [k * .3, .08, .4], s: [1, .6, 1.5], c: '#ffb0a8', seg: 8 }); b.ball(.14, { at: [k * .4, .08, -.4], s: [1, .6, 1.6], c: '#ffb0a8', seg: 8 }); b.box(.05, .13, .03, { at: [k * .035, .46, 1], c: '#fffbe8', r: .01 }); }); b.tube([[0, .4, -.85], [.3, .3, -1.2], [.75, .5, -1.1], [.9, .95, -.9]], .055, { c: '#e08a8a', c2: '#ffc0b8', seg: 18, sides: 7 }); [[0, 1.02, -.2], [.25, .98, -.45], [-.25, .96, -.4]].forEach(function (q, i) { b.ball(.2, { at: q, s: [1, .5, 1], c: '#4a7a3c', c2: '#a0d060', m: M.leaf, jit: .2, seg: 8 }); }); P.shroom(b, .05, 1.08, -.3, 1.2, '#7affb0'); } },
+    bat: { fly: .75, wing: 1, f: function (b) { b.ball(.46, { at: [0, .7, 0], s: [1, 1.05, .9], c: '#5c4290', c2: '#a884e0', m: M.clay, seg: 20 }); b.ball(.3, { at: [0, .56, .2], s: [1, 1, .7], c: '#c8b0f0', m: M.clay, seg: 14 }); b.eyes(.17, .82, .37, .09, { c: '#3a0a20' }); [-1, 1].forEach(function (k) { b.cone(.16, .46, { at: [k * .26, 1.26, 0], rot: [0, 0, -k * .25], c: '#5c4290', c2: '#a884e0', m: M.clay, seg: 9 }); b.cone(.035, .13, { at: [k * .08, .6, .43], rot: [Math.PI, 0, 0], c: '#ffffff', seg: 6 }); b.ball(.08, { at: [k * .16, .26, .05], c: '#4a3478', seg: 8 }); }); }, w: function (b) { b.plate([[0, .2], [.5, .62], [1.15, .5], [1.05, .1], [.82, .16], [.7, -.18], [.48, -.02], [.3, -.28], [0, -.16]], .04, { c: '#7a4cb0', c2: '#c08af0', m: [.6, 0, .06, 0] }); b.tube([[0, .18, .03], [.5, .62, .03], [1.15, .5, .03]], .035, { c: '#4a3478', seg: 10, sides: 6 }); b.tube([[.5, .62, .03], [.7, -.16, .03]], .022, { c: '#4a3478', seg: 4, sides: 5 }); } },
+    toad: { squash: 1, f: function (b) { var c = '#4a8a48', c2 = '#a0d868'; b.ball(.74, { at: [0, .56, 0], s: [1.1, .82, .95], c: c, c2: c2, m: [.3, 0, .04, 0], seg: 24 }); b.ball(.56, { at: [0, .44, .32], s: [1.1, .75, .75], c: '#e0e0a0', c2: '#fff8c8', m: M.satin, seg: 18 }); [-1, 1].forEach(function (k) { b.ball(.25, { at: [k * .38, 1.08, .24], c: c, c2: c2, m: M.satin, seg: 14 }); b.ball(.19, { at: [k * .38, 1.12, .36], c: '#ffd850', m: M.glaze, seg: 14 }); b.box(.2, .06, .05, { at: [k * .38, 1.12, .54], c: '#1a1420', r: .025 }); b.ball(.3, { at: [k * .74, .24, -.1], s: [.8, .8, 1.3], c: c, c2: c2, m: M.satin, seg: 12 }); b.ball(.17, { at: [k * .6, .07, .62], s: [1.4, .45, 1.2], c: '#5a9a50', seg: 10 }); }); b.tube([[-.5, .66, .58], [-.2, .58, .74], [.2, .58, .74], [.5, .66, .58]], .025, { c: '#2a5a34', seg: 12 }); [[.2, 1.14, -.2], [-.3, 1.06, -.3], [.55, .9, -.2], [-.62, .84, -.05], [0, 1.16, .02]].forEach(function (q, i) { b.ball(.09 + i % 2 * .03, { at: q, c: '#c05ad0', m: [.1, 0, .3, 0], seg: 8 }); }); } },
+    shroom: { f: function (b) { b.lathe([[0, 0], [.4, 0], [.44, .14], [.3, .7], [.32, 1.04], [0, 1.06]], { c: '#d8c4a0', c2: '#fff6e0', m: M.satin, seg: 22 }); b.lathe([[0, 1.02], [.5, .96], [.86, .9], [.92, 1], [.8, 1.34], [.5, 1.64], [0, 1.78]], { c: '#a82848', c2: '#ff6a78', m: [.2, 0, .05, 0], seg: 28 }); [[0, 1.68, .34, .16], [.5, 1.42, .4, .14], [-.48, 1.44, .42, .15], [.1, 1.3, .77, .12], [-.75, 1.14, .3, .1], [.78, 1.14, .2, .11]].forEach(function (q) { b.ball(q[3], { at: [q[0], q[1], q[2]], s: [1, 1, .6], c: '#fff4dc', m: M.soft, seg: 10 }); }); b.eyes(.14, .64, .33, .065, { tall: 1.5 }); b.tube([[-.07, .46, .35], [0, .43, .37], [.07, .46, .35]], .016, { c: '#7a4a3a', seg: 6 }); [-1, 1].forEach(function (k) { b.tube([[k * .3, .6, .05], [k * .52, .46, .2], [k * .5, .56, .4]], .06, { c: '#f0e0c0', seg: 8 }); }); b.at(.5, .56, .42, function () { staff(b, '#7affb0', '#e0ffe8', 1); }, 0, 0, -.1, .8); [[-.5, .22], [.62, -.1]].forEach(function (q) { P.shroom(b, q[0], 0, q[1], 1.4, '#ff8a6a'); }); } },
+    wolf: { f: function (b) { var c = '#3c4470', c2 = '#8c9cd8'; b.ball(.52, { at: [0, .8, -.4], s: [.86, .88, 1.35], c: c, c2: c2, m: M.clay, seg: 20 }); b.ball(.48, { at: [0, .98, .2], s: [1, 1.05, .9], c: c, c2: c2, m: M.clay, seg: 18 }); b.ball(.37, { at: [0, 1.32, .52], s: [1.05, .95, 1], c: c, c2: c2, m: M.clay, seg: 18 }); b.cone(.21, .5, { at: [0, 1.22, .94], rot: [1.62, 0, 0], tip: .1, c: '#a8b4e4', m: M.clay, seg: 12 }); b.ball(.08, { at: [0, 1.28, 1.18], c: '#1a1424', m: M.glaze, seg: 8 }); [-1, 1].forEach(function (k) { b.cone(.13, .4, { at: [k * .23, 1.72, .42], rot: [-.1, 0, -k * .18], c: c, c2: c2, m: M.clay, seg: 6 }); b.ball(.065, { at: [k * .17, 1.4, .82], s: [1.4, .8, .7], rot: [0, 0, k * .4], c: '#ffd84a', m: M.glow, seg: 8 }); [.3, -.75].forEach(function (z) { b.cyl(.11, .08, .62, { at: [k * .27, .32, z], c: c, seg: 9 }); b.ball(.13, { at: [k * .27, .07, z + .06], s: [1, .6, 1.3], c: '#8c9cd8', seg: 9 }); }); b.cone(.03, .1, { at: [k * .08, 1.1, 1.06], rot: [Math.PI, 0, 0], c: '#ffffff', seg: 5 }); }); fur(b, [[0, 1.5, .05, .2, .5, -.8], [.25, 1.3, -.02, .18, .45, -.9, -.4], [-.25, 1.3, -.02, .18, .45, -.9, .4], [0, 1.26, -.4, .18, .4, -1], [.3, .8, .5, .15, .35, 2.4, .2], [-.3, .8, .5, .15, .35, 2.4, -.2], [0, .74, .6, .17, .4, 2.5]], c, c2); b.tube([[0, .95, -1], [.12, 1.2, -1.35], [.05, 1.6, -1.45]], .16, { c: c, c2: c2, m: M.clay, seg: 10, sides: 8 }); b.cone(.16, .4, { at: [.04, 1.82, -1.45], c: c2, m: M.clay, seg: 8 }); } },
+    golem: { f: function (b) { var c = '#77776c', c2 = '#c4c2ac'; b.rock(.66, { at: [0, .98, 0], s: [1.1, .95, .82], c: c, c2: c2, detail: 1, jit: .2, seed: 2 }); b.rock(.38, { at: [0, 1.7, .08], s: [1.1, .9, 1], c: c, c2: c2, jit: .16, seed: 5 }); b.box(.62, .16, .24, { at: [0, 1.82, .3], rot: [.1, 0, .03], c: '#8a8a7c', c2: c2, r: .06 }); [-1, 1].forEach(function (k) { b.ball(.07, { at: [k * .15, 1.68, .43], c: '#8affd0', m: M.glow, seg: 9 }); b.rock(.32, { at: [k * .82, 1.24, 0], c: c, c2: c2, seed: 7 + k, jit: .2 }); b.rock(.26, { at: [k * 1, .84, .1], c: c, c2: c2, seed: 9 + k, jit: .2 }); b.rock(.38, { at: [k * 1.02, .42, .2], c: c, c2: c2, seed: 11 + k, jit: .2 }); b.rock(.35, { at: [k * .38, .28, 0], s: [1, 1.05, 1.1], c: c, c2: c2, seed: 13 + k, jit: .18 }); }); b.gem(.15, .42, { at: [0, 1.05, .56], c: '#3ae0a0', c2: '#d0fff0', m: [.05, 0, .7, 0], seg: 6 }); b.tube([[.1, 1.2, .56], [.3, 1.3, .5], [.42, 1.2, .46]], .02, { c: '#6affc0', m: M.glow, seg: 5, sides: 4 }); b.tube([[-.12, .95, .56], [-.3, .82, .5], [-.36, .66, .46]], .02, { c: '#6affc0', m: M.glow, seg: 5, sides: 4 }); [[-.6, 1.6, 0], [.3, 2.02, 0], [.72, 1.52, -.05]].forEach(function (q, i) { b.ball(.24, { at: q, s: [1.2, .45, 1], c: '#4a7a3c', c2: '#a4d464', m: M.leaf, jit: .2, seg: 9 }); }); } },
+    wisp: { fly: .4, f: function (b) { b.lathe([[0, .02], [.2, .12], [.5, .42], [.6, .8], [.48, 1.18], [.26, 1.5], [.1, 1.8], [0, 2.02]], { c: '#2a8af0', c2: '#c8f8ff', m: [.4, 0, .5, .5], seg: 24 }); b.ball(.38, { at: [0, .74, .4], s: [1, 1.05, .7], c: '#e8fdff', m: [.4, 0, .5, 0], seg: 18 }); b.eyes(.15, .8, .65, .085, { tall: 1.6, c: '#0c2a5a' }); b.ball(.07, { at: [0, .56, .64], s: [1, 1.3, .5], c: '#0c2a5a', seg: 10 }); [-1, 1].forEach(function (k) { b.tube([[k * .5, .7, 0], [k * .8, .85, .1], [k * .86, 1.15, .1]], .09, { c: '#4aa8ff', c2: '#d8faff', m: [.4, 0, .5, .4], seg: 10, sides: 8 }); }); } },
+    spider: { f: function (b) { b.ball(.66, { at: [0, .82, -.5], s: [1, .9, 1.1], c: '#4a2a70', c2: '#a070d8', m: M.satin, seg: 22 }); b.ball(.42, { at: [0, .62, .34], s: [1.1, .9, 1], c: '#3a2458', c2: '#7a54a8', m: M.satin, seg: 18 }); b.star(4, .3, .1, .06, { at: [0, 1.3, -.2], rot: [-.7, 0, 0], c: '#ff5a8a', m: M.soft }); [[.15, .7, .73, .1], [-.15, .7, .73, .1], [.32, .82, .62, .065], [-.32, .82, .62, .065], [.09, .9, .68, .05], [-.09, .9, .68, .05]].forEach(function (q) { b.ball(q[3], { at: [q[0], q[1], q[2]], c: '#ff4a6a', m: [.05, 0, .55, 0], seg: 10 }); }); [-1, 1].forEach(function (k) { for (var i = 0; i < 4; i++) { var z = .5 - i * .34, f = (1.5 - i) * .42; b.tube([[k * .3, .6, z * .6], [k * .8, 1.15, z + f * .6], [k * 1.12, .62, z + f], [k * 1.28, 0, z + f * 1.4]], .065, { c: '#2c1c44', c2: '#8a60b8', m: M.satin, seg: 14, sides: 7 }); } b.cone(.05, .22, { at: [k * .1, .4, .72], rot: [2.9, 0, 0], c: '#f0e4ff', seg: 6 }); }); b.cyl(.2, .22, .1, { at: [0, 1.02, .34], c: GOLD, m: M.brass, seg: 14 }); P.range(5, function (i, a) { b.cone(.05, .15, { at: [Math.cos(a) * .18, 1.13, .34 + Math.sin(a) * .18], c: '#ffd870', m: M.brass, seg: 6 }); }); } },
+    snake: { f: function (b) { var c = '#1f8a70', c2 = '#7ae8b0'; b.tube([[-.9, .2, -.3], [-.4, .2, .45], [.5, .2, .5], [.9, .22, -.2], [.2, .3, -.6], [-.4, .46, -.2], [0, .7, 0]], .24, { c: c, c2: c2, m: M.satin, seg: 44, sides: 12 }); b.cone(.2, .6, { at: [-1.02, .2, -.52], rot: [-1.3, 0, .6], c: c, m: M.satin, seg: 10 }); [-1, 1].forEach(function (k) { b.tube([[0, .6, 0], [k * .3, 1, -.05], [k * .5, 1.35, 0], [k * .42, 1.62, .2]], .18, { c: c, c2: c2, m: M.satin, seg: 18, sides: 11 }); b.ball(.32, { at: [k * .42, 1.72, .36], s: [1, .8, 1.25], c: c, c2: c2, m: M.satin, seg: 18 }); [-1, 1].forEach(function (e) { b.ball(.075, { at: [k * .42 + e * .2, 1.82, .58], c: '#ffd84a', m: M.glow, seg: 9 }); b.cone(.03, .14, { at: [k * .42 + e * .1, 1.55, .72], rot: [Math.PI, 0, 0], c: '#ffffff', seg: 5 }); }); b.tube([[k * .42, 1.62, .74], [k * .42, 1.58, .92], [k * .42 + .05, 1.62, 1]], .018, { c: '#ff4a6a', seg: 6, sides: 4 }); b.plate([[0, .3], [.26, .1], [.2, -.3], [0, -.42], [-.2, -.3], [-.26, .1]], .05, { at: [k * .46, 1.5, .06], c: k > 0 ? '#e0a040' : '#d0508a', m: M.satin }); }); } },
+    crystal: { f: function (b) { var g = function (r, h, x, y, z, rx, rz) { b.gem(r, h, { at: [x, y, z], rot: [rx || 0, 0, rz || 0], c: '#2a78c8', c2: '#c0f4ff', m: [.06, .05, .2, 0], seg: 6 }); }; g(.6, 1.5, 0, .95, 0); g(.36, .8, 0, 1.72, .05); [-1, 1].forEach(function (k) { g(.24, 1, k * .72, 1.35, 0, 0, -k * .5); g(.3, .9, k * .88, .72, .15, 0, k * .15); g(.26, .7, k * .36, .28, .05); g(.13, .5, k * .34, 2.02, -.1, 0, -k * .5); b.ball(.07, { at: [k * .13, 1.74, .32], c: '#fff0a0', m: M.glow, seg: 9 }); }); b.ball(.2, { at: [0, 1.06, .42], c: '#ffffff', m: M.glow, seg: 12 }); } },
+    mimic: { f: function (b) { var w = '#9a5c34', w2 = '#d89458'; b.box(1.5, .72, 1, { at: [0, .4, 0], c: w, c2: w2, r: .06, m: M.clay }); b.box(1.3, .1, .84, { at: [0, .75, 0], c: '#7a1c34' }); b.at(0, .84, -.44, function () { b.cyl(.5, .5, 1.5, { at: [0, .16, .5], rot: [0, 0, Math.PI / 2], s: [.9, 1, 1], c: w, c2: w2, m: M.clay, seg: 20 }); [-.6, 0, .6].forEach(function (x) { b.cyl(.53, .53, .14, { at: [x, .16, .5], rot: [0, 0, Math.PI / 2], s: [.9, 1, 1], c: GOLD, m: M.brass, seg: 20 }); }); for (var i = 0; i < 7; i++) b.cone(.075, .22, { at: [(i - 3) * .2, -.24, .95], rot: [Math.PI, 0, 0], c: '#fffbe8', m: M.satin, seg: 6 }); [-1, 1].forEach(function (k) { b.ball(.16, { at: [k * .3, .42, .9], c: '#fff4c0', m: M.glaze, seg: 14 }); b.ball(.08, { at: [k * .3, .42, 1.03], c: '#c0203a', m: M.glow, seg: 9 }); }); }, -.62); for (var i = 0; i < 6; i++) b.cone(.075, .22, { at: [(i - 2.5) * .21, .85, .46], c: '#fffbe8', m: M.satin, seg: 6 }); [-.6, .6].forEach(function (x) { b.box(.16, .76, 1.06, { at: [x, .4, 0], c: GOLD, m: M.brass, r: .03 }); }); b.tube([[.05, .82, .2], [.1, .8, .62], [.14, .5, .78], [.2, .28, .74]], .13, { s: [1, 1, 1], c: '#e0405a', c2: '#ff8a98', m: M.glaze, seg: 16, sides: 9 }); b.box(.24, .26, .1, { at: [-.2, .56, .53], c: '#ffe08a', m: M.brass, r: .04 }); [[-.9, .06, .6], [.95, .06, .5], [.8, .06, .75]].forEach(function (q) { b.cyl(.13, .13, .05, { at: q, rot: [.2, 0, .1], c: '#ffcf50', m: M.brass, seg: 14 }); }); } }
+  };
+  function die3(b, c, p) { b.box(1, 1, 1, { c: P.shade(c, .85), c2: c, m: [.3, 0, .03, 0], r: .15 }); spots(b, p); }
+  function spots(b, c) { var A = .27, set = { 1: [[0, 0]], 2: [[-A, A], [A, -A]], 3: [[-A, A], [0, 0], [A, -A]], 4: [[-A, A], [A, A], [-A, -A], [A, -A]], 5: [[-A, A], [A, A], [0, 0], [-A, -A], [A, -A]], 6: [[-A, A], [A, A], [-A, 0], [A, 0], [-A, -A], [A, -A]] };
+    for (var n = 1; n < 7; n++) set[n].forEach(function (q) { var x = q[0], y = q[1], h = .495, r = n === 1 ? .16 : .1, at = n === 1 ? [x, y, h] : n === 6 ? [-x, y, -h] : n === 3 ? [h, y, -x] : n === 4 ? [-h, y, x] : n === 2 ? [x, h, -y] : [x, -h, y], s = n === 1 || n === 6 ? [1, 1, .22] : n === 3 || n === 4 ? [.22, 1, 1] : [1, .22, 1]; b.ball(r, { at: at, s: s, c: c || (n === 1 ? '#ff5a50' : '#ffffff'), m: M.glaze, seg: 14 }); }); }
+  function body(b) { b.box(1, 1, 1, { c: '#d8d0c8', c2: '#ffffff', m: [.26, 0, .04, 0], r: .15 }); } function pips(b) { spots(b); }
+
+  // ------------------------------------------------------------ fixed camera: feet of the hero = the line y = 0 at z = 0
+  function fit(W0, H0, feet, u) { v = { W: W0, H: H0, u: u, g: feet, hw: W0 / 2 / u }; var c = S.camera; c.fov = 2 * Math.atan(H0 / u / 2 / DIST) * 180 / Math.PI; S.cam(G.V(0, EYE, DIST), G.V(0, EYE, 0), true); c.setViewOffset(W0, H0, 0, H0 / 2 - feet + EYE * u, W0, H0); c.updateProjectionMatrix(); S.aim(G.V(0, .8, -.6), 7); }
+  function X(x) { return (x - v.W / 2) / v.u; } function Y(y) { return (v.g - y) / v.u; }
+  function put(k, x, y, z, ry, s, o) { pools[k].put(x, y, z, ry, s, o); }
+  function hall(z, form, t, still) {
+    var L = ZONE[z], Q = S.quads, n = Math.ceil(v.hw / PIECE + .3), i, k, col = { color: L.wall }, fl = still ? 0 : 1;
+    for (i = -n; i <= n; i++) { put('wall', i * PIECE, 0, BACK, 0, 1, col); put('floor', i * PIECE, 0, 0, 0, 1, { color: L.floor }); }
+    for (i = -n; i < n; i++) { var px = (i + .5) * PIECE; put('pier', px, 0, BACK + .5, 0, 1, col); if (z === 1) put('vine', px + .45, 5.2 + hash(i + 3) * .8, BACK + .75, 0, 1.1); if (z === 4) { put('banner', px, 4.9, BACK + .9, 0, 1.05, { color: L.cloth }); put('crest', px, 4.9, BACK + .9, 0, 1.05); } }
+    put('gate', 0, 0, BACK + .35, 0, 1, col); if (form !== 1) put('bars', 0, form === 2 ? 1.9 : 0, BACK + .56, 0, 1);
+    Q.face(0, 0, 1.4, BACK + .5, 1.5, L.mist, .3 + .06 * Math.sin(t * 1.1) * fl, .1, 1, 1.9); if (z === 4) put('carpet', 0, 0, 0, 0, 1); if (z !== 4) [-1, 1].forEach(function (k) { put('banner', k * 3.95, 4.7, BACK + .4, 0, 1, { color: L.cloth }); put('crest', k * 3.95, 4.7, BACK + .4, 0, 1); });
+    for (i = -n; i <= n; i++) for (k = -1; k < 2; k += 2) {
+      var x = i * PIECE + k * 1.95, j = i * 2 + k, f = 1 + fl * (Math.sin(t * 9 + j * 3) * .06 + Math.sin(t * 15.7 + j) * .05); put('sconce', x, 2.95, BACK + .55, 0, 1); put('fire', x, 3.02, BACK + .75, j, .5, { sy: 1.5 * f, color: L.lamp }); put('fire', x, 3.04, BACK + .8, j + 2, .27, { sy: 1.5 / f, color: '#fff2c0' }); Q.glow(x, 3.3, BACK + 1, 1.5 * f, L.lamp, .42); Q.glow(x, 3.3, BACK + .6, 3.2, L.lamp, .16);
+      if (!i) lamps[(k + 1) / 2].intensity = 11 * f; if (fl) for (var e = 0; e < 3; e++) { var u = (t * .4 + e / 3 + hash(j + e)) % 1; Q.glow(x + Math.sin(t * 2 + e * 2 + j) * .14, 3.4 + u * 1.5, BACK + .9, .05, L.lamp, 1 - u); }
+    }
+    // things along the wall and at the sides, by chapter and room
+    for (i = -n; i <= n; i++) for (k = -1; k < 2; k += 2) { var s = (i + n) * 2 + (k + 1) / 2 + form, a = 'p' + z + s % 2; put(a, i * PIECE + k * (2.05 + form * .22), 0, BACK + 1.05, k * -.3, .82); }
+    [-1, 1].forEach(function (k) { put('p' + z + (form + (k + 1) / 2) % 2, k * (v.hw - .25), 0, 1.9, k * -.5, .72); put('chain', k * 1.05 - .2 * form, 5.1 - form * .5, BACK + 1.2, k + form, 1, { rz: fl * Math.sin(t * .8 + k) * .03 }); });
+    if (z === 3) for (i = 0; i < 5; i++) { var cx = (hash(i + form * 5) - .5) * v.hw * 2, cz = -2.2 + i * 1.05; put('crack', cx, .03, cz, i * 1.3, 1); Q.flat(0, cx, .06, cz, 1.3, '#ff5a1a', .4 + fl * .12 * Math.sin(t * 2 + i), .1, 1, .7); }
+    // the ring of runes the fight stands in
+    var R = Math.min(2.5, v.hw * .72); Q.flat(1, 0, .06, .1, R, L.lamp, .22, .03, 1, R * .5); Q.flat(1, 0, .06, .1, R * .86, L.lamp, .16, .015, 1, R * .43); for (i = 0; i < 12; i++) { a = i / 12 * TAU + t * .05 * fl; Q.flat(6, Math.cos(a) * R * .93, .07, .1 + Math.sin(a) * R * .465, .1, L.lamp, .5); }
+    for (i = 0; i < 9; i++) { var q = hash(i * 3.3), mx = ((q * 2 - 1) * v.hw * 1.2 + (fl ? Math.sin(t * .2 + i) : 0)); Q.face(11, mx, .3 + hash(i) * .3, -2.4 + i * .3, 1.6 + q, L.mist, .1, .1, 0, .5); }
+  }
+
+  // ------------------------------------------------------------ one fighter
+  function model(id) { if (!W[id]) id = 'slime'; if (!pools['c' + id]) { var w = W[id]; pool('c' + id, 2, function (b) { w.f(b, w.o); }); if (w.a) pool('a' + id, 2, function (b) { w.a(b, w.o); }); if (w.w) pool('w' + id, 4, w.w, { double: true }); } return id; }
+  function fighter(key, el, id, t, dt, still) {
+    var u = unit[key], w, d = u.d, h = el.offsetHeight, s = h / 2.5 / v.u, x = X(el.offsetLeft + el.offsetWidth / 2), Q = S.quads, o = {}, y = 0, z = key === 'foe' ? .05 : .15, lean = 0, tip = 0, sx = 1, sy = 1, swing = 0, act = u.act, k; id = model(id); w = W[id];
+    if (el.classList.contains('dead')) { if (act !== 'dead') { act = u.act = 'dead'; u.t = 0; } } else if (act === 'dead') act = u.act = '';
+    u.t = (u.t || 0) + dt; var L = { lunge: .42, hurt: .4, cast: .5, enter: .7, dead: 1 }[act] || 1, p = clamp(u.t / L); if (p >= 1 && act !== 'dead') act = u.act = '';
+    if (still && act !== 'dead') act = '';
+    if (!still) { sy += Math.sin(t * 2.5 + (d > 0 ? 0 : 1.4)) * (w.squash ? .045 : .014); sx -= (sy - 1) * .7; if (w.fly) y = w.fly + Math.sin(t * 2.6) * .1; } else if (w.fly) y = w.fly;
+    if (act === 'lunge') { k = Math.sin(Math.PI * Math.min(1, p * 1.05)); k = Math.max(0, k); x += d * k * Math.min(1.25, v.hw * .3); lean = -d * k * .2; y += k * .16; swing = p < .3 ? -2.3 * p / .3 : p < .55 ? -2.3 + 3 * (p - .3) / .25 : .7 * (1 - (p - .55) / .45); }
+    if (act === 'hurt') { k = Math.sin(Math.PI * p); x -= d * k * .28; lean = d * k * .17; o.flash = p < .3 ? .9 : .4 * (1 - p); }
+    if (act === 'cast') { k = Math.sin(Math.PI * p); sy += k * .08; o.glow = k * .7; swing = -1.7 * k; }
+    if (act === 'enter') { k = 1 - Math.pow(1 - p, 3); x -= d * (1 - k) * 3; o.alpha = clamp(p * 2.2); y += Math.abs(Math.sin(p * Math.PI * 2)) * .12 * (1 - p); }
+    if (act === 'dead') { if (d < 0) { sy = 1 - .82 * p * p; sx = 1 + p * .25; o.alpha = clamp(1.5 - p * 1.6); o.flash = clamp(1 - p * 2.5); if (p >= 1) return; } else { k = clamp(p * 1.3); tip = -1.45 * k * k; y = .1 * k; } }
+    if (el.classList.contains('flash')) o.flash = 1;
+    m0.makeTranslation(x, y * s, z); m0.multiply(m1.makeRotationZ(lean)); m0.multiply(m1.makeRotationY(d * (key === 'title' ? .5 : .62))); m0.multiply(m1.makeRotationX(tip)); m0.multiply(m1.makeScale(s * sx, s * sy, s * sx)); pools['c' + id].putM(m0, o); var keep = m0.clone();
+    if (w.a) { m0.multiply(m1.makeTranslation(SHOULDER[0], SHOULDER[1], SHOULDER[2])); m0.multiply(m1.makeRotationX(swing + (still ? 0 : Math.sin(t * 2.5 + 1) * .04))); pools['a' + id].putM(m0, o); }
+    if (w.w) for (k = -1; k < 2; k += 2) { m0.copy(keep); m0.multiply(m1.makeTranslation(k * .34, .8, -.05)); m0.multiply(m1.makeRotationY(k * (still ? .1 : Math.sin(t * 13) * .6 - .1))); m0.multiply(m1.makeScale(k, 1, 1)); pools['w' + id].putM(m0, o); }
+    Q.flat(7, x, .05, z, .95 * s, '#05050c', .5 * (o.alpha == null ? 1 : o.alpha), .1, 0, .42 * s);
+    if (el.classList.contains('warded') && act !== 'dead') { u.ward = Math.min(1, (u.ward || 0) + dt * 4); k = u.ward; Q.face(1, x, 1.12 * s, z + .6, 1.25 * s * k, '#7accff', .75 * k, .05, 1, 1.2 * s * k); Q.face(0, x, 1.05 * s, z + .5, 1.5 * s * k, '#4aa8ff', .2 * k); Q.flat(1, x, .07, z, 1.2 * s * k, '#9adcff', .7, .07, 1, .55 * s * k); } else u.ward = 0;
+    if (el.classList.contains('boss')) Q.flat(1, x, .07, z, 1.45 * s, '#ff6a4a', .5, .05, 1, .66 * s); if (id === 'wisp') Q.glow(x, .95 * s + y, z - .3, 1.5 * s, '#5ac0ff', .45);
+  }
+  function step(now) {
+    if (!D3.on || !host || !host.isConnected) { going = false; return; } root.requestAnimationFrame(step); if (doc.hidden) return; var bg = host.querySelector('.bg'), title = !host.id, he = host.querySelector(title ? '.heroT' : '#hero'), fe = host.querySelector(title ? '.foeT' : '#foe'); if (!bg || !he || !host.clientHeight || !he.offsetHeight) return;
+    var dt = Math.min(.1, (now - then) / 1000 || 0), still = P.still(), W0 = bg.clientWidth, H0 = bg.clientHeight; then = now; if (host.classList.contains('hitstop')) dt = 0; P.under(S, bg); var h = he.offsetHeight, k = [W0, H0, he.offsetTop, h].join(); if (k !== sizes) { sizes = k; fit(W0, H0, he.offsetTop + h * .93, h / 2.5); }
+    var a = doc.getElementById('app').className.match(/z(\d)/), z = a ? Math.min(4, Math.max(1, +a[1])) : 1; mood(z); S.begin(dt); var t = S.time; hall(z, title ? 1 : D3.form || 0, t, still); fighter('hero', he, D3.hero, t, dt, still); if (fe && fe.style.visibility !== 'hidden') fighter('foe', fe, title ? 'slime' : fe.dataset.id, t, dt, still);
+    var big = title && host.querySelector('.bigdie'); if (big) { var s = big.offsetHeight / v.u * .78, x = X(big.offsetLeft + big.offsetWidth / 2), y = Y(big.offsetTop + big.offsetHeight / 2) + (still ? 0 : Math.sin(t * 2.2) * .12), q = { rx: still ? .5 : t * .8, rz: still ? .2 : t * .33 }; put('die', x, y, .8, still ? .6 : t * .6, s, q); put('pip', x, y, .8, still ? .6 : t * .6, s, Object.assign({ color: '#4a3a5a' }, q)); S.quads.glow(x, y, .1, s * 1.5, '#ffd36b', .35); }
+    S.end(dt);
+  }
+
+  // ------------------------------------------------------------ the dice on the tray: drawn only while something about them moves
+  var FACE = { 1: [0, 0], 6: [0, Math.PI], 3: [0, -Math.PI / 2], 4: [0, Math.PI / 2], 2: [Math.PI / 2, 0], 5: [-Math.PI / 2, 0] };
+  function kick(ms) { if (!D3.on) return; until = Math.max(until, root.performance.now() + (ms || 500)); if (!trayGoing) { trayGoing = true; root.requestAnimationFrame(roll); } }
+  function roll(now) {
+    var box = doc.getElementById('dice'), tr = box && box.closest('.tray'); if (!D3.on || !tr || now > until) { trayGoing = false; return; } root.requestAnimationFrame(roll);
+    var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; var c = T.camera, D = H0 / 2 / Math.tan(8 * Math.PI / 180) / 50; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
+    T.begin(.016); var css = root.getComputedStyle(box), ink = css.getPropertyValue('--p2').trim() || '#2a2030', skin = css.getPropertyValue('--d2').trim() || '#fff4de', Q = T.quads, sx = (R.width || W0) / W0;
+    if (!/^#[0-9a-f]{3,8}$/i.test(skin)) skin = '#fff4de'; if (!/^#[0-9a-f]{3,8}$/i.test(ink)) ink = '#2a2030';
+    Array.prototype.forEach.call(box.children, function (el, i) {
+      var r = el.getBoundingClientRect(), d = dice[i], f = d && FACE[d.v] || FACE[1], cl = el.classList, x = ((r.left + r.width / 2 - R.left) / sx - W0 / 2) / 50, y = (H0 / 2 - (r.top + r.height / 2 - R.top) / sx) / 50, size = Math.min(r.width, r.height) / sx / 50 * .86, u = d && d.t ? clamp((now - d.t) / 720) : 1, e = Math.pow(1 - u, 2.2), used = cl.contains('used');
+      m0.makeTranslation(x, y + Math.sin(Math.PI * Math.min(1, u * 1.15)) * .22 * (u < .87 ? 1 : 0), .3); m0.multiply(m1.makeRotationX(.26)); m0.multiply(m1.makeRotationY(-.19)); m0.multiply(m1.makeRotationX(-e * 9.2)); m0.multiply(m1.makeRotationZ(e * (3 + i % 2 * 2))); m0.multiply(m1.makeRotationX(f[0])); m0.multiply(m1.makeRotationY(f[1])); m0.multiply(m1.makeScale(size, size, size));
+      var col = used ? '#4a4450' : cl.contains('lock') ? '#ffc94a' : cl.contains('seal') ? '#8ad0f4' : skin; tray.die.putM(m0, { color: col }); tray.pip.putM(m0, { color: used ? '#2a2630' : d && d.v === 1 ? '#e83a4a' : ink });
+      Q.face(7, x, y - size * .62, -.6, size * .72, '#000000', used ? .2 : .55, .1, 0, size * .2); if (used) return; if (cl.contains('sel')) { Q.face(3, x, y, -.7, size * .8, '#ffe08a', 1, .1, 1); Q.glow(x, y, -.8, size * 1.25, '#ffc84a', .8); } else if (cl.contains('chainable')) { Q.face(3, x, y, -.7, size * .76, '#ff9a3a', .9, .08, 1); Q.glow(x, y, -.8, size * 1.05, '#ff9a3a', .45); }
+    }); T.end(.016);
+  }
+  // ------------------------------------------------------------ called by ui.js
+  D3.enter = function (el) { if (el) host = el; if (!D3.on || !host || !host.isConnected) return; sizes = ''; unit.hero.act = unit.foe.act = ''; if (!going) { going = true; root.requestAnimationFrame(step); }
+    var box = doc.getElementById('dice'); if (watcher) watcher.disconnect(); if (box) { watcher = new root.MutationObserver(function () { kick(420); }); watcher.observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] }); kick(400); }
+    doc.querySelectorAll('.hpick').forEach(function (p) { var h = p.querySelector('.hs'), id = p.dataset.hero === 'wanderer' ? 'hero' : p.dataset.hero; if (!h || h.querySelector('img')) return; var src = D3.pic(id); if (src) { var im = doc.createElement('img'); im.alt = ''; im.src = src; h.appendChild(im); } }); };
+  D3.set = function (hero, form) { D3.hero = !hero || hero === 'wanderer' ? 'hero' : hero; if (form != null) D3.form = form; };
+  D3.act = function (id, cls) { var u = unit[id]; if (u && u.act !== 'dead') { u.act = cls; u.t = 0; } };
+  D3.die = function (i, n, spin) { var d = dice[i] || (dice[i] = {}); d.v = n; if (spin) d.t = root.performance.now(); kick(spin ? 820 : 300); };
+  D3.shown = function () { return Array.prototype.map.call(doc.querySelectorAll('#dice>.die'), function (_, i) { return dice[i] && dice[i].v; }); };
+  D3.pic = function (id) { if (!D3.on) return ''; if (!pics[id]) { var w = W[id] || W.hero, list = [{ geo: G.make(function (b) { w.f(b, w.o); if (w.a) b.at(SHOULDER[0], SHOULDER[1], SHOULDER[2], function () { w.a(b, w.o); }); }) }], im = S.icon(list, 160, { ry: .45, tilt: .1, half: .74, mid: 1.42, light: 1.5 }); list[0].geo.dispose(); pics[id] = im ? im.toDataURL() : ''; } return pics[id]; };
+  root.addEventListener && root.addEventListener('resize', function () { kick(400); });
+  D3.unit = unit; root.DD3 = D3;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script id="ui">
 /* A copy of games/gift.js (minsoo10000.github.io): keep the two the same. */
 /* 작은 게임 상자 — the daily present: seven stamps in a row, one per day you come back.
@@ -5124,6 +5419,9 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
     };
   }
 
+  // ---------- 3D layer (src/dungeon3d.js): only looks, never touches the game ----------
+  const D3 = typeof window !== 'undefined' && window.DD3 || null, live3 = () => !!(D3 && D3.on);
+
   // ---------- backgrounds ----------
   const heroSpr = id => (id && id !== 'wanderer' && SPRITES[id] ? SPRITES[id] : SPRITES.hero)();
   function bgSvg() {
@@ -5358,7 +5656,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
-    const sc = app.querySelector('.scene'); fx.attach(sc, 1);
+    const sc = app.querySelector('.scene'); fx.attach(sc, 1); if (D3) { D3.set(store.hero, 1); D3.enter(sc); }
     drawGift();
     ADS.home(true); tune();
   }
@@ -5400,6 +5698,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
     sizeStage();
     $('foe').dataset.id = '';
     lastIntentKey = ''; relicCount = 0; ang = []; resetBattleCue();
+    if (D3) { D3.set(S.hero); D3.enter($('stage')); }
     updateTop(); updateStage(); updateRelics(); buildDice(); updateDice(false); updateCards(); updateButtons(); updateHint();
   }
   function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
@@ -5486,6 +5785,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
     const bg = document.querySelector('#stage>.bg');
     if (!bg || !S) return;
     const key = S.stage ? S.stage.id : 'floor-' + S.floor;
+    if (D3) D3.form = ((S.stage ? DD.stageAt(S.stage.id).n : S.floor) - 1) % 3;
     if (bg.dataset.room === key) return;
     bg.innerHTML = bgSvg(); bg.dataset.room = key;
   }
@@ -5504,7 +5804,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
       foe.dataset.id = e.id; foe.style.visibility = '';
       $('foeSpr').innerHTML = (SPRITES[e.id] || SPRITES.slime)();
       foe.className = 'unit foe' + (e.boss ? ' boss' : e.elite ? ' elite' : '');
-      if (anim === 'enter') restart(foe, 'enter');
+      if (anim === 'enter') { restart(foe, 'enter'); if (D3) D3.act('foe', 'enter'); }
     }
     $('ename').innerHTML = `${e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
     setBar($('ehp'), e.hp, e.maxHp, e.poison > 0);
@@ -5618,6 +5918,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   }
   function setCube(el, i, v, spin) {
     const cube = el.querySelector('.cube'); if (!cube) return;
+    if (D3) D3.die(i, v, !!spin && !REDUCE);
     const T = FACE[v], a = ang[i] || (ang[i] = { x: 0, y: 0 });
     if (spin && !REDUCE) {
       const kx = Math.ceil((a.x - T[0]) / 360) + 1 + (Math.random() < 0.5 ? 1 : 0);
@@ -6007,7 +6308,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
       ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
       ${inRun && mode === 'play' ? `<details class="reward-details deck-details"><summary>${EN() ? 'Card effects and requirements' : '카드 효과와 조건'}</summary>${S.cards.map(c => { const C=DD.CARDS[c.id], V=c.vt && DD.VARIANTS[c.vt]; return `<p><b>${esc(I18N.t(C.name))}</b> · ${esc(I18N.t(DD.COND[C.cond].label))}<br>${esc(I18N.t(DD.cardDesc(S, C, c.lv)))}${V ? ` · ${esc(I18N.t(V.d))}` : ''}</p>`; }).join('')}</details>` : ''}
-      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
+      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${live3() ? '' : tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
@@ -6512,16 +6813,16 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   function anim(id, cls) {
     const u = $(id); if (!u || u.classList.contains('dead')) return;
     u.classList.remove('enter', 'lunge', 'hurt', 'cast');
-    restart(u, cls);
+    restart(u, cls); if (D3) D3.act(id, cls);
   }
   // hit-stop: everything freezes for a moment on a big hit, then the stage pops back; longer for bigger hits
   function hitStop(v) {
     const st = $('stage'), foe = $('foe'); if (!st) return;
     const ms = v >= 25 ? 130 : 80;
     st.classList.add('hitstop'); if (foe) foe.classList.add('flash');
-    setTimeout(() => { st.classList.remove('hitstop'); if (foe) foe.classList.remove('flash'); if (!REDUCE && store.shake) restart(foe, 'smack'); }, ms);
+    setTimeout(() => { st.classList.remove('hitstop'); if (foe) foe.classList.remove('flash'); if (!REDUCE && store.shake && !live3()) restart(foe, 'smack'); }, ms);
   }
-  function quake(n) { const st = $('stage'); if (!st || REDUCE || !store.shake) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
+  function quake(n) { const st = $('stage'); if (!st || REDUCE || !store.shake || live3()) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
   function hurtFlash() { const st = $('stage'); if (!st) return; st.classList.add('hurtflash'); setTimeout(() => st.classList.remove('hurtflash'), 220); }
   function impactRing(id) {
     const u = $(id);

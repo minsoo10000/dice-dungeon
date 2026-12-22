@@ -5,11 +5,11 @@
  * so the game starts even when ads are blocked or offline.
  */
 'use strict';
-const VERSION = '2026-12-22.2';
+const VERSION = '2026-12-22.3';
 const PREFIX = 'dice-dungeon-';
 const CACHE = PREFIX + VERSION;
 const CORE = [
-  './', './index.html', './privacy.html', './manifest.webmanifest',
+  './', './index.html', './privacy.html', './manifest.webmanifest', './3d/g3d.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];
 const SCOPE = new URL('./', self.location).pathname;

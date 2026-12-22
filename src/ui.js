@@ -283,6 +283,9 @@
     };
   }
 
+  // ---------- 3D layer (src/dungeon3d.js): only looks, never touches the game ----------
+  const D3 = typeof window !== 'undefined' && window.DD3 || null, live3 = () => !!(D3 && D3.on);
+
   // ---------- backgrounds ----------
   const heroSpr = id => (id && id !== 'wanderer' && SPRITES[id] ? SPRITES[id] : SPRITES.hero)();
   function bgSvg() {
@@ -517,7 +520,7 @@
 
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
-    const sc = app.querySelector('.scene'); fx.attach(sc, 1);
+    const sc = app.querySelector('.scene'); fx.attach(sc, 1); if (D3) { D3.set(store.hero, 1); D3.enter(sc); }
     drawGift();
     ADS.home(true); tune();
   }
@@ -559,6 +562,7 @@
     sizeStage();
     $('foe').dataset.id = '';
     lastIntentKey = ''; relicCount = 0; ang = []; resetBattleCue();
+    if (D3) { D3.set(S.hero); D3.enter($('stage')); }
     updateTop(); updateStage(); updateRelics(); buildDice(); updateDice(false); updateCards(); updateButtons(); updateHint();
   }
   function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
@@ -645,6 +649,7 @@
     const bg = document.querySelector('#stage>.bg');
     if (!bg || !S) return;
     const key = S.stage ? S.stage.id : 'floor-' + S.floor;
+    if (D3) D3.form = ((S.stage ? DD.stageAt(S.stage.id).n : S.floor) - 1) % 3;
     if (bg.dataset.room === key) return;
     bg.innerHTML = bgSvg(); bg.dataset.room = key;
   }
@@ -663,7 +668,7 @@
       foe.dataset.id = e.id; foe.style.visibility = '';
       $('foeSpr').innerHTML = (SPRITES[e.id] || SPRITES.slime)();
       foe.className = 'unit foe' + (e.boss ? ' boss' : e.elite ? ' elite' : '');
-      if (anim === 'enter') restart(foe, 'enter');
+      if (anim === 'enter') { restart(foe, 'enter'); if (D3) D3.act('foe', 'enter'); }
     }
     $('ename').innerHTML = `${e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
     setBar($('ehp'), e.hp, e.maxHp, e.poison > 0);
@@ -777,6 +782,7 @@
   }
   function setCube(el, i, v, spin) {
     const cube = el.querySelector('.cube'); if (!cube) return;
+    if (D3) D3.die(i, v, !!spin && !REDUCE);
     const T = FACE[v], a = ang[i] || (ang[i] = { x: 0, y: 0 });
     if (spin && !REDUCE) {
       const kx = Math.ceil((a.x - T[0]) / 360) + 1 + (Math.random() < 0.5 ? 1 : 0);
@@ -1166,7 +1172,7 @@
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
       ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
       ${inRun && mode === 'play' ? `<details class="reward-details deck-details"><summary>${EN() ? 'Card effects and requirements' : '카드 효과와 조건'}</summary>${S.cards.map(c => { const C=DD.CARDS[c.id], V=c.vt && DD.VARIANTS[c.vt]; return `<p><b>${esc(I18N.t(C.name))}</b> · ${esc(I18N.t(DD.COND[C.cond].label))}<br>${esc(I18N.t(DD.cardDesc(S, C, c.lv)))}${V ? ` · ${esc(I18N.t(V.d))}` : ''}</p>`; }).join('')}</details>` : ''}
-      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
+      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${live3() ? '' : tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
@@ -1671,16 +1677,16 @@
   function anim(id, cls) {
     const u = $(id); if (!u || u.classList.contains('dead')) return;
     u.classList.remove('enter', 'lunge', 'hurt', 'cast');
-    restart(u, cls);
+    restart(u, cls); if (D3) D3.act(id, cls);
   }
   // hit-stop: everything freezes for a moment on a big hit, then the stage pops back; longer for bigger hits
   function hitStop(v) {
     const st = $('stage'), foe = $('foe'); if (!st) return;
     const ms = v >= 25 ? 130 : 80;
     st.classList.add('hitstop'); if (foe) foe.classList.add('flash');
-    setTimeout(() => { st.classList.remove('hitstop'); if (foe) foe.classList.remove('flash'); if (!REDUCE && store.shake) restart(foe, 'smack'); }, ms);
+    setTimeout(() => { st.classList.remove('hitstop'); if (foe) foe.classList.remove('flash'); if (!REDUCE && store.shake && !live3()) restart(foe, 'smack'); }, ms);
   }
-  function quake(n) { const st = $('stage'); if (!st || REDUCE || !store.shake) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
+  function quake(n) { const st = $('stage'); if (!st || REDUCE || !store.shake || live3()) return; st.style.setProperty('--q', Math.min(14, 3 + n * 0.6)); restart(st, 'quake'); }
   function hurtFlash() { const st = $('stage'); if (!st) return; st.classList.add('hurtflash'); setTimeout(() => st.classList.remove('hurtflash'), 220); }
   function impactRing(id) {
     const u = $(id);

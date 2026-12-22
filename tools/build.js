@@ -5,6 +5,8 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), B = path.join(ROOT, 'src') + '/';
 const art = fs.readFileSync(B + 'art.js', 'utf8').replace('/*MODELS3D*/', () => fs.readFileSync(B + 'models3d.js', 'utf8'));
 const ui = fs.readFileSync(B + 'gift.js', 'utf8') + '\n' + fs.readFileSync(B + 'ui.js', 'utf8').replace('/*ART*/', () => art);
+// 3D pictures: the loader, shared props and the dungeon itself; the kernel (3d/g3d.js, three.js inside) is fetched after the page is usable
+const look3d = ['3d/load.js', '3d/props.js', 'src/dungeon3d.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
 function build() { return `<!doctype html>
 <html lang="ko">
 <head>
@@ -53,6 +55,9 @@ ${fs.readFileSync(B + 'i18n.js', 'utf8')}
 </script>
 <script id="music">
 ${fs.readFileSync(B + 'music.js', 'utf8')}
+</script>
+<script id="look3d">
+${look3d}
 </script>
 <script id="ui">
 ${ui}
@@ -120,12 +125,13 @@ function cgJs() {
     tr,
     tt,
     fs.readFileSync(B + 'music.js', 'utf8'),
+    look3d,
     u
   ].join('\n;\n');
 }
 function buildCG(out) {
   const cg = require('./crazygames/cg-build.js');
-  return cg.make({ html: cgPage(), js: cgJs(), out, css: CG_CSS, title: CG_NAME, autoStart: { keys: ['diceDungeon.v1'], click: '#playBtn' } });
+  return cg.make({ html: cgPage(), js: cgJs(), kernel: fs.readFileSync(path.join(ROOT, '3d/g3d.js'), 'utf8'), out, css: CG_CSS, title: CG_NAME, autoStart: { keys: ['diceDungeon.v1'], click: '#playBtn' } });
 }
 
 if (require.main === module) {

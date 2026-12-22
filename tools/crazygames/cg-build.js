@@ -6,6 +6,7 @@
 // inline: { '<script src> value': 'file contents' } scripts to put inside the page (a zip upload has no ../ files)
 // drop : script src values to remove (../ads-config.js)
 // css  : extra CSS for this game's CrazyGames build
+// kernel : the 3D kernel (3d/g3d.js), placed inside the page after everything else so the first picture is not held up
 // autoStart : { keys, click } a first visit goes straight into play
 // The result never contains AdSense, the Game Box back link, the manifest / install links or ../ paths.
 'use strict';
@@ -40,6 +41,7 @@ function make(o) {
     const tag = '<script src="' + src + '"></script>';
     if (html.indexOf(tag) >= 0) html = html.replace(tag, '');
   }
+  if (o.kernel) html = html.replace('</body>', () => '<script id="g3d-inline">' + esc(o.kernel) + '</script>\n</body>');
   html = html.replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\s*/g, '');
   html = html.replace(/<meta name="(?:apple-mobile-web-app-[a-z-]+|mobile-web-app-capable)"[^>]*>\s*/g, '');
   html = html.replace(/<html([^>]*)>/, (m, a) => '<html' + a + ' data-cg="1">');
