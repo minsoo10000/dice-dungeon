@@ -17,8 +17,8 @@
 (function (G) {
   'use strict';
   const plural = (n, one, many) => (n === 1 ? one : many);
-  // engine.js healAt(L): STAGE_HEAL 0.15, so 1 - 0.85 * 0.96^L (not exported by the engine, so copied here)
-  const healAt = L => 1 - (1 - 0.15) * Math.pow(0.96, L);
+  // engine.js healAt(L): STAGE_HEAL 0.15, so 1 - 0.85 * 0.93^L (not exported by the engine, so copied here)
+  const healAt = L => 1 - (1 - 0.15) * Math.pow(0.93, L);
 
   const EN = {
     // engine COND[id].label
@@ -61,6 +61,21 @@
       blood:   { name: 'Blood Blade', desc: lv => `Lose 3 HP, damage = die×2${lv > 1 ? '+' + (lv - 1) * 3 : ''}` },
       cleanse: { name: 'Cleanse', desc: lv => `Remove your poison, heal ${lv + 2} HP` },
     },
+
+    // engine CARDS[id].d3 / RELICS[id].d3 / SYN[id].d3 / HEROES[id].p3: the map's balance 3 words
+    cards3: {
+      herb: lv => `Heal ${'die÷2+' + (lv + 2)} (more with more max HP)`, sting: lv => `Poison ${'die÷2+' + lv}, times your hand`, thorn: lv => `Block = die, Thorns ${6 + lv * 5} this turn`,
+      dagger: lv => `Damage = die+${3 + lv * 2}`, coin: lv => `+${lv + 1} rerolls, gain ${12 + lv * 5} block`, leech: lv => `Damage = die${lv > 1 ? '+' + (lv - 1) : ''}, heal 1/3 of it (up to 10% of max HP)`,
+      rage: lv => `+${lv * 2 + 1} Strength this fight`, focus: lv => `Next attack +die×2${lv > 1 ? '+' + (lv - 1) * 3 : ''}`, frost: lv => `Weak 1 turn (enemy hits −40%)${lv > 1 ? ', gain ' + (lv - 1) * 3 + ' block' : ''}`,
+      rewind: lv => `+${lv} ${plural(lv, 'reroll', 'rerolls')}, gain ${2 + lv * 3} block`, mirror: lv => `Block = die, ×2 vs attacks${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, tonic: lv => `Heal ${lv + 1} (more with more max HP), gain ${3 + lv * 2} block`,
+      spark: lv => `Deal ${12 + lv * 4} damage, poison ${lv + 3}`, flurry: lv => `Damage = die+${1 + lv * 2}, again if chaining`, midas: lv => `Deal ${8 + lv * 5} damage, +1 reroll`,
+      quake: lv => `Damage = die${lv > 1 ? '+' + (lv - 1) * 2 : ''}, this enemy attack −20%`, cleanse: lv => `Remove your poison, heal ${lv + 2} (more with more max HP), gain ${lv + 3} block`,
+    },
+    relics3: { whet: 'All attack damage +30%', shell: 'Start each fight with block worth 35% of max HP', clover: '+2 rerolls each turn', chalice: 'Heal 20% HP after each fight', vine: 'Return 60% of every hit you take',
+      weight: 'Your dice never roll a 1, attack damage +15%', jar: 'Every poison you apply is doubled', plate: 'Keep half your block each turn, block gained +20%', comet: 'First die placed each turn +4', heart: 'Max HP +35%',
+      ring: 'Chain bonus +3', glass: 'End turn: 6 block per unused die', charm: 'Your dice cannot be sealed, block gained +35%', loaded: 'First two dice each turn roll a 6', fang: 'Heal 6% HP on any hit over 1/8 of the enemy’s HP' },
+    syn3: { iron: '+2 whenever you gain block', goldrush: 'Not used in this mode', twinfang: 'Vampire Fang triggers on smaller hits too', crown: 'Thorns damage +5', sand: 'Hourglass gives 8 block per die', starwhet: 'Shooting Star gives your first die +6', ironheart: 'Fights start with 15% of max HP more block' },
+    perks3: { guardian: 'Start every fight with block worth 8% of max HP', gambler: '+1 reroll each turn, attack damage +12%', alchemist: 'Every poison you apply gets +2' },
 
     // engine HEROES[id].name / .perk / .unlock.text (unlock is null where the Korean unlock is null)
     heroes: {

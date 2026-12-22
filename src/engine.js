@@ -27,40 +27,40 @@
   const CARDS = {
     blade:   { name: '칼날', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => hit(s, v + (lv - 1) * 2) },
     shield:  { name: '방패', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => guard(s, v + (lv - 1) * 2) },
-    herb:    { name: '약초', kind: 'heal', cond: 'even', desc: lv => `체력 ${'눈÷2+' + lv} 회복`, fx: (s, v, lv) => heal(s, Math.floor(v / 2) + lv) },
+    herb:    { name: '약초', kind: 'heal', cond: 'even', desc: lv => `체력 ${'눈÷2+' + lv} 회복`, fx: (s, v, lv) => heal(s, hp3(s, Math.floor(v / 2) + lv + (b3(s) ? 2 : 0))) },
     great:   { name: '대검', kind: 'atk', cond: 'high', desc: lv => `눈×2 피해${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, fx: (s, v, lv) => hit(s, v * 2 + (lv - 1) * 3) },
-    dagger:  { name: '단검', kind: 'atk', cond: 'low', desc: lv => `눈+${2 + lv} 피해`, fx: (s, v, lv) => hit(s, v + 2 + lv) },
+    dagger:  { name: '단검', kind: 'atk', cond: 'low', desc: lv => `눈+${2 + lv} 피해`, fx: (s, v, lv) => hit(s, b3(s) ? v + 3 + lv * 2 : v + 2 + lv) },
     twin:    { name: '쌍날', kind: 'atk', cond: 'even', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) : ''} 피해를 두 번`, fx: (s, v, lv) => { hit(s, v + lv - 1); hit(s, v + lv - 1); } },
-    sting:   { name: '독침', kind: 'atk', cond: 'odd', desc: lv => `독 ${'눈÷2+' + lv} (매 턴 피해, 1씩 줄어듦)`, fx: (s, v, lv) => poisonE(s, Math.floor(v / 2) + lv) },
+    sting:   { name: '독침', kind: 'atk', cond: 'odd', desc: lv => `독 ${'눈÷2+' + lv} (매 턴 피해, 1씩 줄어듦)`, fx: (s, v, lv) => poisonE(s, Math.floor(v / 2) + lv, true) },
     rampart: { name: '성벽', kind: 'def', cond: 'high', desc: lv => `눈×2 방어${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, fx: (s, v, lv) => guard(s, v * 2 + (lv - 1) * 3) },
-    thorn:   { name: '가시 갑옷', kind: 'def', cond: 'odd', desc: lv => `눈만큼 방어, 이번 턴 반격 ${1 + lv}`, fx: (s, v, lv) => { guard(s, v); s.p.thornsTurn += 1 + lv; } },
-    coin:    { name: '행운 동전', kind: 'util', cond: 'one', desc: lv => `다시 굴리기 +${lv + 1}`, fx: (s, v, lv) => { s.rerolls += lv + 1; ev(s, 'reroll+', lv + 1); } },
+    thorn:   { name: '가시 갑옷', kind: 'def', cond: 'odd', desc: lv => `눈만큼 방어, 이번 턴 반격 ${1 + lv}`, fx: (s, v, lv) => { guard(s, v); s.p.thornsTurn += b3(s) ? 6 + lv * 5 : 1 + lv; } },
+    coin:    { name: '행운 동전', kind: 'util', cond: 'one', desc: lv => `다시 굴리기 +${lv + 1}`, fx: (s, v, lv) => { s.rerolls += lv + 1; ev(s, 'reroll+', lv + 1); if (b3(s)) guard(s, 12 + lv * 5); } },
     bomb:    { name: '육각 폭탄', kind: 'atk', cond: 'six', desc: lv => `${12 + lv * 4} 피해`, fx: (s, v, lv) => hit(s, 12 + lv * 4 + (sy(s, 'hexbomb') ? 6 : 0)) },
-    leech:   { name: '흡혈 송곳', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해, 준 피해의 ${lv >= 2 ? '절반' : '3분의 1'} 회복`, fx: (s, v, lv) => { const d = hit(s, v); heal(s, Math.floor(d / (lv >= 2 ? 2 : 3)) + (sy(s, 'pact') ? 2 : 0)); } },
-    rage:    { name: '분노', kind: 'util', cond: 'low', desc: lv => `이번 전투 힘 +${lv} (공격마다 피해 +)`, fx: (s, v, lv) => { s.p.str += lv; ev(s, 'str', lv); } },
-    focus:   { name: '집중', kind: 'util', cond: 'any', desc: lv => `다음 공격 피해 +눈${lv > 1 ? '+' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => { s.p.charge += v + (lv - 1) * 2; ev(s, 'charge', v + (lv - 1) * 2); } },
-    frost:   { name: '서리', kind: 'util', cond: 'even', desc: lv => `적 약화 ${lv}턴 (적 공격 −40%)`, fx: (s, v, lv) => { s.e.weak += lv; ev(s, 'weak', lv); } },
+    leech:   { name: '흡혈 송곳', kind: 'atk', cond: 'any', desc: lv => `눈만큼 피해, 준 피해의 ${lv >= 2 ? '절반' : '3분의 1'} 회복`, fx: (s, v, lv) => { const d = hit(s, b3(s) ? v + lv - 1 : v); if (b3(s)) heal(s, Math.min(Math.floor(d / 3), hp3(s, 5 + (sy(s, 'pact') ? 2 : 0)))); else heal(s, Math.floor(d / (lv >= 2 ? 2 : 3)) + (sy(s, 'pact') ? 2 : 0)); } },
+    rage:    { name: '분노', kind: 'util', cond: 'low', desc: lv => `이번 전투 힘 +${lv} (공격마다 피해 +)`, fx: (s, v, lv) => { const n = b3(s) ? lv * 2 + 1 : lv; s.p.str += n; ev(s, 'str', n); } },
+    focus:   { name: '집중', kind: 'util', cond: 'any', desc: lv => `다음 공격 피해 +눈${lv > 1 ? '+' + (lv - 1) * 2 : ''}`, fx: (s, v, lv) => { const n = b3(s) ? v * 2 + (lv - 1) * 3 : v + (lv - 1) * 2; s.p.charge += n; ev(s, 'charge', n); } },
+    frost:   { name: '서리', kind: 'util', cond: 'even', desc: lv => `적 약화 ${lv}턴 (적 공격 −40%)`, fx: (s, v, lv) => { const n = b3(s) ? 1 : lv; s.e.weak += n; ev(s, 'weak', n); if (b3(s) && lv > 1) guard(s, (lv - 1) * 3); } },
     bolt:    { name: '번개', kind: 'atk', cond: 'odd', desc: lv => `방어 무시 눈+${lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + lv * 2 + (s.chain > 0 && sy(s, 'thunder') ? 4 : 0), true) },
-    rewind:  { name: '되감기', kind: 'util', cond: 'low', desc: lv => `다시 굴리기 +${lv}, 방어 ${lv * 2}`, fx: (s, v, lv) => { s.rerolls += lv; guard(s, lv * 2); ev(s, 'reroll+', lv); } },
+    rewind:  { name: '되감기', kind: 'util', cond: 'low', desc: lv => `다시 굴리기 +${lv}, 방어 ${lv * 2}`, fx: (s, v, lv) => { s.rerolls += lv; guard(s, b3(s) ? 2 + lv * 3 : lv * 2); ev(s, 'reroll+', lv); } },
     aegis:   { name: '수호 문장', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 6이면 ${12 + lv * 3}`, fx: (s, v, lv, raw) => guard(s, raw === 6 ? 12 + lv * 3 : v + (lv - 1)) },
     hammer:  { name: '망치질', kind: 'atk', cond: 'high', desc: lv => `눈 피해 + 적 방어 모두 부숨`, fx: (s, v, lv) => { if (s.e.block) ev(s, 'break', s.e.block); s.e.block = 0; hit(s, v + (lv - 1) * 2); } },
-    mirror:  { name: '거울 방패', kind: 'def', cond: 'even', desc: lv => `눈만큼 방어, 적 공격 의도면 ${lv + 1}배`, fx: (s, v, lv) => guard(s, isAttackIntent(s.e.intent) ? v * (lv + 1) : v) },
+    mirror:  { name: '거울 방패', kind: 'def', cond: 'even', desc: lv => `눈만큼 방어, 적 공격 의도면 ${lv + 1}배`, fx: (s, v, lv) => guard(s, b3(s) ? (isAttackIntent(s.e.intent) ? v * 2 : v) + (lv - 1) * 3 : isAttackIntent(s.e.intent) ? v * (lv + 1) : v) },
     gamble:  { name: '도박꾼', kind: 'atk', cond: 'any', desc: lv => `5~6이면 눈×3${lv > 1 ? ' +' + (lv - 1) * 3 : ''}, 아니면 눈÷2 피해`, fx: (s, v, lv, raw) => hit(s, raw >= 5 ? v * 3 + (lv - 1) * 3 : Math.ceil(v / 2)) },
-    tonic:   { name: '강장제', kind: 'heal', cond: 'odd', desc: lv => `체력 ${lv + 1} 회복, 방어 ${lv + 1}`, fx: (s, v, lv) => { heal(s, lv + 1); guard(s, lv + 1); } },
-    spark:   { name: '불씨', kind: 'atk', cond: 'one', desc: lv => `${4 + lv * 2} 피해, 독 ${lv + 1}`, fx: (s, v, lv) => { hit(s, 4 + lv * 2); poisonE(s, lv + 1); } },
+    tonic:   { name: '강장제', kind: 'heal', cond: 'odd', desc: lv => `체력 ${lv + 1} 회복, 방어 ${lv + 1}`, fx: (s, v, lv) => { heal(s, hp3(s, lv + 1)); guard(s, b3(s) ? 3 + lv * 2 : lv + 1); } },
+    spark:   { name: '불씨', kind: 'atk', cond: 'one', desc: lv => `${4 + lv * 2} 피해, 독 ${lv + 1}`, fx: (s, v, lv) => { hit(s, b3(s) ? 12 + lv * 4 : 4 + lv * 2); poisonE(s, b3(s) ? lv + 3 : lv + 1, true); } },
     vault:   { name: '보물상자', kind: 'util', cond: 'six', desc: lv => `방어 ${6 + lv * 2}, 힘 +1`, fx: (s, v, lv) => { guard(s, 6 + lv * 2); s.p.str += 1; ev(s, 'str', 1); } },
     // new in v2
     order:   { name: '순서의 검', kind: 'atk', cond: 'any', desc: lv => `눈 피해, 연계마다 +${2 + lv}`, fx: (s, v, lv) => hit(s, v + s.chain * (2 + lv)) },
-    flurry:  { name: '연타', kind: 'atk', cond: 'low', desc: lv => `눈+${lv} 피해, 연계 중이면 한 번 더`, fx: (s, v, lv) => { hit(s, v + lv); if (s.chain > 0 && s.e.hp > 0) hit(s, v + lv); } },
-    midas:   { name: '황금 손', kind: 'util', cond: 'six', desc: lv => `골드 +${10 + lv * 5}, ${3 + lv * 3} 피해`, fx: (s, v, lv) => { gainGold(s, 10 + lv * 5 + (sy(s, 'goldrush') ? 10 : 0)); hit(s, 3 + lv * 3); } },
+    flurry:  { name: '연타', kind: 'atk', cond: 'low', desc: lv => `눈+${lv} 피해, 연계 중이면 한 번 더`, fx: (s, v, lv) => { const n = b3(s) ? v + 1 + lv * 2 : v + lv; hit(s, n); if (s.chain > 0 && s.e.hp > 0) hit(s, n); } },
+    midas:   { name: '황금 손', kind: 'util', cond: 'six', desc: lv => `골드 +${10 + lv * 5}, ${3 + lv * 3} 피해`, fx: (s, v, lv) => { if (b3(s)) { hit(s, 8 + lv * 5); s.rerolls += 1; ev(s, 'reroll+', 1); return; } gainGold(s, 10 + lv * 5 + (sy(s, 'goldrush') ? 10 : 0)); hit(s, 3 + lv * 3); } },
     bastion: { name: '방벽 돌격', kind: 'atk', cond: 'high', desc: lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv === 2 ? ' +2' : ''}`, fx: (s, v, lv) => hit(s, v + (lv >= 3 || sy(s, 'phalanx') ? s.p.block : Math.floor(s.p.block / 2)) + (lv === 2 ? 2 : 0)) },
     // new in v4: earned through achievements (see LOCKED_CARDS)
-    quake:   { name: '지진', kind: 'atk', cond: 'high', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) * 2 : ''} 피해, 적 약화 1턴`, fx: (s, v, lv) => { hit(s, v + (lv - 1) * 2); if (s.e.hp > 0) { s.e.weak += 1; ev(s, 'weak', 1); } } },
-    venom:   { name: '맹독', kind: 'atk', cond: 'even', desc: lv => `적에게 걸린 독만큼 독 추가${lv > 1 ? ' +' + (lv - 1) * 2 : ''} (최소 ${2 + lv})`, fx: (s, v, lv) => poisonE(s, Math.max(2 + lv, s.e.poison + (lv - 1) * 2)) },
+    quake:   { name: '지진', kind: 'atk', cond: 'high', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) * 2 : ''} 피해, 적 약화 1턴`, fx: (s, v, lv) => { hit(s, v + (lv - 1) * 2); if (s.e.hp <= 0) return; if (b3(s)) { const it = s.e.intent; if (isAttackIntent(it)) { it.v = Math.max(1, Math.floor(it.v * 0.8)); ev(s, 'dull', 20); } } else { s.e.weak += 1; ev(s, 'weak', 1); } } },
+    venom:   { name: '맹독', kind: 'atk', cond: 'even', desc: lv => `적에게 걸린 독만큼 독 추가${lv > 1 ? ' +' + (lv - 1) * 2 : ''} (최소 ${2 + lv})`, fx: (s, v, lv) => poisonE(s, Math.max(2 + lv, s.e.poison + (lv - 1) * 2), s.e.poison <= 0) },
     link:    { name: '사슬 갑옷', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 연계마다 +${1 + lv}`, fx: (s, v, lv) => guard(s, v + s.chain * (1 + lv + (sy(s, 'chainmail') ? 2 : 0))) },
     pierce:  { name: '관통창', kind: 'atk', cond: 'high', desc: lv => `방어 무시 눈+${2 + lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + 2 + lv * 2, true) },
     blood:   { name: '피의 칼', kind: 'atk', cond: 'any', desc: lv => `체력 3을 잃고 눈×2${lv > 1 ? '+' + (lv - 1) * 3 : ''} 피해`, fx: (s, v, lv) => { const l = Math.min(3, s.p.hp - 1); if (l > 0) { s.p.hp -= l; ev(s, 'ehurt', l); } hit(s, v * 2 + (lv - 1) * 3); if (sy(s, 'fury')) { s.p.str += 1; ev(s, 'str', 1); } } },
-    cleanse: { name: '정화', kind: 'heal', cond: 'even', desc: lv => `내 독 모두 제거, 체력 ${lv + 2} 회복`, fx: (s, v, lv) => { if (s.p.poison) ev(s, 'cleanse', s.p.poison); s.p.poison = 0; heal(s, lv + 2); } },
+    cleanse: { name: '정화', kind: 'heal', cond: 'even', desc: lv => `내 독 모두 제거, 체력 ${lv + 2} 회복`, fx: (s, v, lv) => { if (s.p.poison) ev(s, 'cleanse', s.p.poison); s.p.poison = 0; heal(s, hp3(s, lv + 2)); if (b3(s)) guard(s, lv + 3); } },
   };
   const STARTER = ['blade', 'blade', 'shield', 'herb'];
   // cards that only join the reward/shop pool once an achievement unlocks them (opts.unlocked)
@@ -182,6 +182,35 @@
   const TUNE = { dmg: [1, 1.7, 1.7, 1.28, 1.7, 1.6, 1.0, 1, 1, 1, 0.82], hp: [1, 1.4, 1.4, 1.15, 1.35, 1.3, 0.92, 1, 1, 1, 0.84] };
   function isFork(f) { return f > 1 && f < FLOORS && f % 3 !== 0; }
 
+  // ---------- balance 3 words: what the changed cards, relics, combos and heroes say on the map ----------
+  const D3 = {
+    herb: lv => `체력 ${'눈÷2+' + (lv + 2)}만큼 회복 (최대 체력이 크면 더)`, sting: lv => `독 ${'눈÷2+' + lv}, 좋은 족보일수록 더 세요`, thorn: lv => `눈만큼 방어, 이번 턴 반격 ${6 + lv * 5}`,
+    dagger: lv => `눈+${3 + lv * 2} 피해`, coin: lv => `다시 굴리기 +${lv + 1}, 방어 ${12 + lv * 5}`, leech: lv => `눈${lv > 1 ? '+' + (lv - 1) : ''} 피해, 준 피해의 3분의 1 회복 (최대 체력 10%까지)`,
+    rage: lv => `이번 전투 힘 +${lv * 2 + 1} (공격마다 피해 +)`, focus: lv => `다음 공격 피해 +눈×2${lv > 1 ? '+' + (lv - 1) * 3 : ''}`, frost: lv => `적 약화 1턴 (적 공격 −40%)${lv > 1 ? ', 방어 ' + (lv - 1) * 3 : ''}`,
+    rewind: lv => `다시 굴리기 +${lv}, 방어 ${2 + lv * 3}`, mirror: lv => `눈만큼 방어, 적 공격 의도면 2배${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, tonic: lv => `체력 ${lv + 1}만큼 회복 (최대 체력이 크면 더), 방어 ${3 + lv * 2}`,
+    spark: lv => `${12 + lv * 4} 피해, 독 ${lv + 3}`, flurry: lv => `눈+${1 + lv * 2} 피해, 연계 중이면 한 번 더`, midas: lv => `${8 + lv * 5} 피해, 다시 굴리기 +1`,
+    quake: lv => `눈${lv > 1 ? '+' + (lv - 1) * 2 : ''} 피해, 이번 적 공격 −20%`, cleanse: lv => `내 독 모두 제거, 체력 ${lv + 2}만큼 회복 (최대 체력이 크면 더), 방어 ${lv + 3}`,
+  };
+  for (const id in D3) CARDS[id].d3 = D3[id];
+  const R3 = { whet: '모든 공격 피해 +30%', shell: '전투 시작 시 최대 체력의 35%만큼 방어', clover: '턴마다 다시 굴리기 +2', chalice: '전투가 끝나면 체력 20% 회복', vine: '맞을 때마다 그 피해의 60%를 되돌려요',
+    weight: '주사위에 1이 나오지 않고 공격 피해 +15%', jar: '거는 독이 두 배', plate: '턴이 바뀌어도 방어 절반 유지, 얻는 방어 +20%', comet: '턴마다 처음 놓는 주사위 +4', heart: '최대 체력 +35%',
+    ring: '연계 효과 +3', glass: '턴을 끝낼 때 안 쓴 주사위마다 방어 6', charm: '주사위가 봉인되지 않고 얻는 방어 +35%', loaded: '턴마다 첫 주사위 둘이 6으로 나옴', fang: '적 체력의 8분의 1을 넘는 한 방마다 체력 6% 회복' };
+  for (const id in R3) RELICS[id].d3 = R3[id];
+  const S3 = { iron: '방어를 얻을 때마다 +2', goldrush: '이 모드에서는 쓰이지 않아요', twinfang: '흡혈 이빨이 더 작은 한 방에도 발동', crown: '반격 피해 +5', sand: '모래시계 방어가 주사위마다 8', starwhet: '별똥별이 첫 주사위를 +6', ironheart: '전투 시작 방어가 최대 체력의 15%만큼 더' };
+  for (const id in S3) SYN[id].d3 = S3[id];
+  HEROES.guardian.p3 = '전투를 시작할 때 최대 체력의 8%만큼 방어'; HEROES.gambler.p3 = '턴마다 다시 굴리기 +1, 공격 피해 +12%'; HEROES.alchemist.p3 = '독을 걸 때마다 +2';
+  // the words for the rules in play: the map (and the menus around it) uses balance 3; the 10-floor run and older map saves keep theirs
+  const words3 = s => !s || b3(s);
+  const cardDesc = (s, C, lv) => (C.d3 && words3(s) ? C.d3 : C.desc)(lv);
+  const itemDesc = (s, R) => (R.d3 && words3(s) ? R.d3 : R.desc);
+  const heroPerk = (s, H) => (H.p3 && words3(s) ? H.p3 : H.perk);
+  // the number an enemy trait really has in this fight
+  function traitN(s, k) {
+    const d = ENEMIES[s.e.id], n = d[k]; if (!b3(s) || !n) return n;
+    const M = stageMul(s);
+    return k === 'armor' ? Math.round(n * M.hp * 0.6) : k === 'regen' ? Math.round(s.e.maxHp * 0.05) : k === 'spikes' ? Math.max(1, Math.round(n * M.dmg * 0.6)) : Math.max(1, Math.round(n * M.dmg));
+  }
+
   // ---------- helpers ----------
   // Round 9: nothing in the adventure map has a top value. Numbers can grow past what a phone can show, so every
   // big value is kept finite (the largest number JavaScript holds) and saves never hold Infinity or NaN.
@@ -223,12 +252,12 @@
   function dpow(x, y) { return x === 0 ? (y > 0 ? 0 : 1) : dexp(y * dlog(x)); } // x > 0
   // card level and chain have no top in the adventure map; the 10-floor run keeps its rules (share codes replay them)
   function capLv(s) { return s && s.stage ? Infinity : MAX_LV; }
-  function isHandBalance(s) { return !!(s && s.stage && s.stage.balance === 2); }
+  function isHandBalance(s) { return !!(s && s.stage && s.stage.balance >= 2); }
 
   // Leech's only level-sensitive effect is the Lv.2 recovery tier. Fresh b2
   // rolls must not consume coins, health, or a reward slot on a dead upgrade.
   function canMeaningfullyUpgrade(s, c, steps = 1) {
-    return !!(c && c.lv < capLv(s) && (!isHandBalance(s) || c.id !== 'leech' || c.lv + steps <= 2));
+    return !!(c && c.lv < capLv(s) && (!isHandBalance(s) || b3(s) || c.id !== 'leech' || c.lv + steps <= 2));
   }
   function altarHasTwoUpgrades(s) {
     if (!isHandBalance(s)) return true;
@@ -238,12 +267,12 @@
   function has(s, r) { return s.relics.includes(r); }
   function isAttackIntent(it) { return it && (it.t === 'atk' || it.t === 'multi' || it.t === 'atkblock'); }
   function hit(s, raw, pierce) {
-    const add = s.p.str + (has(s, 'whet') ? 1 : 0) + s.p.charge + (mut(s, 'glass') ? 3 : 0) + (sy(s, 'poison') && s.e.poison > 0 ? 2 : 0);
+    const add = s.p.str + (has(s, 'whet') && !b3(s) ? 1 : 0) + s.p.charge + (mut(s, 'glass') ? 3 : 0) + (sy(s, 'poison') && s.e.poison > 0 ? 2 : 0);
     let d = raw + add; s.p.charge = 0;
     d = Math.max(0, d);
     let calc = null;
     if (s.stage) { // the adventure map: the turn's dice hand adds to the base and multiplies it, then permanent power
-      const h = handVal(s, s.hand ? s.hand.id : 'none'), pa = (s.pw ? s.pw.atk : 1) * (1 + RELIC_SHINE * shineN(s));
+      const h = handVal(s, s.hand ? s.hand.id : 'none'), pa = (s.pw ? s.pw.atk : 1) * (1 + RELIC_SHINE * shineN(s)) * (b3(s) ? (has(s, 'whet') ? 1.3 : 1) * (has(s, 'weight') ? 1.15 : 1) * (s.hero === 'gambler' ? 1.12 : 1) : 1);
       if (s.hand && LEGEND.includes(s.hand.id)) pierce = true; // a legendary hand: every hit this turn ignores block
       calc = { base: raw, add, hb: h.b, hm: h.m, pw: pa, hand: s.hand ? s.hand.id : 'none' };
       const gx = s.stage.gx ? 2 : 1; // round 13: the golden die's double damage for this turn
@@ -259,20 +288,30 @@
     if (s.stage && dealt > s.stage.pk.bigHit) s.stage.pk.bigHit = dealt;
     const xt = dealt > 0 && dealt === hp0 ? { exact: true } : null;
     ev(s, 'hit', dealt, Object.assign(calc ? { raw: d, calc } : { raw: d }, xt));
-    if (dealt >= (sy(s, 'twinfang') ? 8 : 12) && has(s, 'fang') && s.p.hp < s.p.maxHp) heal(s, 2);
+    if (b3(s) ? dealt * (sy(s, 'twinfang') ? 14 : 8) >= s.e.maxHp && has(s, 'fang') && s.p.hp < s.p.maxHp : dealt >= (sy(s, 'twinfang') ? 8 : 12) && has(s, 'fang') && s.p.hp < s.p.maxHp) heal(s, b3(s) ? Math.round(s.p.maxHp * 0.06) : 2);
     const sp = ENEMIES[s.e.id].spikes;
-    if (sp && s.p.hp > 1) { const l = Math.min(sp, s.p.hp - 1); s.p.hp -= l; ev(s, 'spikes', l); }
+    if (sp && s.p.hp > 1) { const l = Math.min(b3(s) ? Math.max(1, Math.round(sp * stageMul(s).dmg * 0.6)) : sp, s.p.hp - 1); s.p.hp -= l; ev(s, 'spikes', l); }
     checkEnrage(s);
     return dealt;
   }
-  function guard(s, v) { if (sy(s, 'iron')) v += 1; if (s.pw) v = fin(Math.round(v * s.pw.def * (s.stage && s.stage.ss === 'wi' ? 1.15 : 1))); s.p.block = fin(s.p.block + v); ev(s, 'block', v); }
+  function guard(s, v) { if (sy(s, 'iron')) v += b3(s) ? 2 : 1; if (s.pw) v = fin(Math.round(v * s.pw.def * (b3(s) ? (has(s, 'charm') ? 1.35 : 1) * (has(s, 'plate') ? 1.2 : 1) : 1) * (s.stage && s.stage.ss === 'wi' ? 1.15 : 1))); s.p.block = fin(s.p.block + v); ev(s, 'block', v); }
   function heal(s, v) { const before = s.p.hp; s.p.hp = Math.min(s.p.maxHp, fin(s.p.hp + v)); ev(s, 'heal', s.p.hp - before); }
-  function poisonE(s, v) { const n = v + (has(s, 'jar') ? 2 : 0) + (s.hero === 'alchemist' ? 1 : 0); s.e.poison += n; ev(s, 'poison', n); }
+  function poisonE(s, v, handed) {
+    // balance 3: poison grows with the turn's dice hand like every other hit, and the jar doubles it
+    if (b3(s) && handed) v = Math.round(v * handVal(s, s.hand ? s.hand.id : 'none').m);
+    const n = b3(s) ? Math.round((v + (s.hero === 'alchemist' ? 2 : 0)) * (has(s, 'jar') ? 2 : 1)) : v + (has(s, 'jar') ? 2 : 0) + (s.hero === 'alchemist' ? 1 : 0); s.e.poison += n; ev(s, 'poison', n); }
   function gainGold(s, n) { s.gold += n; ev(s, 'gold', n); }
   function checkEnrage(s) {
     const d = ENEMIES[s.e.id];
-    if (d.enrage && !s.e.enraged && s.e.hp > 0 && s.e.hp <= s.e.maxHp / 2) { s.e.enraged = true; s.e.str += d.enrage; ev(s, 'enrage', d.enrage); }
+    if (d.enrage && !s.e.enraged && s.e.hp > 0 && s.e.hp <= s.e.maxHp / 2) { s.e.enraged = true; const n = b3(s) ? Math.max(1, Math.round(d.enrage * stageMul(s).dmg)) : d.enrage; s.e.str += n; ev(s, 'enrage', n); }
   }
+  // ---------- balance 3 (Dec 22): what the map's small fixed numbers are worth ----------
+  // Upgrades and dice hands make cards and enemies grow by multiplying, so a fixed "+8 block" or "heal 6" meant nothing
+  // after the first chapter. In balance 3 relics and healing count in shares of max HP or of damage, a few cards that
+  // outgrew the rest are held back, the weak ones do more, and enemy strength follows one smooth line (see MAP3).
+  // Balance 1 and 2 (older saves and share codes) keep every old number.
+  function b3(s) { return !!(s.stage && s.stage.balance === 3); }
+  function hp3(s, v) { return b3(s) ? Math.max(1, Math.round(v * s.p.maxHp / 50)) : v; }
   function dead(s) {
     if (s.p.hp > 0) return false;
     if (has(s, 'phoenix') && !s.p.revived) { s.p.revived = true; s.p.hp = Math.round(s.p.maxHp * 0.3); ev(s, 'revive', s.p.hp); return false; }
@@ -280,11 +319,13 @@
   }
 
   function scaleIntent(s, it) {
-    const f = s.stage ? stageMul(s).dmg : (1 + 0.08 * s.asc + (s.floor - 1) * 0.04) * TUNE.dmg[s.floor] * (mut(s, 'heavy') ? 1.15 : 1);
+    const f = s.stage ? stageMul(s, s.e.id).dmg : (1 + 0.08 * s.asc + (s.floor - 1) * 0.04) * TUNE.dmg[s.floor] * (mut(s, 'heavy') ? 1.15 : 1);
     const m = v => fin(Math.max(1, Math.round(v * f)));
     const out = { t: it[0] };
     if (it[0] === 'multi') { out.v = m(it[1]); out.n = it[2]; }
     else if (it[0] === 'atkblock') { out.v = m(it[1]); out.b = m(it[2]); }
+    else if (b3(s) && it[0] === 'buff') out.v = m(it[1]);
+    else if (b3(s) && it[0] === 'poison') out.v = it[1] + Math.floor(stageDef(s).idx / 5);
     else if (it[0] === 'buff' || it[0] === 'poison') { out.v = it[1] + Math.floor(s.asc / 2); }
     else if (it[0] === 'seal') { out.v = it[1]; }
     else out.v = m(it[1]);
@@ -331,10 +372,10 @@
   function makeEnemy(s, forceId) {
     const id = forceId || s.rng.pick(FLOOR_POOL[s.floor]);
     const d = ENEMIES[id];
-    const hpF = s.stage ? stageMul(s).hp : HPMUL * TUNE.hp[s.floor] * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
+    const hpF = s.stage ? stageMul(s, id).hp : HPMUL * TUNE.hp[s.floor] * (1 + 0.07 * s.asc) * (1 + ((s.floor - 1) % 3) * 0.08) * (d.elite && !(s.floor % 3 === 0) ? 0.9 : 1);
     const routeHp = s.stage && s.stage.routes === 1 && s.stage.i === 0 && Number.isInteger(s.stage.route) && routeStage(s) ? ENEMIES[stageDef(s).fights[0].id].hp : d.hp;
-    const hp = fin(Math.round(routeHp * hpF * (mut(s, 'swift') ? 1.08 : mut(s, 'chain') ? 1.2 : 1)));
-    return { id, name: d.name, maxHp: hp, hp, block: d.armor || 0, str: 0, poison: 0, weak: 0, step: s.rng.int(d.boss ? 1 : d.pat.length), intent: null, elite: !!d.elite, boss: !!d.boss, enraged: false };
+    const hp = fin(Math.round((b3(s) ? d.hp : routeHp) * hpF * (mut(s, 'swift') ? 1.08 : mut(s, 'chain') ? 1.2 : 1)));
+    return { id, name: d.name, maxHp: hp, hp, block: b3(s) ? Math.round((d.armor || 0) * hpF * 0.6) : d.armor || 0, str: 0, poison: 0, weak: 0, step: s.rng.int(d.boss ? 1 : d.pat.length), intent: null, elite: !!d.elite, boss: !!d.boss, enraged: false };
   }
   function nextIntent(s) {
     const d = ENEMIES[s.e.id];
@@ -351,7 +392,7 @@
     s.room = 'fight';
     s.e = makeEnemy(s, forceId);
     if (s.stage && s.stage.tactics === 1 && stageDef(s).n === 8 && s.e.id === 'guard') s.e.step = 0;
-    s.p.block = (has(s, 'shell') ? 8 : 0) + (sy(s, 'ironheart') ? 8 : 0) + (s.hero === 'guardian' ? 5 : 0); s.p.str = 0; s.p.charge = 0; s.p.poison = 0; s.p.sealNext = 0;
+    s.p.block = b3(s) ? Math.round(s.p.maxHp * ((has(s, 'shell') ? 0.35 : 0) + (sy(s, 'ironheart') ? 0.15 : 0) + (s.hero === 'guardian' ? 0.08 : 0))) : (has(s, 'shell') ? 8 : 0) + (sy(s, 'ironheart') ? 8 : 0) + (s.hero === 'guardian' ? 5 : 0); s.p.str = 0; s.p.charge = 0; s.p.poison = 0; s.p.sealNext = 0;
     s.turn = 0; s.phase = 'turn'; s.fightHp0 = s.p.hp;
     nextIntent(s);
     s.path.push(s.e.boss ? 'boss' : s.e.elite ? 'elite' : 'fight');
@@ -364,7 +405,7 @@
     s.p.thornsTurn = 0; s.firstPlaced = false; s.chain = 0; s.lastV = null; if (s.stage) { s.hand = null; s.stage.gx = 0; }
     const n = has(s, 'sixth') ? 6 : 5;
     s.dice = []; for (let i = 0; i < n; i++) s.dice.push({ v: rollDie(s), lock: false, used: false, seal: false });
-    if (has(s, 'loaded')) s.dice[0].v = 6;
+    if (has(s, 'loaded')) { s.dice[0].v = 6; if (b3(s)) s.dice[1].v = 6; } // balance 3: two sixes, so a pair at least
     // round 13: a player's very first run starts with a pair on the first two rolls, so the first hand scores at once
     if (s.stage && s.stage.nb && !s.stage.done.length && s.stage.i === 0 && s.turn <= 2 && handOf(s.dice.map(x => x.v)) === 'none') s.dice[1].v = s.dice[0].v;
     const seal = has(s, 'charm') ? 0 : Math.min(s.p.sealNext, n - 2);
@@ -372,7 +413,7 @@
     s.p.sealNext = 0;
     for (let k = 0; k < seal; k++) { const free = s.dice.map((d, i) => i).filter(i => !s.dice[i].seal); s.dice[s.rng.pick(free)].seal = true; }
     if (seal) ev(s, 'sealed', seal);
-    s.rerolls = 2 + (has(s, 'clover') ? 1 : 0) + (s.hero === 'gambler' ? 1 : 0) + (s.diceBoon && s.floor <= s.diceBoon ? 1 : 0) + (mut(s, 'swift') ? 1 : 0) + (s.turn === 1 && sy(s, 'lucky') ? 2 : 0);
+    s.rerolls = 2 + (has(s, 'clover') ? (b3(s) ? 2 : 1) : 0) + (s.hero === 'gambler' ? 1 : 0) + (s.diceBoon && s.floor <= s.diceBoon ? 1 : 0) + (mut(s, 'swift') ? 1 : 0) + (s.turn === 1 && sy(s, 'lucky') ? 2 : 0);
     s.cards.forEach(c => c.used = false);
     ev(s, 'roll');
   }
@@ -401,8 +442,8 @@
     s.lastV = raw;
     s.stats.bestChain = Math.max(s.stats.bestChain, s.chain);
     if (s.stage && s.chain > s.stage.pk.bestChain) s.stage.pk.bestChain = s.chain;
-    let v = raw + (s.chain ? s.chain + (has(s, 'ring') ? 1 : 0) + (mut(s, 'chain') ? 1 : 0) + (sy(s, 'luckring') ? 1 : 0) : 0);
-    if (has(s, 'comet') && !s.firstPlaced) v += sy(s, 'starwhet') ? 4 : 2;
+    let v = raw + (s.chain ? s.chain + (has(s, 'ring') ? (b3(s) ? 3 : 1) : 0) + (mut(s, 'chain') ? 1 : 0) + (sy(s, 'luckring') ? 1 : 0) : 0);
+    if (has(s, 'comet') && !s.firstPlaced) v += (sy(s, 'starwhet') ? 4 : 2) + (b3(s) ? 2 : 0);
     s.firstPlaced = true;
     d.used = true; d.lock = false; c.used = true;
     ev(s, 'place', v, { card: c.id, ci, di, chain: s.chain, raw });
@@ -446,7 +487,7 @@
   }
   function endTurn(s) {
     if (s.phase !== 'turn') return false;
-    if (has(s, 'glass')) { const n = s.dice.filter(d => !d.used && !d.seal).length; if (n) guard(s, n * (sy(s, 'sand') ? 4 : 3)); }
+    if (has(s, 'glass')) { const n = s.dice.filter(d => !d.used && !d.seal).length; if (n) guard(s, b3(s) ? n * (sy(s, 'sand') ? 8 : 6) : n * (sy(s, 'sand') ? 4 : 3)); }
     // enemy poison ticks at end of player turn
     if (s.e.poison > 0) { const pd = fin(Math.round((s.e.poison + (s.e.weak > 0 && sy(s, 'frostbite') ? 2 : 0)) * (s.pw ? s.pw.atk : 1))); s.e.hp = Math.max(0, s.e.hp - pd); ev(s, 'epoison', pd); s.stats.dmg += pd; s.stats.poisonDmg = (s.stats.poisonDmg || 0) + pd; s.e.poison--; if (s.e.hp <= 0) { win(s); return true; } checkEnrage(s); }
     enemyAct(s);
@@ -464,13 +505,14 @@
     const b = Math.min(s.p.block, dmg); s.p.block -= b; const d = dmg - b;
     s.p.hp = Math.max(0, s.p.hp - d);
     ev(s, 'hurt', d, { blocked: b });
-    let th = s.p.thornsTurn + (has(s, 'vine') ? 2 : 0); if (th > 0 && sy(s, 'crown')) th += 2; if (s.pw) th = fin(Math.round(th * s.pw.atk));
+    let th = s.p.thornsTurn + (has(s, 'vine') && !b3(s) ? 2 : 0); if (th > 0 && sy(s, 'crown')) th += b3(s) ? 5 : 2; if (s.pw) th = fin(Math.round(th * s.pw.atk));
+    if (b3(s) && has(s, 'vine')) th = fin(th + Math.round(dmg * 0.6 * s.pw.atk));
     if (th > 0 && s.e.hp > 0) { s.e.hp = Math.max(0, s.e.hp - th); ev(s, 'thorns', th); if (sy(s, 'poisonjar') && s.e.hp > 0) { s.e.poison += 1; ev(s, 'poison', 1); } checkEnrage(s); }
   }
   function enemyAct(s) {
     const it = s.e.intent; s.e.block = 0;
     const d = ENEMIES[s.e.id];
-    if (d.regen && s.e.hp < s.e.maxHp) { const b = s.e.hp; s.e.hp = Math.min(s.e.maxHp, s.e.hp + d.regen); ev(s, 'eheal', s.e.hp - b); }
+    if (d.regen && s.e.hp < s.e.maxHp) { const b = s.e.hp; s.e.hp = Math.min(s.e.maxHp, s.e.hp + (b3(s) ? Math.round(s.e.maxHp * 0.05) : d.regen)); ev(s, 'eheal', s.e.hp - b); }
     const per = intentDamage(s, it);
     switch (it.t) {
       case 'atk': takeHit(s, per); break;
@@ -490,7 +532,7 @@
     const fl = s.p.hp >= s.fightHp0;
     if (fl) s.stats.flawless++;
     ev(s, 'kill', s.floor, { name: s.e.name, id: s.e.id, flawless: fl });
-    if (has(s, 'chalice')) heal(s, 6);
+    if (has(s, 'chalice')) heal(s, b3(s) ? Math.round(s.p.maxHp * 0.2) : 6);
     if (s.stage) { // the adventure map: stages in a row, a reward after every fight, no gold and no forks
       const D = stageDef(s);
       s.stage.i++; s.lastGold = 0;
@@ -515,7 +557,8 @@
   function makeRewards(s, boss) {
     const opts = [];
     const pool = cardPool(s);
-    const elite = boss || s.e.elite || s.e.id === 'mimic'; // v4: a mimic always guards a relic
+    const heavy = b3(s) && s.stage.routes === 1 && s.stage.route === 0 && s.stage.i === 1 && routeStage(s); // balance 3: the tougher door always guards a relic
+    const elite = boss || heavy || s.e.elite || s.e.id === 'mimic'; // v4: a mimic always guards a relic
     if (pool.length) opts.push(vary(s, { kind: 'card', id: s.rng.pick(pool) }));
     const rpool = Object.keys(RELICS).filter(r => !s.relics.includes(r) && !(s.stage && MAP_NO_RELIC.includes(r)));
     if ((elite || s.rng() < 0.3) && rpool.length) opts.push(vary(s, { kind: 'relic', id: s.rng.pick(rpool) }));
@@ -542,13 +585,13 @@
     const id = s.relics[i]; if (!id) return;
     s.relics.splice(i, 1);
     if (s.stage && s.stage.shine) s.stage.shine = s.stage.shine.filter(r => r !== id);
-    if (id === 'heart') { s.p.maxHp = Math.max(1, s.p.maxHp - 12); s.p.hp = Math.min(s.p.hp, s.p.maxHp); }
+    if (id === 'heart') { s.p.maxHp = Math.max(1, s.p.maxHp - (b3(s) ? s.stage.hrt || 0 : 12)); s.p.hp = Math.min(s.p.hp, s.p.maxHp); }
     ev(s, 'relicOut', 0, { id }); refreshSyn(s);
   }
   const MAP_NO_RELIC = ['purse', 'coupon']; // the map has no gold
   function addRelic(s, id) {
     s.relics.push(id);
-    if (id === 'heart') { s.p.maxHp += 12; s.p.hp += 12; }
+    if (id === 'heart') { const n = b3(s) ? s.stage.hrt = Math.round(s.p.maxHp * 0.35) : 12; s.p.maxHp += n; s.p.hp += n; }
     ev(s, 'relic', 0, { id });
     refreshSyn(s);
   }
@@ -901,8 +944,24 @@
   // enemy strength in a stage: the chapter's level, a little more for each stage and for each tier
   // HAND_HP (round 10): dice hands make every hit bigger, so map enemies have this much more HP to match
   const HAND_HP = 1.4;
-  function stageMul(s) {
+  // balance 3: one smooth line for the whole map. MAP3 holds an ordinary enemy's HP and its average damage a turn at the
+  // start of each chapter; between two chapters it grows by the same share every stage. Every enemy is first brought to
+  // that line (FOE3 leaves each its character: a golem is tougher and slower, a wolf quicker), then the last stages of a
+  // chapter climb to its boss, which is now the hardest fight of the chapter.
+  const MAP3 = { hp: [35, 105, 205, 345, 480, 620, 800], dmg: [9.8, 17.5, 29, 46, 64, 84, 108] };
+  const FOE3 = { slime: [1, 0.95], rat: [0.85, 1.1], bat: [0.95, 0.9], archer: [0.9, 1.05], knight: [1.15, 0.9], toad: [1, 0.95], shroom: [0.95, 0.9], bandit: [0.95, 1.05],
+    wolf: [0.9, 1.1], golem: [1.2, 0.95], wisp: [0.95, 0.95], spider: [1.05, 0.95], guard: [1.8, 0.95], snake: [1.8, 0.95], crystal: [1.8, 0.95], mimic: [1.2, 1], witch: [1, 1], lord: [1, 1] };
+  const SHAPE3 = [0.92, 0.96, 0.92, 0.98, 0.96, 1.02, 0.98, 1];
+  const DPT = {};
+  for (const id in ENEMIES) DPT[id] = ENEMIES[id].pat.reduce((t, i) => t + (i[0] === 'atk' || i[0] === 'atkblock' ? i[1] : i[0] === 'multi' ? i[1] * i[2] : 0), 0) / ENEMIES[id].pat.length;
+  function line3(a, idx) { const c = Math.min(5, Math.floor(idx / 8)), x = (idx - c * 8) / 8; return fin(a[c] * dpow(a[c + 1] / a[c], x)); }
+  function mul3(D, id) {
+    const f = FOE3[id] || [1, 1], boss = D.n === 8, k = SHAPE3[D.n - 1];
+    return { hp: fin(line3(MAP3.hp, D.idx) * k * (boss ? (D.fights.length > 1 ? 1.9 : 2.9) : f[0]) / ENEMIES[id].hp), dmg: fin(line3(MAP3.dmg, D.idx) * k * (boss ? 1.12 : f[1]) / DPT[id]) };
+  }
+  function stageMul(s, id) {
     const D = stageDef(s), t = s.floor - 1;
+    if (s.stage.balance === 3) return mul3(D, id || (s.e && s.e.id) || D.fights[0].id);
     // Balance revision 1 is opt-in at a fresh map start. Old saves/specs keep every original number.
     // The second boss previously jumped to a floor-10 attack; soften that wall and its immediate transition.
     const k = mapBalanced(s.stage.balance) ? (D.id === '2-8' ? 0.85 : D.id === '3-1' ? 0.9 : 1) : 1;
@@ -967,7 +1026,7 @@
   };
   // New maps opt in explicitly; older saves and DD3 map specs retain their recorded rules.
   const COMMON_HAND_B2 = { pair: { b: 1, m: 1.10, db: 1, dm: 0.05 }, two: { b: 2, m: 1.22, db: 1, dm: 0.08 } };
-  function mapBalanced(version) { return version === 1 || version === 2; }
+  function mapBalanced(version) { return version === 1 || version === 2 || version === 3; }
   const HAND_ORDER = ['none', 'pair', 'two', 'three', 'run4', 'full', 'run5', 'four', 'five'];
   const HAND_BOOK = ['pair', 'pair', 'two', 'two', 'three', 'three', 'run4', 'full', 'run5', 'four', 'five'];
   // legendary hands (round 11): the rare top hands get their own moment, and every hit that turn ignores block
@@ -1033,7 +1092,7 @@
   }
   function handLv(s, id) { const v = s.stage && s.stage.hl && s.stage.hl[id]; return v > 0 ? v : 1; }
   function handVal(s, id, lv) {
-    const H = (s.stage && s.stage.balance === 2 && COMMON_HAND_B2[id]) || HANDS[id] || HANDS.none;
+    const H = (s.stage && s.stage.balance >= 2 && COMMON_HAND_B2[id]) || HANDS[id] || HANDS.none;
     const L = (lv == null ? handLv(s, id) : lv) - 1;
     return { b: fin(H.b + H.db * L + (id !== 'none' && HANDS[id] && s.stage && s.stage.ss === 'su' ? 1 : 0)), m: fin(H.m + H.dm * L), lv: L + 1 };
   }
@@ -1047,14 +1106,14 @@
     atk:  { name: '공격력', d: '모든 피해', base: 12, grow: 1.15, t: L => `+${L * 10}%` },
     hp:   { name: '최대 체력', d: '최대 체력', base: 12, grow: 1.15, t: L => `+${L * 10}%` },
     def:  { name: '방어', d: '얻는 방어', base: 16, grow: 1.16, t: L => `+${L * 10}%` },
-    heal: { name: '회복', d: '스테이지마다 회복', base: 20, grow: 1.17, t: L => `${Math.round(healAt(L) * 100)}%` },
+    heal: { name: '회복', d: '스테이지마다 회복', base: 20, grow: 1.17, t: L => `${Math.round(healAt(L, 3) * 100)}%` },
     rune: { name: '룬 찾기', d: '얻는 룬', base: 30, grow: 1.2, t: L => `+${L * 10}%` },
     slot: { name: '유물 칸', d: '유물 칸', base: 120, grow: 2.2, t: L => `${5 + L}칸` },
   };
   const UPG_ORDER = ['atk', 'hp', 'def', 'heal', 'rune', 'slot'];
   const lvOf = (up, id) => { const v = up && +up[id]; return v > 0 ? Math.floor(fin(v)) : 0; };
   function upgCost(id, L) { const U = UPG[id]; return fin(Math.round(U.base * ipow(U.grow, L) + L * 2)); }
-  function healAt(L) { return 1 - (1 - STAGE_HEAL) * ipow(0.96, L); }
+  function healAt(L, b) { return 1 - (1 - STAGE_HEAL) * ipow(b === 3 ? 0.93 : 0.96, L); }
   // hero level: XP is the runes a stage gives before upgrades. Each level adds 4% damage and 4% max HP.
   // Reaching level L takes XP_K * (L - 1)^2.6 XP in all, a closed form, so even a huge XP finds its level at once.
   const XP_K = 14;
@@ -1068,9 +1127,9 @@
     const need = heroNeed(lv);
     return { lv, into: Math.max(0, Math.min(need, Math.floor(xp - xpTo(lv)))), need };
   }
-  function power(up, lv) {
+  function power(up, lv, b) {
     const h = 1 + 0.04 * Math.max(0, Math.floor(fin(+lv || 1)) - 1);
-    return { atk: fin((1 + 0.1 * lvOf(up, 'atk')) * h), hp: fin((1 + 0.1 * lvOf(up, 'hp')) * h), def: fin(1 + 0.1 * lvOf(up, 'def')), heal: healAt(lvOf(up, 'heal')), rune: fin(1 + 0.1 * lvOf(up, 'rune')) };
+    return { atk: fin((1 + 0.1 * lvOf(up, 'atk')) * h), hp: fin((1 + 0.1 * lvOf(up, 'hp')) * h), def: fin(1 + 0.1 * lvOf(up, 'def')), heal: healAt(lvOf(up, 'heal'), b), rune: fin(1 + 0.1 * lvOf(up, 'rune')) };
   }
   // a run of the adventure map. opts: { hero, seed, unlocked, bonus: { hp, ups, relics }, up: { atk, hp, ... }, lv }
   // The bonus is the start bonus from stars and bosses; up and lv are the permanent upgrades and the hero's level.
@@ -1082,7 +1141,7 @@
     s.boons = null;
     const up = {}; UPG_ORDER.forEach(id => { up[id] = lvOf(opts.up, id); });
     const lv = Math.max(1, Math.floor(fin(+opts.lv || 1)));
-    s.pw = power(up, lv);
+    s.pw = power(up, lv, opts.balance);
     s.stage = { id: STAGES[0].id, i: 0, run: 1, done: [], bonus, up, lv, runes: 0, xp: 0, hl: {}, hc: {}, shine: [] };
     if (SEASONS[opts.season]) s.stage.ss = opts.season;
     if (opts.first) s.stage.nb = 1;
@@ -1114,7 +1173,7 @@
     return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '') + (st.routes === 1 ? '.r1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([12]))?(\.t1)?(\.r1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([123]))?(\.t1)?(\.r1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
@@ -1236,7 +1295,7 @@
   G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
     serialize, restore, score, canRevive, LOCKED_CARDS, BOONS,
     newRun, canPlace, previewPlacement, previewEndTurn, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
-    isFork, canBuy, eventOptions, chainFor,
+    isFork, canBuy, eventOptions, chainFor, cardDesc, itemDesc, heroPerk, traitN, b3, _stageMul: stageMul,
     // player actions (recorded into s.inp)
     act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, canMeaningfullyUpgrade, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,
     chooseBoon: (s, i) => act(s, 'O', [i]), toggleLock: (s, i) => act(s, 'L', [i]), reroll: s => act(s, 'R'),

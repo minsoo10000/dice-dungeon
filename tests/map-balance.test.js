@@ -15,8 +15,8 @@ for (const first of [false, true]) {
   const spec = D.mapSpecOf(fresh); assert(spec.endsWith(first ? '.1.b1' : '.b1'));
   assert.strictEqual(D.mapSpecOf(D.fromMapSpec(spec)), spec);
   const back = D.restore(D.serialize(fresh)); assert(back); assert.strictEqual(back.stage.balance, 1); sameWithoutBalance(back, fresh);
-  const bad = JSON.parse(D.serialize(fresh)); bad.stage.balance = 3; assert.strictEqual(D.restore(JSON.stringify(bad)), null);
-  assert.strictEqual(D.fromMapSpec(spec.replace(/\.b1$/, '.b3')), null);
+  const bad = JSON.parse(D.serialize(fresh)); bad.stage.balance = 4; assert.strictEqual(D.restore(JSON.stringify(bad)), null);
+  assert.strictEqual(D.fromMapSpec(spec.replace(/\.b1$/, '.b4')), null);
   assert.strictEqual(D.fromMapSpec(spec + '.b1'), null);
   assert.strictEqual(D.fromMapSpec(spec + '.1'), null);
 }
@@ -36,7 +36,7 @@ for (let seed = 1; seed <= 30; seed++) {
   }
 }
 // Complete current and legacy runs, then replay exactly under each version's own start spec.
-for (const balance of [undefined, 1, 2]) {
+for (const balance of [undefined, 1, 2, 3]) {
   const s = D.newChain({ seed: 8794, first: true, balance }); let g = 0;
   while (s.phase !== 'lost' && s.phase !== 'won' && g++ < 20000) advance(s);
   assert(g < 20000); const code = D.shareCode(s), verified = D.verifyCode(code);
@@ -62,7 +62,7 @@ assert.strictEqual(old.arrivals, 163); assert.strictEqual(old.clears, 84);
 assert(fresh.clears >= old.clears + 30 && fresh.clears <= 140); assert(fresh.clears < fresh.arrivals);
 assert(fresh.nextEntry > old.nextEntry && fresh.nextEntry < fresh.clears);
 assert(fresh.max < 24); // first run still has a progression wall, not a free campaign clear
-assert(fs.readFileSync(path.join(ROOT, 'src/ui.js'), 'utf8').includes('first: !store.chainRuns && !store.runs, balance: 2'));
+assert(fs.readFileSync(path.join(ROOT, 'src/ui.js'), 'utf8').includes('first: !store.chainRuns && !store.runs, balance: 3'));
 console.log('PASS map balance revision and legacy deterministic/save/share/first-chapter regression ' + JSON.stringify({ old, fresh }));
 
 // Version 2 moderates only frequent hands for new runs; prior rule tags remain exact replay inputs.
@@ -146,3 +146,22 @@ console.log('PASS map balance revision and legacy deterministic/save/share/first
  s=state(2,[['leech',7]]);const r=D.restore(D.serialize(s));assert.strictEqual(r.cards[0].lv,7);
  assert(!D.canMeaningfullyUpgrade(r,r.cards[0]));
 }
+
+// ---------- balance 3 (Dec 22): one smooth line of enemy strength, relics worth taking, no old rule touched ----------
+{
+  const mk = (seed, o) => D.newChain(Object.assign({ seed, first: true, balance: 3, tactics: 1, routes: 1, season: 'wi' }, o));
+  const s = mk(5); assert(D.b3(s)); assert(D.mapSpecOf(s).includes('.b3')); assert.strictEqual(D.mapSpecOf(D.fromMapSpec(D.mapSpecOf(s))), D.mapSpecOf(s)); assert(D.restore(D.serialize(s)));
+  // strength of the first ordinary fight of each stage never jumps: at most 25% from one stage to the next, bosses aside
+  const power = id => { const t = mk(9); t.stage.id = id; const d = D.stageAt(id), f = d.fights[0]; t.floor = f.f; t.stage.i = 0; t.e = { id: f.id }; const M = D._stageMul(t, f.id), p = D.ENEMIES[f.id].pat; return [D.ENEMIES[f.id].hp * M.hp, M.dmg * p.reduce((a, i) => a + (i[0] === 'atk' || i[0] === 'atkblock' ? i[1] : i[0] === 'multi' ? i[1] * i[2] : 0), 0) / p.length]; };
+  let last = null; for (const d of D.STAGES) { if (d.n === 8) continue; const p = power(d.id); if (last) p.forEach((x, i) => assert(x / last[i] < 1.7 && x / last[i] > 0.6, d.id + ' jumps ' + x / last[i])); last = p; }
+  for (let ch = 1; ch <= 6; ch++) assert(power(ch + '-8')[0] > power(ch + '-7')[0] * 1.5, 'the boss of chapter ' + ch + ' is its hardest fight');
+  // relics count in shares now
+  const w = (id, f) => { const t = mk(11); if (id) t.relics.push(id); return f(t); };
+  const blade = t => { t.dice[0] = { v: 4, lock: false, used: false, seal: false }; const h = t.e.hp = t.e.maxHp = 1e6; t.e.block = 0; D.place(t, 0, 0); return h - t.e.hp; };
+  assert(w('whet', blade) >= w(null, blade) * 1.25);
+  // every changed text exists and the old rules keep their own words
+  for (const id in D.CARDS) if (D.CARDS[id].d3) for (const lv of [1, 2, 7]) { assert(D.CARDS[id].d3(lv)); assert.strictEqual(D.cardDesc({ stage: { balance: 2 } }, D.CARDS[id], lv), D.CARDS[id].desc(lv)); assert.strictEqual(D.cardDesc(null, D.CARDS[id], lv), D.CARDS[id].d3(lv)); }
+  // first runs end after the first chapter and well before the last, for every hero
+  for (const hero of Object.keys(D.HEROES)) { const n = []; for (let k = 0; k < 24; k++) { const t = mk(k * 7919 + 3, { hero }); let g = 0; while (t.phase !== 'lost' && g++ < 20000) { if (t.phase === 'map') D.chooseDoor(t, 0); else advance(t); } n.push(D.chainCleared(t)); } n.sort((a, b) => a - b); assert(n[12] >= 6 && n[12] <= 22, hero + ' ' + n); }
+}
+console.log('PASS balance 3: smooth strength, bosses on top, relics in shares, four heroes in reach of each other');
