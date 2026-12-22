@@ -51,6 +51,9 @@ ${fs.readFileSync(B + 'i18n-data.js', 'utf8')}
 ${fs.readFileSync(B + 'i18n-ui.js', 'utf8')}
 ${fs.readFileSync(B + 'i18n.js', 'utf8')}
 </script>
+<script id="music">
+${fs.readFileSync(B + 'music.js', 'utf8')}
+</script>
 <script id="ui">
 ${ui}
 </script>
@@ -106,6 +109,7 @@ function cgJs() {
     fs.readFileSync(B + 'i18n-data.js', 'utf8'),
     fs.readFileSync(B + 'i18n-ui.js', 'utf8'),
     fs.readFileSync(B + 'i18n.js', 'utf8'),
+    fs.readFileSync(B + 'music.js', 'utf8'),
     u
   ].join('\n;\n');
 }

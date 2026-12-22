@@ -86,7 +86,7 @@
       if (fin) return; fin = true;
       if (adOn) { adOn = false; applyMute(); }
       block(false);
-      if (started) { if (hooks.resume) { try { hooks.resume(); } catch (e) { /* */ } } fire(resumeFns); }
+      if (started) { if (root.GameMusic) root.GameMusic.hold(false); if (hooks.resume) { try { hooks.resume(); } catch (e) { /* */ } } fire(resumeFns); }
       try { h.done(ok, err); } catch (e) { /* */ }
       sendPlaying();
     }
@@ -98,6 +98,7 @@
         adStarted: function () {
           if (fin) return; started = true; adOn = true; applyMute();
           if (hooks.pause) { try { hooks.pause(); } catch (e) { /* */ } }
+          if (root.GameMusic) root.GameMusic.hold(true);
           fire(pauseFns);
         },
         adFinished: function () { end(true); },

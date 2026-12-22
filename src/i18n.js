@@ -73,6 +73,10 @@
     if (D && E) {
       for (const id in D.COND) put(D.COND[id].label, E.cond[id]);
       for (const id in D.CARDS) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
+      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
+      for (const id in E.relics3) put(D.RELICS[id].d3, E.relics3[id]);
+      for (const id in E.syn3) put(D.SYN[id].d3, E.syn3[id]);
+      for (const id in E.perks3) put(D.HEROES[id].p3, E.perks3[id]);
       for (const id in D.HEROES) { put(D.HEROES[id].perk, E.heroes[id].perk); if (D.HEROES[id].unlock) put(D.HEROES[id].unlock.text, E.heroes[id].unlock); }
       for (const id in D.RELICS) put(D.RELICS[id].desc, E.relics[id].desc);
       for (const id in D.TRAITS) for (let n = 1; n <= 30; n++) put(D.TRAITS[id](n), E.traits[id](n));
