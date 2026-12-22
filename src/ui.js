@@ -518,7 +518,19 @@
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1);
+    drawGift();
     ADS.home(true); tune();
+  }
+  // the daily present: runes for coming back, under the big button
+  const GIFT_RUNES = [3, 4, 5, 6, 8, 10, 20];
+  function drawGift() {
+    const at = $('playBtn');
+    if (!window.GameGift || !at || !at.parentNode) return;
+    window.GameGift.card(at.parentNode, {
+      key: 'dice', before: at.nextSibling, lang: () => (EN() ? 'en' : 'ko'), show: () => !!(store.chainBest || store.runes),
+      label: day => (EN() ? `Runes +${GIFT_RUNES[day - 1]}` : `룬 +${GIFT_RUNES[day - 1]}`),
+      onClaim: day => { store.runes = DD.fin(store.runes + GIFT_RUNES[day - 1]); save(); SFX.place(); const b = app.querySelector('.tchip.rune b'); if (b) b.textContent = fmt(store.runes); }
+    });
   }
   function buildPlay() {
     fx.clear(); ADS.home(false);
