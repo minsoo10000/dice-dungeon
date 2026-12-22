@@ -898,6 +898,8 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 #cards>.card{scroll-margin-block:24px}
 #ov .pause-resume{position:sticky;top:-20px;z-index:3;background:#241b2c;padding:8px 0 10px;border-bottom:1px solid #c4a16b55}
 #ov .pause-resume .btn{width:100%;min-height:48px}
+#ov .pause-resume.end{top:auto;bottom:-20px;margin-top:10px;padding:10px 0 12px;border-bottom:0;border-top:1px solid #c4a16b55}
+html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 .incoming-card{display:grid;gap:6px;margin:10px 0 16px;padding:13px;border:1px solid #e1c583;border-left:4px solid #e1c583;background:linear-gradient(120deg,#514330,#25212a);border-radius:8px}
 .incoming-card small{font-size:11px;letter-spacing:.08em;color:#eed7a8}.incoming-card b{font-size:17px;color:#fff2cd}.incoming-card span{font-size:14px;line-height:1.5;color:#eee4d8}
 #floats .fl{padding:3px 7px;border-radius:5px;background:#100d18d9;border:1px solid #e7cda44a;font-variant-numeric:tabular-nums;font-size:27px;text-shadow:0 2px 1px #000;box-shadow:0 3px 8px #0008}

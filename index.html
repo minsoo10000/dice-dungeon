@@ -924,6 +924,8 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 #cards>.card{scroll-margin-block:24px}
 #ov .pause-resume{position:sticky;top:-20px;z-index:3;background:#241b2c;padding:8px 0 10px;border-bottom:1px solid #c4a16b55}
 #ov .pause-resume .btn{width:100%;min-height:48px}
+#ov .pause-resume.end{top:auto;bottom:-20px;margin-top:10px;padding:10px 0 12px;border-bottom:0;border-top:1px solid #c4a16b55}
+html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 .incoming-card{display:grid;gap:6px;margin:10px 0 16px;padding:13px;border:1px solid #e1c583;border-left:4px solid #e1c583;background:linear-gradient(120deg,#514330,#25212a);border-radius:8px}
 .incoming-card small{font-size:11px;letter-spacing:.08em;color:#eed7a8}.incoming-card b{font-size:17px;color:#fff2cd}.incoming-card span{font-size:14px;line-height:1.5;color:#eee4d8}
 #floats .fl{padding:3px 7px;border-radius:5px;background:#100d18d9;border:1px solid #e7cda44a;font-variant-numeric:tabular-nums;font-size:27px;text-shadow:0 2px 1px #000;box-shadow:0 3px 8px #0008}
@@ -5924,7 +5926,7 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
   }
   function menuHtml() {
     const inRun = !!S && mode !== 'title' && mode !== 'over';
-    return `<div class="sheet">${gameboxBack('menuHubLink')}<h2>${inRun ? '잠시 멈춤' : '설정'}</h2><div class="pause-resume"><button class="btn pri" id="closeMenu">${inRun ? '계속하기' : '닫기'}</button></div>
+    return `<div class="sheet">${gameboxBack('menuHubLink')}<h2>${inRun ? '잠시 멈춤' : '설정'}</h2>${inRun ? '<div class="pause-resume"><button class="btn pri" id="closeMenu">계속하기</button></div>' : ''}
       ${document.fullscreenEnabled && !CGM ? `<button class="btn screen-mode" id="screenMode" aria-pressed="${!!document.fullscreenElement}">${EN() ? (document.fullscreenElement ? 'Windowed display' : 'Full-screen display') : (document.fullscreenElement ? '창 모드로' : '전체 화면으로')}</button>` : ''}
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
       ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
@@ -5933,7 +5935,8 @@ a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
-      ${CGM ? '' : '<p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>'}</div>`;
+      ${CGM ? '' : '<p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>'}
+      ${inRun ? '' : '<div class="pause-resume end"><button class="btn pri" id="closeMenu">닫기</button></div>'}</div>`;
   }
   function achHtml() {
     return `<div class="sheet"><h2>업적 ${achCount()} / ${ACH.length}</h2><p>판이 끝날 때 확인해요. 카드가 붙은 업적을 이루면 그 카드가 보상과 상점에 나오기 시작해요.</p>
