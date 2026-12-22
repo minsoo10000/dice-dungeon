@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), B = path.join(ROOT, 'src') + '/';
 const art = fs.readFileSync(B + 'art.js', 'utf8').replace('/*MODELS3D*/', () => fs.readFileSync(B + 'models3d.js', 'utf8'));
-const ui = fs.readFileSync(B + 'ui.js', 'utf8').replace('/*ART*/', () => art);
+const ui = fs.readFileSync(B + 'gift.js', 'utf8') + '\n' + fs.readFileSync(B + 'ui.js', 'utf8').replace('/*ART*/', () => art);
 function build() { return `<!doctype html>
 <html lang="ko">
 <head>
