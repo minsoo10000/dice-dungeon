@@ -191,6 +191,9 @@
       try { var p = sdk.ad.hasAdblock(); if (p && p.then) p.then(function (r) { adblock = !!r; }, function () { /* */ }); } catch (e) { /* */ }
       applyMute();
     }
+    // a brand-new player (none of the game's save keys yet) goes straight into play, with no click on the title
+    var auto = root.CG_AUTO, fresh = false;
+    try { fresh = !!(auto && store && auto.keys.every(function (k) { return store.getItem(k) == null; })); } catch (e) { /* */ }
     call(function (s) { s.game.loadingStart(); });
     var src = doc && doc.getElementById('cg-game');
     if (src) {
@@ -198,8 +201,17 @@
       s.text = src.textContent;              // runs at global scope, like the normal build's inline script
       (doc.body || doc.documentElement).appendChild(s);
     }
-    var stop = function () { call(function (s) { s.game.loadingStop(); }); loaded = true; sendPlaying(); };
+    var stop = function () {
+      call(function (s) { s.game.loadingStop(); }); loaded = true; sendPlaying();
+      if (fresh) setTimeout(function () { autoStart(auto.click); }, 80);
+    };
     if (root.requestAnimationFrame) root.requestAnimationFrame(function () { root.requestAnimationFrame(stop); }); else setTimeout(stop, 0);
+  }
+
+  // press the game's own start button, if it is on screen
+  function autoStart(sel) {
+    var b = doc && doc.querySelector && doc.querySelector(sel);
+    if (b && !b.disabled && (!b.getClientRects || b.getClientRects().length)) b.click();
   }
 
   var CG = {

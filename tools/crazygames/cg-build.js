@@ -6,6 +6,7 @@
 // inline: { '<script src> value': 'file contents' } scripts to put inside the page (a zip upload has no ../ files)
 // drop : script src values to remove (../ads-config.js)
 // css  : extra CSS for this game's CrazyGames build
+// autoStart : { keys, click } a first visit goes straight into play
 // The result never contains AdSense, the Game Box back link, the manifest / install links or ../ paths.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -27,7 +28,9 @@ function make(o) {
   let html = o.html;
   const slot = o.slot || '<script>/*JS*/</script>';
   if (html.indexOf(slot) < 0) throw new Error('cg-build: game code placeholder not found');
-  html = html.replace(slot, () => '<script type="text/plain" id="cg-game">' + esc(o.js) + '</script>\n<script>' + esc(CORE) + '\nCG.start();</script>');
+  // autoStart: { keys: [save keys], click: 'selector' } — a first visit (no save yet) lands in play
+  const auto = o.autoStart ? 'window.CG_AUTO = ' + esc(JSON.stringify(o.autoStart)) + ';\n' : '';
+  html = html.replace(slot, () => '<script type="text/plain" id="cg-game">' + esc(o.js) + '</script>\n<script>' + auto + esc(CORE) + '\nCG.start();</script>');
   for (const [src, body] of Object.entries(o.inline || {})) {
     const tag = '<script src="' + src + '"></script>';
     if (html.indexOf(tag) < 0) throw new Error('cg-build: script not found ' + src);
