@@ -24,7 +24,7 @@ catch (e) { check(false, 'the CrazyGames page builds: ' + e.message); }
   check(!/pagead2|adsbygoogle|DD_ADS|ads-config/.test(page), 'no AdSense code or setting in the page');
   check(!/<link rel="(?:manifest|apple-touch-icon|icon)"/.test(page) && !/src="(?!https:\/\/sdk\.crazygames\.com)/.test(page), 'no icon, manifest or other file links (the upload is one page)');
   check(!/serviceWorker\.register\(/.test(page) && !/href="\/games\//.test(page), 'no service worker and no Game Box link');
-  check(/<title>Dice Dungeon<\/title>/.test(page) && /<html lang="ko" data-cg="1">/.test(page), 'English title, CrazyGames page mark');
+  check(/<title>Pip Chain: Dice Dungeon<\/title>/.test(page) && /<html lang="ko" data-cg="1">/.test(page), 'English title, CrazyGames page mark');
   const slot = /<script type="text\/plain" id="cg-game">([\s\S]*?)<\/script>/.exec(page);
   check(!!slot && slot[1].indexOf('window.DDADS = {') < 0 && slot[1].indexOf('root.DDADS = {') >= 0, 'the game code slot uses ads-crazygames.js, not ads.js');
   check(!!slot && slot[1].indexOf('CrazyGames build only') < slot[1].indexOf("var KEY = 'diceDungeon.v1'") && slot[1].indexOf("var KEY = 'diceDungeon.v1'") < slot[1].indexOf('const CGM = !!window.CG'), 'order: CrazyGames ads layer, save, engine, i18n, then the screens');

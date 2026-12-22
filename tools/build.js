@@ -67,6 +67,7 @@ const html = build();
 // API on top of the CrazyGames SDK), every game script in the one code slot that tools/crazygames/cg-build.js runs
 // after the SDK is ready, no icon or manifest files (the upload is one page), and no service worker or Game Box link.
 const CG_OUT = '/mnt/project-files/crazygames/dice-dungeon';
+const CG_NAME = 'Pip Chain: Dice Dungeon';
 const CG_CSS = [
   // the rewarded offer: the ad button and the skip button look the same and are the same size
   '#ov .cg-rew{flex:1 1 0;min-height:52px}',
@@ -106,20 +107,25 @@ function cgJs() {
   let u = ui;
   u = cut(u, "navigator.serviceWorker.register('sw.js').catch(() => {})", 'void 0'); // no offline cache inside CrazyGames
   u = cut(u, 'href="/games/"', 'href="#"');                                    // the Game Box link never shows there (GAMEBOX is false)
+  // on CrazyGames the game is "Pip Chain: Dice Dungeon" (the plain name is taken); the github.io page keeps its own
+  u = cut(u, '<small class="plaque">던전 원정 기록</small>', '<small class="plaque">PIP CHAIN</small>');
+  let tr = fs.readFileSync(B + 'i18n-ui.js', 'utf8'), tt = fs.readFileSync(B + 'i18n.js', 'utf8');
+  tr = cut(tr, "'🎲 Dice Dungeon", "'🎲 " + CG_NAME);
+  tt = cut(tt, "title: 'Dice Dungeon'", "title: '" + CG_NAME + "'");
   return [
     fs.readFileSync(B + 'ads-crazygames.js', 'utf8'),
     fs.readFileSync(B + 'save.js', 'utf8'),
     fs.readFileSync(B + 'engine.js', 'utf8'),
     fs.readFileSync(B + 'i18n-data.js', 'utf8'),
-    fs.readFileSync(B + 'i18n-ui.js', 'utf8'),
-    fs.readFileSync(B + 'i18n.js', 'utf8'),
+    tr,
+    tt,
     fs.readFileSync(B + 'music.js', 'utf8'),
     u
   ].join('\n;\n');
 }
 function buildCG(out) {
   const cg = require('./crazygames/cg-build.js');
-  return cg.make({ html: cgPage(), js: cgJs(), out, css: CG_CSS, title: 'Dice Dungeon', autoStart: { keys: ['diceDungeon.v1'], click: '#playBtn' } });
+  return cg.make({ html: cgPage(), js: cgJs(), out, css: CG_CSS, title: CG_NAME, autoStart: { keys: ['diceDungeon.v1'], click: '#playBtn' } });
 }
 
 if (require.main === module) {
