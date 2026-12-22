@@ -86,7 +86,11 @@ const CG_CSS = [
   ' #app>.actions{grid-column:2;grid-row:7;margin-top:6px;padding-top:4px;align-self:end}',
   ' #app>.actions .btn{min-height:42px}',
   ' #app>.tray .die{width:44px;height:44px}',
-  '}'
+  '}',
+  // no text under 11px (CrazyGames requirement)
+  '.intent small,.pname .tier,.card .cd em,.card.used::after,.adunit small,.tic .ti em,.btn.play .save-label,.checkpoint-main small,.checkpoint-main span,.repeat-goal,.hand-state,.turn-forecast,#app>.battle-readout .turn-forecast,#app>.cards .card .cd em,#app>.cards .card .ds,#app>.cards .card .vd,#app>.cards .card .placement-preview,#app>.stage .plates .chip{font-size:11px!important}',
+  // large desktop frames (1920x1080 fullscreen): the title screen at a comfortable size
+  '@media(min-width:1500px) and (min-height:860px){.title>*{zoom:1.3}}'
 ].join('\n');
 function cgPage() {
   const cut = html.indexOf('<script id="ads">'), tail = '</body>\n</html>\n';
@@ -115,7 +119,7 @@ function cgJs() {
 }
 function buildCG(out) {
   const cg = require('./crazygames/cg-build.js');
-  return cg.make({ html: cgPage(), js: cgJs(), out, css: CG_CSS, title: 'Dice Dungeon' });
+  return cg.make({ html: cgPage(), js: cgJs(), out, css: CG_CSS, title: 'Dice Dungeon', autoStart: { keys: ['diceDungeon.v1'], click: '#playBtn' } });
 }
 
 if (require.main === module) {
