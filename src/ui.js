@@ -158,6 +158,13 @@
   let ac = null;
   const ADS = window.DDADS || { on: false, h5: false, next: (n, d) => d(), reward: (n, h) => { h.none(); return () => {}; }, home() {}, playing: () => false, onPlaying() {} };
   const quiet = () => store.muted || ADS.playing();
+  // background music (src/music.js, the same tune maker as the other games): quiet in menus, tense at a boss or low HP
+  const MUSIC = window.GameMusic || null;
+  function tune() {
+    if (!MUSIC) return;
+    MUSIC.start('dice'); MUSIC.sound(!store.muted);
+    MUSIC.mood(mode === 'title' || !S ? 'menu' : mode !== 'play' ? 'calm' : (S.e && S.e.boss) || S.p.hp < S.p.maxHp * 0.3 ? 'tense' : 'play');
+  }
   const acTry = f => { try { const p = f(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
   // iPhone Safari suspends audio after a call, a lock or a switch to another app: wake it on the next touch or key
   function wakeAudio() {
@@ -167,7 +174,7 @@
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, wakeAudio, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { if (ac) acTry(() => document.hidden ? ac.suspend() : quiet() ? null : ac.resume()); });
-  ADS.onPlaying(on => { if (ac) acTry(() => on ? ac.suspend() : quiet() ? null : ac.resume()); });
+  ADS.onPlaying(on => { if (MUSIC) MUSIC.hold(on); if (ac) acTry(() => on ? ac.suspend() : quiet() ? null : ac.resume()); });
   function tone(f, d, type, vol, slide, delay) {
     if (quiet()) return;
     try {
@@ -511,7 +518,7 @@
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1);
-    ADS.home(true);
+    ADS.home(true); tune();
   }
   function buildPlay() {
     fx.clear(); ADS.home(false);
@@ -565,6 +572,7 @@
   window.addEventListener('resize', queueBattleViewport);
   queueBattleViewport();
   function updateTop() {
+    tune();
     if (!$('map')) return;
     if (S.stage) return updateTopStage();
     let h = '';
@@ -973,6 +981,7 @@
     else if ($('menuBtn')) $('menuBtn').focus({ preventScroll: true });
   }
   function renderOverlay() {
+    tune();
     if (pauseActive()) return showPause(help ? helpHtml() : menuHtml());
     releasePause();
     if (verify) return showOv(verifyHtml());
@@ -1145,7 +1154,7 @@
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
       ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
       ${inRun && mode === 'play' ? `<details class="reward-details deck-details"><summary>${EN() ? 'Card effects and requirements' : '카드 효과와 조건'}</summary>${S.cards.map(c => { const C=DD.CARDS[c.id], V=c.vt && DD.VARIANTS[c.vt]; return `<p><b>${esc(I18N.t(C.name))}</b> · ${esc(I18N.t(DD.COND[C.cond].label))}<br>${esc(I18N.t(DD.cardDesc(S, C, c.lv)))}${V ? ` · ${esc(I18N.t(V.d))}` : ''}</p>`; }).join('')}</details>` : ''}
-      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
+      <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
       ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
@@ -2170,6 +2179,7 @@
       const stage = $('stage'); if (!stage) return;
       b = document.createElement('div'); b.id = 'coach'; stage.appendChild(b);
     }
+    b.classList.toggle('low', c.t === '#intent');
     b.innerHTML = `<div class="cstep">${i + 1} / ${COACH.length}</div><p role="status">${esc(typeof c.m === 'function' ? c.m() : c.m)}</p><div class="crow"><button id="coachSkip">건너뛰기</button>${c.next ? `<button id="coachNext" class="cn">${c.last ? '알겠어요' : '다음'}</button>` : ''}</div>`;
   }
   function coachEnd(done) {
@@ -2256,9 +2266,9 @@
     if (id === 'closeMenu') { menu = false; quitArm = false; return renderOverlay(); }
     if (id === 'menuTut') { menu = false; renderOverlay(); return coachGo(0); }
     if (t.dataset.lang) { if (t.dataset.lang !== I18N.lang) { store.lang = t.dataset.lang; save(); try { LS && LS.setItem(BOX_LANG, store.lang); } catch (e) {} I18N.set(store.lang); SFX.place(); if (mode === 'title') buildTitle(); else if (S) render(); } return renderOverlay(); }
-    if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake' || id === 'tgPraise') {
-      if (id === 'tgPraise') store.praise = !store.praise; if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
-      save(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();
+    if (id === 'tgSnd' || id === 'tgVib' || id === 'tgFast' || id === 'tgShake' || id === 'tgPraise' || id === 'tgMus') {
+      if (id === 'tgMus' && MUSIC) MUSIC.set(!MUSIC.on()); if (id === 'tgPraise') store.praise = !store.praise; if (id === 'tgSnd') store.muted = !store.muted; if (id === 'tgVib') store.vib = !store.vib; if (id === 'tgFast') store.fast = !store.fast; if (id === 'tgShake') store.shake = !store.shake;
+      save(); tune(); if (id === 'tgSnd' && !store.muted) SFX.place(); if (id === 'tgVib') buzz(20); if (S && $('muteBtn')) updateTop(); return renderOverlay();
     }
     if (id === 'shareBtn') return doShare(t);
     if (id === 'vClose') return closeVerify();

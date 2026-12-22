@@ -130,6 +130,8 @@
     '이번 주 도전 시작': 'Start the weekly challenge',
     // ---------- settings ----------
     '효과음': 'Sound effects',
+    '배경음': 'Music',
+    '느린 노래': 'A quiet tune',
     '소리': 'Sound',
     '진동': 'Vibration',
     '휴대폰이 지원할 때': 'When your phone supports it',

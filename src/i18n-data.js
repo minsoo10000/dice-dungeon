@@ -64,12 +64,12 @@
 
     // engine CARDS[id].d3 / RELICS[id].d3 / SYN[id].d3 / HEROES[id].p3: the map's balance 3 words
     cards3: {
-      herb: lv => `Heal ${'die÷2+' + (lv + 2)} (more with more max HP)`, sting: lv => `Poison ${'die÷2+' + lv}, times your hand`, thorn: lv => `Block = die, Thorns ${6 + lv * 5} this turn`,
+      herb: lv => `Heal ${'die÷2+' + (lv + 2)}`, sting: lv => `Poison ${'die÷2+' + lv}, times your hand`, thorn: lv => `Block = die, Thorns ${6 + lv * 5} this turn`,
       dagger: lv => `Damage = die+${3 + lv * 2}`, coin: lv => `+${lv + 1} rerolls, gain ${12 + lv * 5} block`, leech: lv => `Damage = die${lv > 1 ? '+' + (lv - 1) : ''}, heal 1/3 of it (up to 10% of max HP)`,
       rage: lv => `+${lv * 2 + 1} Strength this fight`, focus: lv => `Next attack +die×2${lv > 1 ? '+' + (lv - 1) * 3 : ''}`, frost: lv => `Weak 1 turn (enemy hits −40%)${lv > 1 ? ', gain ' + (lv - 1) * 3 + ' block' : ''}`,
-      rewind: lv => `+${lv} ${plural(lv, 'reroll', 'rerolls')}, gain ${2 + lv * 3} block`, mirror: lv => `Block = die, ×2 vs attacks${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, tonic: lv => `Heal ${lv + 1} (more with more max HP), gain ${3 + lv * 2} block`,
+      rewind: lv => `+${lv} ${plural(lv, 'reroll', 'rerolls')}, gain ${2 + lv * 3} block`, mirror: lv => `Block = die, ×2 vs attacks${lv > 1 ? ' +' + (lv - 1) * 3 : ''}`, tonic: lv => `Heal ${lv + 1}, gain ${3 + lv * 2} block`,
       spark: lv => `Deal ${12 + lv * 4} damage, poison ${lv + 3}`, flurry: lv => `Damage = die+${1 + lv * 2}, again if chaining`, midas: lv => `Deal ${8 + lv * 5} damage, +1 reroll`,
-      quake: lv => `Damage = die${lv > 1 ? '+' + (lv - 1) * 2 : ''}, this enemy attack −20%`, cleanse: lv => `Remove your poison, heal ${lv + 2} (more with more max HP), gain ${lv + 3} block`,
+      quake: lv => `Damage = die${lv > 1 ? '+' + (lv - 1) * 2 : ''}, this enemy attack −20%`, cleanse: lv => `Remove your poison, heal ${lv + 2}, gain ${lv + 3} block`,
     },
     relics3: { whet: 'All attack damage +30%', shell: 'Start each fight with block worth 35% of max HP', clover: '+2 rerolls each turn', chalice: 'Heal 20% HP after each fight', vine: 'Return 60% of every hit you take',
       weight: 'Your dice never roll a 1, attack damage +15%', jar: 'Every poison you apply is doubled', plate: 'Keep half your block each turn, block gained +20%', comet: 'First die placed each turn +4', heart: 'Max HP +35%',

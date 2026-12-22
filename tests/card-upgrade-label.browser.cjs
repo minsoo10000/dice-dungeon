@@ -9,7 +9,7 @@ const p=await c.newPage();await p.goto('http://127.0.0.1:'+server.address().port
 await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S?.phase==='turn'&&!DDUI.state().busy);
 const unchanged=locale==='en-US'?/base effect unchanged/:/카드 자체 효과 그대로/;
 const prepare=async(balance,onlyLeech=false)=>p.evaluate(({balance,onlyLeech})=>{const s=DDUI.state().S;s.stage.balance=balance;s.cards=(onlyLeech?['leech']:['coin','gamble','blade','order','leech','shield']).map(id=>({id,lv:2,used:false}));s.phase='rest';DDUI._sync();},{balance,onlyLeech});
-A.equal(await p.evaluate(()=>DDUI.state().S.stage.balance),2);
+A.equal(await p.evaluate(()=>DDUI.state().S.stage.balance),3);
 for(const balance of [1,2]){
 await prepare(balance);await p.locator('[data-rest="1"]').click();const cards=p.locator('[data-rep]');A.equal(await cards.count(),balance===1?6:5);
 A.match(await cards.nth(1).innerText(),/\+3/);
