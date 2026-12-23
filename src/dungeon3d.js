@@ -163,7 +163,7 @@
     var a = doc.getElementById('app').className.match(/z(\d)/), z = a ? Math.min(4, Math.max(1, +a[1])) : 1; mood(z); S.begin(dt); var t = S.time; hall(z, title ? 1 : D3.form || 0, t, still); fighter('hero', he, D3.hero, t, dt, still); if (fe && fe.style.visibility !== 'hidden') fighter('foe', fe, title ? 'slime' : fe.dataset.id, t, dt, still);
     var big = title && host.querySelector('.bigdie'); if (big) { var s = big.offsetHeight / v.u * .78, x = X(big.offsetLeft + big.offsetWidth / 2), y = Y(big.offsetTop + big.offsetHeight / 2) + (still ? 0 : Math.sin(t * 2.2) * .12), q = { rx: still ? .5 : t * .8, rz: still ? .2 : t * .33 }; put('die', x, y, .8, still ? .6 : t * .6, s, q); put('pip', x, y, .8, still ? .6 : t * .6, s, Object.assign({ color: '#4a3a5a' }, q)); S.quads.glow(x, y, .1, s * 1.5, '#ffd36b', .35); }
     S.end(dt);
-    presentScene(bg);
+    if (D3.on) presentScene(bg);
   }
 
   // ------------------------------------------------------------ the dice on the tray: drawn only while something about them moves
