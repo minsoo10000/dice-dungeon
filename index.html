@@ -6149,6 +6149,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     else if ($('menuBtn')) $('menuBtn').focus({ preventScroll: true });
   }
   function renderOverlay() {
+    cancelDiceDrag();
     tune();
     if (pauseActive()) return showPause(help ? helpHtml() : menuHtml());
     releasePause();
@@ -7360,16 +7361,31 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   }
 
   // ---------- input ----------
+  // A die belongs to the primary contact that picked it up, never an auxiliary click or another finger.
   let drag = null;
+  function dicePointable() { return mode === 'play' && S && !busy() && !ov.classList.contains('on'); }
+  function cancelDiceDrag() {
+    const d = drag; drag = null;
+    if (!d) return;
+    if (d.ghost) d.ghost.remove();
+    document.querySelectorAll('.card.hover').forEach(c => c.classList.remove('hover'));
+    if (d.moved && S === d.run && S.inp === d.inp && sel === d.i) {
+      sel = d.selected;
+      updateDice(false); updateCards(); updateHint();
+    }
+  }
+  function ownsDicePointer(ev) { return drag && ev.pointerId === drag.pointerId; }
+  function currentDiceDrag() { return drag && dicePointable() && S === drag.run && S.inp === drag.inp; }
   document.addEventListener('pointerdown', ev => {
-    if (mode !== 'play' || help || menu) return;
+    if (drag || ev.button !== 0 || ev.isPrimary === false || !dicePointable()) return;
     const dieEl = ev.target.closest && ev.target.closest('[data-die]');
     if (!dieEl) return;
     const i = +dieEl.dataset.die; if (!S.dice[i] || S.dice[i].used) return;
-    drag = { i, x: ev.clientX, y: ev.clientY, el: dieEl, ghost: null, moved: false };
+    drag = { i, pointerId: ev.pointerId, run: S, inp: S.inp, selected: sel, x: ev.clientX, y: ev.clientY, el: dieEl, ghost: null, moved: false };
   });
   window.addEventListener('pointermove', ev => {
-    if (!drag) return;
+    if (!ownsDicePointer(ev)) return;
+    if (!currentDiceDrag() || ev.pointerType === 'mouse' && !(ev.buttons & 1)) { cancelDiceDrag(); return; }
     const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) > 10 && !busy() && !S.dice[drag.i].seal) {
       drag.moved = true; sel = drag.i; updateDice(false); updateCards();
@@ -7382,15 +7398,19 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     }
   });
   window.addEventListener('pointerup', ev => {
-    if (!drag) return;
+    if (!ownsDicePointer(ev)) return;
+    if (ev.button !== 0 || !currentDiceDrag()) { cancelDiceDrag(); return; }
     const d = drag; drag = null;
+    document.querySelectorAll('.card.hover').forEach(c => c.classList.remove('hover'));
     if (d.ghost) {
       d.ghost.remove();
       const under = document.elementFromPoint(ev.clientX, ev.clientY); const c = under && under.closest && under.closest('[data-card]');
       if (c) placeOn(+c.dataset.card); else { sel = -1; updateDice(false); updateCards(); updateHint(); }
     } else selectDie(d.i);
   });
-  window.addEventListener('pointercancel', () => { if (drag && drag.ghost) drag.ghost.remove(); drag = null; });
+  window.addEventListener('pointercancel', ev => { if (ownsDicePointer(ev)) cancelDiceDrag(); });
+  window.addEventListener('blur', cancelDiceDrag);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelDiceDrag(); });
   document.addEventListener('click', ev => {
     if (pauseActive() && !ov.contains(ev.target)) return;
     const target = ev.target.closest && ev.target;
