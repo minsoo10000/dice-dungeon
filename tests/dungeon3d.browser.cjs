@@ -20,6 +20,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, new URL(q
     const s = await p.evaluate(() => ({ dice: DDUI.state().S.dice.map(d => d.v), shown: DD3.shown(), stats: DD3.stage.stats() })); A.deepEqual(s.shown, s.dice, name + ': dice values'); A.ok(s.stats.calls > 5 && s.stats.calls < 90 && s.stats.tris < 300000, JSON.stringify(s.stats));
     if (await p.locator('#endBtn').isEnabled()) { await p.locator('#endBtn').click(); await p.waitForTimeout(900); A.equal(await cam(), first, name + ': the camera moved on the foe turn'); }
     await p.setViewportSize({ width: v.height, height: v.width }); await p.waitForTimeout(500); await p.setViewportSize(v); await p.waitForTimeout(600); A.deepEqual(p.errors, [], name);
+    if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.EVIDENCE_DIR,'webgl-'+name+'.png')});}
     await p.evaluate(() => DD3.stage.renderer.getContext().getExtension('WEBGL_lose_context').loseContext()); await p.waitForTimeout(900);
     A.deepEqual(await pic(p), { on: false, canvas: 0, room: true, die: 'visible' }, name + ': no fallback'); A.deepEqual(p.errors, [], name); await p.context().close(); console.log('ok', name, 'calls', s.stats.calls, 'triangles', s.stats.tris);
   }
@@ -29,5 +30,5 @@ const server = http.createServer((q, r) => { const f = path.join(root, new URL(q
     await p.evaluate(() => { const busy = () => { const t = performance.now(); while (performance.now() - t < 140); requestAnimationFrame(busy); }; busy(); });
     await p.waitForFunction(() => !DD3.on && !document.querySelector('.g3d'), null, { timeout: 60000 }); A.deepEqual(p.errors, []); await p.context().close(); console.log('ok gives up when too slow');
   }
-  await Promise.all([run({ width: 390, height: 844 }, 'phone'), run({ width: 1280, height: 720 }, 'desktop'), flat()]); await slow(); await b.close(); server.close();
+  await Promise.all([run({ width: 390, height: 844 }, 'phone'), run({ width: 1280, height: 720 }, 'desktop'), flat()]); for(const height of [655,740,780])await run({width:390,height},'portrait-'+height); await slow(); await b.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
