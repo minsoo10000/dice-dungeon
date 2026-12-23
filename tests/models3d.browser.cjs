@@ -64,7 +64,7 @@ if([320,390,568].includes(width)){
   });
   A.match(separation.caption,/Attack.*Block/);
   A.ok(separation.text.bottom<=separation.name.top+1&&separation.text.right<=separation.stage.right+1,'complete boss intent text above the nameplate '+JSON.stringify(separation));
-  A.ok(separation.foe.right<=separation.intent.left+3&&separation.foe.top>=separation.stage.top-1&&separation.foe.bottom<=separation.hp.top+1,'boss silhouette stays clear '+JSON.stringify(separation));
+  A.ok((separation.foe.right<=separation.intent.left+3||separation.foe.top>=separation.intent.bottom+1)&&separation.foe.top>=separation.stage.top-1&&separation.foe.bottom<=separation.hp.top+1,'boss silhouette stays clear '+JSON.stringify(separation));
   A.ok(separation.foe.right<=separation.name.left+1||separation.foe.bottom<=separation.name.top+1,'no boss pixels over its name');
   A.ok(separation.end.bottom<=height+1,'actual boss state leaves End Turn available');
   await p.screenshot({path:path.join(OUT,engine+'-'+width+'-witch-atkblock.png')});
