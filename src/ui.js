@@ -2225,7 +2225,7 @@
     }
   }
   function ownsDicePointer(ev) { return drag && ev.pointerId === drag.pointerId; }
-  function currentDiceDrag() { return drag && dicePointable() && S === drag.run && S.inp === drag.inp; }
+  function currentDiceDrag() { return drag && dicePointable() && S === drag.run && S.inp === drag.inp && sel === (drag.moved ? drag.i : drag.selected); }
   document.addEventListener('pointerdown', ev => {
     if (drag || ev.button !== 0 || ev.isPrimary === false || !dicePointable()) return;
     const dieEl = ev.target.closest && ev.target.closest('[data-die]');

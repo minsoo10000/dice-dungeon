@@ -62,6 +62,13 @@ async function lane(b, en, width, height) {
     await emit(p, 'pointercancel', card); await emit(p, 'pointerup', card);
     A.deepEqual(await state(p), beforeCancel); A.deepEqual(await save(p), beforeCancelSave);
     A.equal(await p.locator('.die.ghost,.card.hover').count(), 0);
+    // A newer keyboard selection owns the next action; the older held pointer cannot spend that other die.
+    await emit(p, 'pointerdown', die); await emit(p, 'pointermove', card);
+    const other = (pair[0] + 1) % await p.evaluate(() => DDUI.state().S.dice.length);
+    await p.keyboard.press(String(other + 1)); const newerSelection = await state(p);
+    A.equal(newerSelection.sel, other); A.equal(newerSelection.raw, beforeCancel.raw);
+    await emit(p, 'pointerup', card); A.deepEqual(await state(p), newerSelection); A.deepEqual(await save(p), beforeCancelSave);
+    A.equal(await p.locator('.die.ghost,.card.hover').count(), 0); await press('#clearSelected');
     // Blur and opening a real pause menu cancel a gesture before its delayed release.
     await emit(p, 'pointerdown', die); await emit(p, 'pointermove', card);
     await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await emit(p, 'pointerup', card);
