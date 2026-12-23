@@ -4538,6 +4538,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 (function (root) {
   'use strict';
   var P = root.G3P, doc = root.document, G, M, S = null, T = null, TAU = Math.PI * 2, D3 = { on: false, stage: null }, DIST = 12, EYE = 4;
+  var scenePicture = null, sceneContext = null;
   var pools = {}, tray = {}, geos = {}, pics = {}, v = {}, host = null, then = 0, going = false, m0, m1, unit = { hero: { d: 1 }, foe: { d: -1 } }, dice = [], until = 0, trayGoing = false, watcher = null, lit = 0, lamps = [], sizes = '';
   function hash(n) { var q = Math.sin(n * 127.1) * 43758.5453; return q - Math.floor(q); }
   function lerp(a, b, k) { return a + (b - a) * k; } function clamp(x) { return Math.max(0, Math.min(1, x)); }
@@ -4551,7 +4552,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     tray.die = T.pool(G.make(body), 9, { shadow: false }); tray.pip = T.pool(G.make(pips), 9, { shadow: false }); pool('die', 1, body); pool('pip', 1, pips); lamps = [-1, 1].map(function (k) { return S.point('#ffb060', 14, 9, k * 1.95, 3.4, -2.2); });
     Promise.all([S.warm(), T.warm()]).then(function () { if (S.lost || T.lost) return; D3.on = true; doc.documentElement.classList.add('d3'); D3.enter(); });
   }, '3d/g3d.js');
-  function off() { if (!D3.on) return; D3.on = false; doc.documentElement.classList.remove('d3'); S.canvas.remove(); T.canvas.remove(); doc.querySelectorAll('.hs>img').forEach(function (i) { i.remove(); }); }
+  function off() { if (!D3.on) return; D3.on = false; doc.documentElement.classList.remove('d3'); S.canvas.remove(); T.canvas.remove(); if (scenePicture) scenePicture.remove(); doc.querySelectorAll('.hs>img').forEach(function (i) { i.remove(); }); }
 
   // ------------------------------------------------------------ the room, built from pieces 5.8 wide
   var PIECE = 5.8, BACK = -3.4;
@@ -4683,12 +4684,20 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     if (el.classList.contains('warded') && act !== 'dead') { u.ward = Math.min(1, (u.ward || 0) + dt * 4); k = u.ward; Q.face(1, x, 1.12 * s, z + .6, 1.25 * s * k, '#7accff', .75 * k, .05, 1, 1.2 * s * k); Q.face(0, x, 1.05 * s, z + .5, 1.5 * s * k, '#4aa8ff', .2 * k); Q.flat(1, x, .07, z, 1.2 * s * k, '#9adcff', .7, .07, 1, .55 * s * k); } else u.ward = 0;
     if (el.classList.contains('boss')) Q.flat(1, x, .07, z, 1.45 * s, '#ff6a4a', .5, .05, 1, .66 * s); if (id === 'wisp') Q.glow(x, .95 * s + y, z - .3, 1.5 * s, '#5ac0ff', .45);
   }
+  function presentScene(bg) {
+    // Present the completed GPU frame in the same DOM layer as the room; separate WebGL layers can be lost below the battle HUD.
+    if (!scenePicture) { scenePicture = doc.createElement("canvas"); scenePicture.className = "d3-scene-picture"; scenePicture.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; scenePicture.setAttribute("aria-hidden", "true"); sceneContext = scenePicture.getContext("2d"); }
+    if (scenePicture.parentNode !== bg) bg.appendChild(scenePicture);
+    if (scenePicture.width !== S.canvas.width || scenePicture.height !== S.canvas.height) { scenePicture.width = S.canvas.width; scenePicture.height = S.canvas.height; }
+    sceneContext.clearRect(0, 0, scenePicture.width, scenePicture.height); sceneContext.drawImage(S.canvas, 0, 0);
+  }
   function step(now) {
     if (!D3.on || !host || !host.isConnected) { going = false; return; } root.requestAnimationFrame(step); if (doc.hidden) return; var bg = host.querySelector('.bg'), title = !host.id, he = host.querySelector(title ? '.heroT' : '#hero'), fe = host.querySelector(title ? '.foeT' : '#foe'); if (!bg || !he || !host.clientHeight || !he.offsetHeight) return;
     var dt = Math.min(.1, (now - then) / 1000 || 0), still = P.still(), W0 = bg.clientWidth, H0 = bg.clientHeight; then = now; if (host.classList.contains('hitstop')) dt = 0; P.under(S, bg); var h = he.offsetHeight, k = [W0, H0, he.offsetTop, h].join(); if (k !== sizes) { sizes = k; fit(W0, H0, he.offsetTop + h * .93, h / 2.5); }
     var a = doc.getElementById('app').className.match(/z(\d)/), z = a ? Math.min(4, Math.max(1, +a[1])) : 1; mood(z); S.begin(dt); var t = S.time; hall(z, title ? 1 : D3.form || 0, t, still); fighter('hero', he, D3.hero, t, dt, still); if (fe && fe.style.visibility !== 'hidden') fighter('foe', fe, title ? 'slime' : fe.dataset.id, t, dt, still);
     var big = title && host.querySelector('.bigdie'); if (big) { var s = big.offsetHeight / v.u * .78, x = X(big.offsetLeft + big.offsetWidth / 2), y = Y(big.offsetTop + big.offsetHeight / 2) + (still ? 0 : Math.sin(t * 2.2) * .12), q = { rx: still ? .5 : t * .8, rz: still ? .2 : t * .33 }; put('die', x, y, .8, still ? .6 : t * .6, s, q); put('pip', x, y, .8, still ? .6 : t * .6, s, Object.assign({ color: '#4a3a5a' }, q)); S.quads.glow(x, y, .1, s * 1.5, '#ffd36b', .35); }
     S.end(dt);
+    presentScene(bg);
   }
 
   // ------------------------------------------------------------ the dice on the tray: drawn only while something about them moves
