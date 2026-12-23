@@ -38,6 +38,13 @@ if(width<=390){
   const {actor,intent,name,hp,stage}=layout,overlaps=(a,b)=>a.right>b.left+1&&a.left<b.right-1&&a.bottom>b.top+1&&a.top<b.bottom-1;
   A.ok(!overlaps(actor,intent)&&!overlaps(actor,name)&&!overlaps(actor,hp),id+' model polygon envelope stays separate from labels '+JSON.stringify(layout));
   A.ok(actor.top>=stage.top-1&&actor.bottom<=stage.bottom+1,id+' actual sprite mesh fits the stage '+JSON.stringify(layout));
+  if(id==='spider'&&motion==='no-preference'){
+    for(let frame=0;frame<9;frame++){
+      await p.waitForTimeout(280);
+      const gap=await p.evaluate(()=>document.getElementById('ename').getBoundingClientRect().top-document.querySelector('#foe .model-mesh').getBoundingClientRect().bottom);
+      A.ok(gap>=1,'animated spider keeps a visible gap above its name at frame '+frame+': '+gap);
+    }
+  }
 }
 A.ok(check.faces>20&&check.visible>10&&check.points&&check.inside&&!check.overflow,JSON.stringify(check));const before=await p.evaluate(()=>DD.serialize(DDUI.state().S));await p.evaluate(()=>document.getElementById('foe').classList.toggle('warded',false));A.equal(await p.evaluate(()=>DD.serialize(DDUI.state().S)),before);if(['slime','golem','snake','lord','witch'].includes(id))await p.screenshot({path:path.join(OUT,engine+'-'+width+'-'+id+'.png')});}
 
