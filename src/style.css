@@ -1296,9 +1296,12 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 
 /* Dec 22: the fight gets the free space. A tall phone used to show a thin arena and a third of the screen empty
    under the cards; now the arena takes what the dice, cards and buttons leave (they never need more than about 500px). */
+/* Grow the arena first; keep the compact actors until labels have enough vertical room. */
 @media (max-width:600px) and (orientation:portrait) and (min-height:625px){
   #app>.stage{height:clamp(156px,calc(var(--battle-h) - 506px),390px)}
-  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit,#app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:max(36px,calc(var(--sh,200px)*.19))}
+}
+@media (max-width:600px) and (orientation:portrait) and (min-height:780px){
+  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit,#app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:calc(var(--sh,200px)*.19)}
   #app>.stage .unit.hero{left:3%;width:min(38%,calc(var(--sh,200px)*.44))}
   #app>.stage .unit.foe{right:3%;width:min(42%,calc(var(--sh,200px)*.47))}
   #app>.stage .unit.foe.boss{right:2%;width:min(48%,calc(var(--sh,200px)*.52))}
