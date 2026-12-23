@@ -1300,8 +1300,11 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 @media (max-width:600px) and (orientation:portrait) and (min-height:625px){
   #app>.stage{height:clamp(156px,calc(var(--battle-h) - 506px),390px)}
 }
-@media (max-width:600px) and (orientation:portrait) and (min-height:780px){
-  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit,#app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:calc(var(--sh,200px)*.19)}
+/* Pose depends on the real arena, including a shrunken visualViewport, not layout viewport height. */
+@media (max-width:600px) and (orientation:portrait){
+  #app>.stage{container-type:size;container-name:battle-scene}
+  @container battle-scene (min-height:260px){
+  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit,#app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:max(66px,calc(var(--sh,200px)*.19))}
   #app>.stage .unit.hero{left:3%;width:min(38%,calc(var(--sh,200px)*.44))}
   #app>.stage .unit.foe{right:3%;width:min(42%,calc(var(--sh,200px)*.47))}
   #app>.stage .unit.foe.boss{right:2%;width:min(48%,calc(var(--sh,200px)*.52))}
@@ -1309,6 +1312,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.stage .intent b{font-size:18px}#app>.stage .intent small{font-size:12px}
   #app>.stage .plates .pname{font-size:13px;line-height:16px}
   #app>.stage .plates .chip{height:18px;font-size:12px}
+}
 }
 /* the first-play tips sit in the sky of the arena, never over the fighters or over the thing they point at */
 #coach{inset:7px auto auto 50%;transform:translate(-50%,0)}
