@@ -2259,6 +2259,9 @@
     } else selectDie(d.i);
   });
   window.addEventListener('pointercancel', ev => { if (ownsDicePointer(ev)) cancelDiceDrag(); });
+  // A release from the old layout is not a placement on a newly reflowed card.
+  window.addEventListener('resize', cancelDiceDrag);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', cancelDiceDrag);
   window.addEventListener('blur', cancelDiceDrag);
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancelDiceDrag(); });
   document.addEventListener('click', ev => {
