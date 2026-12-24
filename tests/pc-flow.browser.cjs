@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path'), fs = require('node:fs');
 const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
+const keepFrames = require('./webkit-frames.cjs');
 const origin = 'https://minsoo10000.github.io';
 const root = path.resolve(__dirname, '..');
 const base = '/dice-dungeon/';
@@ -11,6 +12,7 @@ async function check(browser, width, height, locale) {
     viewport: { width, height }, locale, reducedMotion: 'reduce',
     hasTouch: width < 500, serviceWorkers: 'block'
   });
+  if (browser.browserType().name() === 'webkit') await keepFrames(context); // see webkit-frames.cjs
   try {
     const page = await context.newPage(), errors = [];
     page.setDefaultTimeout(6000);
@@ -42,6 +44,8 @@ async function check(browser, width, height, locale) {
       const card = await box('#cards .card:last-child'), end = await box('#endBtn');
       assert.ok(card.y + card.height <= end.y && end.y + end.height <= height, JSON.stringify({card,end}));
     }
+    // the guide walk-through must not end early because a random opening placement won the first fight
+    await page.evaluate(() => { const s = DDUI.state().S; s.e.hp = s.e.maxHp = 999; });
     for (let step = 0; step < 5; step++) {
       await page.waitForFunction(i => DDUI.state().coach === i && !DDUI.state().busy, step);
       if (step === 1) {
