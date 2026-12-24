@@ -25,7 +25,7 @@ const root = path.join(__dirname, '..'), server = http.createServer((q, r) => { 
         // hold a rune upgrade
         await p.evaluate(() => { const k = 'diceDungeon.v1', d = JSON.parse(localStorage.getItem(k) || '{}'); d.runes = 1e6; d.tut = true; localStorage.setItem(k, JSON.stringify(d)); });
         await p.reload(); await p.click('#mapBtn'); await p.click('#upgBtn'); const sum = () => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('diceDungeon.v1')).upg || {}).reduce((a, x) => a + x, 0)), start = await sum();
-        const up = await p.locator('[data-upg]').first().boundingBox(); await p.mouse.move(up.x + up.width / 2, up.y + up.height / 2); await p.mouse.down(); await p.waitForTimeout(1500); await p.mouse.up();
+        await p.locator('[data-upg]').first().hover(); /* waits until the panel has stopped sliding in */ await p.mouse.down(); await p.waitForTimeout(1500); await p.mouse.up();
         const held = await sum(); A.ok(held >= start + 4, 'hold bought ' + (held - start)); await p.waitForTimeout(500); A.equal(await sum(), held);
         A.deepEqual(errors, []); await c.close(); console.log('PASS auto place + hold', engine, viewport.width, locale);
       }
