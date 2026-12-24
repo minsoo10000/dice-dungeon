@@ -1,13 +1,13 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core'),root=path.resolve(__dirname,'..');
-const keepFrames=require('./webkit-frames.cjs');
+const flatPicture=require('./webkit-flat.cjs');
 const OUT=process.env.EVIDENCE_DIR||path.join(root,'evidence-full-audit');
 fs.mkdirSync(OUT,{recursive:true});
 const origin='https://minsoo10000.github.io',base='/dice-dungeon/';
 async function run(browser,width,height,lang){
  const c=await browser.newContext({viewport:{width,height},locale:lang,reducedMotion:'reduce',serviceWorkers:'block',hasTouch:width<500});
- if(browser.browserType().name()==='webkit')await keepFrames(c); // see webkit-frames.cjs
+ if(browser.browserType().name()==='webkit')await flatPicture(c); // see webkit-flat.cjs
  await c.route('**/*',r=>{const u=new URL(r.request().url()),rel=u.pathname.startsWith(base)?u.pathname.slice(base.length)||'index.html':null,f=rel&&path.resolve(root,rel);
  return u.origin===origin&&f&&f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
  const p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.setDefaultTimeout(6000);p.setDefaultNavigationTimeout(30000);

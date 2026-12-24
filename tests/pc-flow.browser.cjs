@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path'), fs = require('node:fs');
 const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
-const keepFrames = require('./webkit-frames.cjs');
+const flatPicture = require('./webkit-flat.cjs');
 const origin = 'https://minsoo10000.github.io';
 const root = path.resolve(__dirname, '..');
 const base = '/dice-dungeon/';
@@ -12,7 +12,7 @@ async function check(browser, width, height, locale) {
     viewport: { width, height }, locale, reducedMotion: 'reduce',
     hasTouch: width < 500, serviceWorkers: 'block'
   });
-  if (browser.browserType().name() === 'webkit') await keepFrames(context); // see webkit-frames.cjs
+  if (browser.browserType().name() === 'webkit') await flatPicture(context); // see webkit-flat.cjs
   try {
     const page = await context.newPage(), errors = [];
     page.setDefaultTimeout(6000);

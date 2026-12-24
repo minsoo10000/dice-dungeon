@@ -2,6 +2,7 @@
 // Native mouse/touch plus explicitly controlled multi-pointer interleavings in real browser DOM handlers.
 // TEST_BASELINE serves the unmodified historical HTML to prove the same regression fails before the fix.
 const A = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http'), cp = require('node:child_process');
+const flatPicture = require('./webkit-flat.cjs');
 const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core'), root = path.resolve(__dirname, '..'), out = process.env.EVIDENCE_DIR;
 if (out) fs.mkdirSync(out, { recursive: true });
 const old = process.env.TEST_BASELINE ? cp.execFileSync('git', ['show', process.env.TEST_BASELINE + ':index.html'], { cwd: root, maxBuffer: 5e6 }) : null;
@@ -22,7 +23,9 @@ async function emit(p, type, target, props = {}) {
 }
 async function settle(p) { await p.waitForFunction(() => DDUI.state().mode !== 'play' || !DDUI.state().busy, null, { timeout: 20000 }).catch(async e => { throw new Error(e.message + ' ' + JSON.stringify(await p.evaluate(() => { const z = DDUI.state(), s = z.S; return { mode: z.mode, phase: s && s.phase, inp: s && s.inp, foeHp: s && s.e && s.e.hp, hidden: document.hidden, focus: document.hasFocus(), ov: document.getElementById('ov').className }; }))); }); }
 async function lane(b, en, width, height) {
-  const phone = width < 500, c = await b.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone, locale: phone ? 'ko-KR' : 'en-US', serviceWorkers: 'block' }), p = await c.newPage(), errors = [];
+  const phone = width < 500, c = await b.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone, locale: phone ? 'ko-KR' : 'en-US', serviceWorkers: 'block' });
+  if (en === 'webkit') await flatPicture(c); // see webkit-flat.cjs (with the software 3D layer the WebKit page also crashed here once)
+  const p = await c.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message));
   const press = s => phone ? p.locator(s).tap() : p.locator(s).click();
   try {

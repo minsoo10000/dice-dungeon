@@ -1,10 +1,11 @@
 // Current-build check of the room art: drawing another room never changes the engine, chapter rooms really differ, and the
 // floating damage numbers of a real attack stay inside the battle stage. (It used to also replay release 2b9bc2a and require the
 // same engine state after the attack; adventure starts have changed since, so that one-time before/after comparison was dropped.)
-const fs=require('fs'),path=require('path'),A=require('assert/strict'),pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core');
+const fs=require('fs'),path=require('path'),A=require('assert/strict'),pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core'),flatPicture=require('./webkit-flat.cjs');
 const ROOT=path.resolve(__dirname,'..'),OUT=process.env.EVIDENCE_DIR||path.join(ROOT,'evidence-full-audit');fs.mkdirSync(OUT,{recursive:true});
 (async()=>{for(const e of ['chromium','webkit']){const b=await pw[e].launch();try{for(const width of [390,1280]){
-const c=await b.newContext({viewport:{width,height:width===390?844:720},serviceWorkers:'block'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+const c=await b.newContext({viewport:{width,height:width===390?844:720},serviceWorkers:'block'});if(e==='webkit')await flatPicture(c); // see webkit-flat.cjs
+const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
 await c.route('**/*',r=>{if(!r.request().url().startsWith('https://minsoo10000.github.io/dice-dungeon/'))return r.abort();let rel=r.request().url().split('/dice-dungeon/')[1]||'index.html';if(rel.includes('?'))rel=rel.split('?')[0];const f=path.join(ROOT,rel);return fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404,body:''})});
 await p.addInitScript(()=>{Math.random=()=>0.35});await p.clock.setFixedTime(Date.UTC(2026,11,20,3));await p.goto('https://minsoo10000.github.io/dice-dungeon/');await p.locator('#playBtn').click();await p.waitForSelector('#coachSkip');await p.locator('#coachSkip').click();await p.waitForFunction(()=>!DDUI.state().busy);
 const shapes=[];for(const stage of ['1-1','4-8']){shapes.push(await p.evaluate(id=>{const s=DDUI.state().S;s.stage.id=id;const before=DD.serialize(s);DDUI.render();return{stable:before===DD.serialize(s),form:document.querySelector('.room-detail')?.dataset.roomForm||'none',html:document.querySelector('#stage .bg').innerHTML}},stage));await p.screenshot({path:path.join(OUT,'art-'+e+'-'+width+'-room-'+stage+'.png')})}

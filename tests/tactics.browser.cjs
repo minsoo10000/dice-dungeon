@@ -1,12 +1,12 @@
 'use strict';
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),A=require('node:assert/strict');
-const PW=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),keepFrames=require('./webkit-frames.cjs');
+const PW=require(process.env.PLAYWRIGHT_PATH||'playwright-core'),flatPicture=require('./webkit-flat.cjs');
 // The game page for / and /denied; the files it loads later (the 3D kernel 3d/g3d.js) are served as themselves, not as the page.
 const ROOT=path.join(__dirname,'..'),server=http.createServer((q,r)=>{const f=path.resolve(ROOT,new URL(q.url,'http://x').pathname.slice(1));if(f.startsWith(ROOT+path.sep)&&/\.(js|png|webmanifest)$/.test(f)){if(!fs.existsSync(f))return r.writeHead(404).end();r.setHeader('content-type',f.endsWith('.js')?'text/javascript':'application/octet-stream');return r.end(fs.readFileSync(f));}r.setHeader('content-type','text/html; charset=utf-8');if(q.url==='/denied')r.setHeader('Permissions-Policy','gamepad=()');r.end(fs.readFileSync(path.join(ROOT,'index.html')))});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{for(const engine of ['chromium','webkit'])for(const [w,h,lang] of [[320,568,'ko'],[390,844,'en'],[1280,720,'en']]){
  const b=await PW[engine].launch({headless:true});try{const c=await b.newContext({viewport:{width:w,height:h},locale:lang==='ko'?'ko-KR':'en-US',reducedMotion:'reduce'}),p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(lang=>{localStorage.setItem('gamebox:lang',lang);localStorage.setItem('diceDungeon.v1',JSON.stringify({schema:7,tut:true,muted:true,hero:'wanderer'}));window.pad={connected:true,mapping:'standard',buttons:Array.from({length:17},()=>({pressed:false}))};Object.defineProperty(navigator,'getGamepads',{value:()=>[window.pad]})},lang);
- if(engine==='webkit')await keepFrames(p); // see webkit-frames.cjs: the game polls the pad from requestAnimationFrame
+ if(engine==='webkit')await flatPicture(p); // see webkit-flat.cjs: software 3D starved the pad's requestAnimationFrame polling
  const base='http://127.0.0.1:'+server.address().port;
  await p.goto(base+'/');
  const tap=async i=>{await p.evaluate(i=>pad.buttons[i].pressed=true,i);await p.waitForTimeout(250);await p.evaluate(i=>pad.buttons[i].pressed=false,i);await p.waitForTimeout(250)};
