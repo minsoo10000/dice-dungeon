@@ -10,7 +10,7 @@ async function run(browser,width,height,lang){
  if(browser.browserType().name()==='webkit')await flatPicture(c); // see webkit-flat.cjs
  await c.route('**/*',r=>{const u=new URL(r.request().url()),rel=u.pathname.startsWith(base)?u.pathname.slice(base.length)||'index.html':null,f=rel&&path.resolve(root,rel);
  return u.origin===origin&&f&&f.startsWith(root+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()});
- const p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.setDefaultTimeout(6000);p.setDefaultNavigationTimeout(30000);
+ const p=await c.newPage(),errs=[];p.on('pageerror',e=>errs.push(String(e)));p.setDefaultTimeout(browser.browserType().name()==='webkit'?20000:6000);p.setDefaultNavigationTimeout(30000); // WebKit on the CI runner answers the first click on a fresh page slowly
  await p.goto(origin+base);const label=browser.browserType().name()+'-'+width+'-'+lang;
  await p.screenshot({path:path.join(OUT,label+'-title.png')});
  if(width>=1000){for(const sel of ['#playBtn','#setBtn']){const b=await p.locator(sel).boundingBox();assert.ok(b.y>=0&&b.y+b.height<=height,JSON.stringify({sel,b,height}))}}

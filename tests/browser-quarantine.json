@@ -1,5 +1,3 @@
 {
-  "_about": "Browser tests that failed on the first CI run (2026-12-24, Playwright 1.63.0 Chromium + WebKit on ubuntu-latest) and had never run in CI before. tools/run-browser-tests.js skips them unless --quarantined is given. Each needs a look in a real browser; remove a file from this list once it passes.",
-  "tactics.browser.cjs": "WebKit only: headless WebKit on Linux stops running requestAnimationFrame callbacks when nothing repaints, so the game's pad polling stalled; a kept-alive 1px Web Animation is being tried (Chromium half passes)",
-  "tap-zoom-upgrade.browser.cjs": "passes since offline is simulated by dropping server connections, but one CI run timed out (30 s) loading the page right after the service-worker update in WebKit; watching for flakiness"
+  "_about": "Browser tests that are known to fail and are skipped by tools/run-browser-tests.js unless --quarantined is given (file name -> reason). Empty since December 2026: all 14 files quarantined on the first CI run were fixed, rewritten or narrowed (see each file's comments). Add a file here only with a reason, and run the list by hand with the 'quarantined browser tests' workflow."
 }
