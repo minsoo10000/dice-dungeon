@@ -891,7 +891,7 @@
   function showOv(html) {
     const prior = ov.contains(document.activeElement) ? document.activeElement.id : '';
     if (!overlayFocus) overlayFocus = { el: document.activeElement !== document.body ? document.activeElement : overlayTrigger };
-    ov.innerHTML = html; ov.classList.add('on'); app.setAttribute('inert', '');
+    ov.innerHTML = html; ov.classList.add('on'); document.body.classList.add('ov-open'); app.setAttribute('inert', '');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     const sh = ov.querySelector('.sheet'), heading = ov.querySelector('h2,h1,h3');
     ov.setAttribute('aria-label', heading ? heading.textContent.trim() : (EN() ? 'Game choices' : '게임 선택'));
@@ -902,7 +902,7 @@
   }
   function hideOv() {
     if (pauseFocus) releasePause();
-    ov.classList.remove('on'); ov.innerHTML = '';
+    ov.classList.remove('on'); document.body.classList.remove('ov-open'); ov.innerHTML = '';
     app.removeAttribute('inert'); ov.removeAttribute('role'); ov.removeAttribute('aria-modal'); ov.removeAttribute('aria-label');
     const el = overlayFocus && overlayFocus.el; overlayFocus = null; overlayTrigger = null;
     if (el && el.isConnected && el !== document.body && el.focus) el.focus({ preventScroll: true });

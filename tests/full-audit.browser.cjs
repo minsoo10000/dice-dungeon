@@ -13,19 +13,26 @@ async function run(browser,width,height,lang){
  await p.screenshot({path:path.join(OUT,label+'-title.png')});
  if(width>=1000){for(const sel of ['#playBtn','#setBtn']){const b=await p.locator(sel).boundingBox();assert.ok(b.y>=0&&b.y+b.height<=height,JSON.stringify({sel,b,height}))}}
  await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().coach===0&&!DDUI.state().busy);
- for(const action of ['l','Space','Enter','Escape','same']){
-  await p.evaluate(()=>{const s=DDUI.state().S;s.e.hp=s.e.maxHp=9999;s.p.hp=s.p.maxHp=999;s.dice.forEach(d=>{d.used=false;d.seal=false;d.lock=false});s.rerolls=99;DDUI.render()});
+ const fresh=()=>p.evaluate(()=>{const s=DDUI.state().S;s.e.hp=s.e.maxHp=9999;s.p.hp=s.p.maxHp=999;s.dice.forEach(d=>{d.used=false;d.seal=false;d.lock=false});s.rerolls=99;DDUI.render()});
+ for(const action of ['l','Space','Escape','same']){
+  await fresh();
   await p.waitForFunction(()=>!DDUI.state().busy);
   await p.keyboard.press('1');assert.equal(await p.evaluate(()=>DDUI.state().coach),1);
   await p.keyboard.press(action==='same'?'1':action);
   await p.waitForFunction(()=>!DDUI.state().busy);
   assert.equal(await p.evaluate(()=>DDUI.state().sel),-1,action);assert.equal(await p.evaluate(()=>DDUI.state().coach),0,action);
  }
+ // Enter is the End turn key even with a die picked up: the pick is dropped, the turn really ends, and the first-run guide
+ // moves on to its hand/chain step (step 4 of 5), as ending a turn always does while the guide is on its first steps.
+ await fresh();await p.waitForFunction(()=>!DDUI.state().busy);const turn=await p.evaluate(()=>DDUI.state().S.turn);
+ await p.keyboard.press('1');assert.equal(await p.evaluate(()=>DDUI.state().coach),1);
+ await p.keyboard.press('Enter');await p.waitForFunction(t=>DDUI.state().S.turn===t+1&&!DDUI.state().busy,turn);
+ assert.equal(await p.evaluate(()=>DDUI.state().sel),-1,'Enter');assert.equal(await p.evaluate(()=>DDUI.state().coach),3,'Enter');
  await p.keyboard.press('Escape');await p.waitForSelector('#closeMenu');
  const f=await p.locator('#closeMenu').boundingBox();assert.ok(f.y>=0&&f.y+f.height<=height);
  assert.equal(await p.locator('#coach').isVisible(),false);
  await p.screenshot({path:path.join(OUT,label+'-pause.png')});
- await p.locator('#closeMenu').click();assert.equal(await p.evaluate(()=>DDUI.state().coach),0);
+ await p.locator('#closeMenu').click();assert.equal(await p.evaluate(()=>DDUI.state().coach),3);
  await p.locator('#coachSkip').click();
  await p.locator('#menuBtn').click();await p.locator('#saveLobby').click();await p.waitForSelector('.checkpoint');
  if(width>=1000){for(const sel of ['#playBtn','#setBtn']){const b=await p.locator(sel).boundingBox();assert.ok(b.y>=0&&b.y+b.height<=height,'saved title '+JSON.stringify({sel,b,height}))}}

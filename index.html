@@ -258,7 +258,9 @@ svg{display:block}
 
 /* overlays */
 #ov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 16px);background:radial-gradient(ellipse at 50% 40%,#140e1ad0,#050307f2);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-body:has(#ov.on) #coach{visibility:hidden}
+/* the first-run guide hides while any sheet (pause menu, help, reward) is open. A body class set by showOv/hideOv, not body:has(#ov.on):
+   WebKit (Safari) did not restyle the guide when #ov got its class, so the guide stayed visible over the pause menu */
+body.ov-open #coach{visibility:hidden}
 #ov.on{display:flex;animation:fade .25s}
 @keyframes fade{from{opacity:0}}
 .sheet{position:relative;width:100%;max-width:460px;max-height:100%;overflow:auto;padding:20px 18px 18px;border-radius:22px;background:linear-gradient(180deg,#2a2033,#1a1420);border:1px solid #000;box-shadow:0 0 0 1px #c9984a55,0 0 0 5px #1a1420,0 0 0 6px #c9984a33,0 24px 60px #000;animation:rise .35s cubic-bezier(.2,1.2,.4,1)}
@@ -1376,7 +1378,9 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 @media (min-width:1000px) and (min-height:620px) and (max-height:850px){
   /* long English card texts scroll inside the hand instead of pushing the buttons below the window */
   #app:has(>.stage){height:100dvh;min-height:0;grid-template-rows:44px auto auto auto auto minmax(0,1fr) auto}
-  #app>.stage{min-height:0}#app>.cards{overflow:auto;min-height:0;align-content:start}
+  /* stretch, not start: only a hand that is as tall as its row scrolls; with align-self:start six cards grew past the row
+     and slid under Reroll / End turn (e.g. 1024x640, or 1216x684 in Safari), where taps hit the buttons instead */
+  #app>.stage{min-height:0}#app>.cards{overflow:auto;min-height:0;align-content:start;align-self:stretch}
 }
 @media(max-width:719px) and (max-height:430px){.title .logo .tag{display:none}}
 
@@ -6054,7 +6058,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   function showOv(html) {
     const prior = ov.contains(document.activeElement) ? document.activeElement.id : '';
     if (!overlayFocus) overlayFocus = { el: document.activeElement !== document.body ? document.activeElement : overlayTrigger };
-    ov.innerHTML = html; ov.classList.add('on'); app.setAttribute('inert', '');
+    ov.innerHTML = html; ov.classList.add('on'); document.body.classList.add('ov-open'); app.setAttribute('inert', '');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     const sh = ov.querySelector('.sheet'), heading = ov.querySelector('h2,h1,h3');
     ov.setAttribute('aria-label', heading ? heading.textContent.trim() : (EN() ? 'Game choices' : '게임 선택'));
@@ -6065,7 +6069,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   }
   function hideOv() {
     if (pauseFocus) releasePause();
-    ov.classList.remove('on'); ov.innerHTML = '';
+    ov.classList.remove('on'); document.body.classList.remove('ov-open'); ov.innerHTML = '';
     app.removeAttribute('inert'); ov.removeAttribute('role'); ov.removeAttribute('aria-modal'); ov.removeAttribute('aria-label');
     const el = overlayFocus && overlayFocus.el; overlayFocus = null; overlayTrigger = null;
     if (el && el.isConnected && el !== document.body && el.focus) el.focus({ preventScroll: true });
