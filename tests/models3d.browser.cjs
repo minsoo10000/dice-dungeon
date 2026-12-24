@@ -57,7 +57,7 @@ if([320,390,568].includes(width)){
     s.e={...s.e,id:'witch',name:d.name,hp:d.hp,maxHp:d.hp,boss:true,elite:false,block:0,str:0,poison:0,weak:0,step:5,enraged:false,intent:{t:'atk',v:1}};
   });
   await p.locator('#endBtn').click();
-  await p.waitForFunction(()=>!DDUI.state().busy&&DDUI.state().S.e.intent.t==='atkblock');
+  await p.waitForFunction(()=>!DDUI.state().busy&&DDUI.state().S.e.intent.t==='atkblock').catch(async e=>{throw new Error(e.message+' '+JSON.stringify(await p.evaluate(()=>{const z=DDUI.state();return {mode:z.mode,busy:z.busy,phase:z.S&&z.S.phase,intent:z.S&&z.S.e&&z.S.e.intent,step:z.S&&z.S.e&&z.S.e.step,turn:z.S&&z.S.turn,hp:z.S&&z.S.e&&z.S.e.hp,ov:document.getElementById('ov').className}})))});
   const separation=await p.evaluate(()=>{
     const rect=q=>document.querySelector(q).getBoundingClientRect().toJSON(),label=document.querySelector('#intent small');
     return {intent:rect('#intent'),text:rect('#intent small'),foe:rect('#foe .model-mesh'),name:rect('#ename'),hp:rect('#ehp'),stage:rect('#stage'),end:rect('#endBtn'),caption:label.textContent};

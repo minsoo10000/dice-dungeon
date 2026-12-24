@@ -8,6 +8,9 @@ on:
     paths:
       - tests/browser-quarantine.json
       - .github/workflows/quarantined.yml
+      - 'tests/**' # TEMP while fixing
+      - 'src/**' # TEMP
+      - 'probe/**' # TEMP
 jobs:
   list:
     runs-on: ubuntu-latest
@@ -47,4 +50,23 @@ jobs:
           name: evidence-${{ matrix.file }}
           path: evidence
           if-no-files-found: ignore
+          retention-days: 7
+  probe: # TEMP diagnostics, removed before merge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright-core@1.63.0
+          npx playwright-core install --with-deps chromium webkit
+      - env:
+          EVIDENCE_DIR: ${{ github.workspace }}/evidence
+        run: node probe/probe.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: evidence
           retention-days: 7

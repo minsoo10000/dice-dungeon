@@ -17,8 +17,11 @@ await p.goto('http://127.0.0.1:'+server.address().port+'/index.html?'+(mode==='f
 if(mode==='webgl')await p.waitForFunction(()=>window.DD3?.on,null,{timeout:60000});await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().mode==='play'&&!DDUI.state().busy);
 const unchanged=await p.evaluate(()=>DD.serialize(DDUI.state().S));
 for(const height of [620,685,730,767,770,768,765,780,620]){
+const frames0=mode==='webgl'?await p.evaluate(()=>DD3.stage.frames):0;
 await p.evaluate(h=>{visualViewport.height=h;visualViewport.dispatchEvent(new Event('resize'))},height);
 await p.waitForFunction(h=>parseInt(document.documentElement.style.getPropertyValue('--battle-visible-height'),10)===h,height);await p.waitForTimeout(400);
+// the 3D camera is refitted in the next animation frame after a size change; measure only after two new frames were drawn
+if(mode==='webgl')await p.waitForFunction(f=>DD3.stage.frames>=f+2,frames0+1,{timeout:20000});
 const m=await p.evaluate(mode=>{
  const rect=q=>document.querySelector(q).getBoundingClientRect().toJSON(),stage=rect('#stage'),name=rect('#ename'),hp=rect('#ehp'),intent=rect('#intent');let actor;
  if(mode==='flat')actor=rect('#foe .model-mesh');
@@ -34,12 +37,12 @@ const m=await p.evaluate(mode=>{
  }
  const end=rect('#endBtn'),reroll=rect('#rerollBtn');return{stage,name,hp,intent,actor,end,reroll,overflow:document.documentElement.scrollWidth>innerWidth};
 },mode);
+if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.EVIDENCE_DIR,'container-'+engine+'-'+mode+'-'+height+'.png')});}
 const overlap=(a,b)=>a.right>b.left+1&&a.left<b.right-1&&a.bottom>b.top+1&&a.top<b.bottom-1;
 A.ok(m.actor.width>10&&m.actor.height>10,JSON.stringify(m));A.ok(!overlap(m.actor,m.name)&&!overlap(m.actor,m.hp)&&!overlap(m.actor,m.intent),'rendered foe must not cover labels '+engine+' '+mode+' '+height+' '+JSON.stringify(m));
 A.ok(m.actor.top>=m.stage.top-1&&m.actor.bottom<=m.stage.bottom+1,'mesh inside actual stage');
 A.ok(m.end.bottom<=height+1&&m.reroll.bottom<=height+1&&!m.overflow,'controls fit visible viewport');
 A.equal(await p.evaluate(()=>DD.serialize(DDUI.state().S)),unchanged,'viewport changes are read-only');
-if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.EVIDENCE_DIR,'container-'+engine+'-'+mode+'-'+height+'.png')});}
 console.log('PASS actual-stage '+engine+' '+mode+' visual '+height+' stage '+m.stage.height);
 }A.deepEqual(errors,[]);await c.close();
 }finally{await b.close()}

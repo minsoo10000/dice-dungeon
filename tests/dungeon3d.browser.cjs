@@ -12,7 +12,9 @@ const server = http.createServer((q, r) => { const f = path.join(root, new URL(q
   const on = p => p.waitForFunction(() => window.DD3 && DD3.on, null, { timeout: 60000 });
   const pic = p => p.evaluate(() => ({ on: DD3.on, canvas: document.querySelectorAll('.g3d').length, room: getComputedStyle(document.querySelector('.bg>svg')).display !== 'none', die: getComputedStyle(document.querySelector('#dice .cube')).visibility }));
   async function run(v, name) {
-    const p = await open('?3d=1', v); await on(p); await p.waitForTimeout(500); A.equal(await p.locator('.scene .g3d').count(), 1); await p.locator('#playBtn').click(); await p.waitForTimeout(1500);
+    const p = await open('?3d=1', v); await on(p); await p.waitForTimeout(500); A.equal(await p.locator('.scene .g3d').count(), 1); await p.locator('#playBtn').click();
+    // wait for the first 3D frames of the fight (room + dice tray) instead of a fixed pause: software WebGL on a busy runner can take longer than 1.5 s
+    await p.waitForFunction(() => document.querySelectorAll('.g3d').length === 2 && getComputedStyle(document.querySelector('#dice .cube')).visibility === 'hidden', null, { timeout: 30000 }).catch(() => {});
     A.deepEqual(await pic(p), { on: true, canvas: 2, room: false, die: 'hidden' }, name);
     const cam = () => p.evaluate(() => { const c = DD3.stage.camera, r = document.querySelector('#stage .g3d').getBoundingClientRect(); return [...c.matrixWorld.elements, ...c.projectionMatrix.elements, r.left, r.top].map(n => +n.toFixed(4)).join(); }), first = await cam();
     const skip = p.getByText('건너뛰기'); if (await skip.count()) await skip.first().click();
@@ -21,7 +23,7 @@ const server = http.createServer((q, r) => { const f = path.join(root, new URL(q
     if (await p.locator('#endBtn').isEnabled()) { await p.locator('#endBtn').click(); await p.waitForTimeout(900); A.equal(await cam(), first, name + ': the camera moved on the foe turn'); }
     await p.setViewportSize({ width: v.height, height: v.width }); await p.waitForTimeout(500); await p.setViewportSize(v); await p.waitForTimeout(600); A.deepEqual(p.errors, [], name);
     if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.EVIDENCE_DIR,'webgl-'+name+'.png')});}
-    await p.evaluate(() => DD3.stage.renderer.getContext().getExtension('WEBGL_lose_context').loseContext()); await p.waitForTimeout(900);
+    await p.evaluate(() => DD3.stage.renderer.getContext().getExtension('WEBGL_lose_context').loseContext()); await p.waitForFunction(() => !DD3.on, null, { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(300);
     A.deepEqual(await pic(p), { on: false, canvas: 0, room: true, die: 'visible' }, name + ': no fallback'); A.deepEqual(p.errors, [], name); await p.context().close(); console.log('ok', name, 'calls', s.stats.calls, 'triangles', s.stats.tris);
   }
   async function flat() { const p = await open('?flat', { width: 390, height: 844 }); await p.locator('#playBtn').click(); await p.waitForTimeout(500); A.ok(!p.asked.some(u => /g3d\.js/.test(u))); A.equal(await p.locator('.g3d').count(), 0); A.deepEqual(p.errors, []); await p.context().close(); console.log('ok flat'); }
