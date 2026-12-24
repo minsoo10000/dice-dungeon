@@ -11,6 +11,5 @@
   "scene-presentation.browser.cjs": "timed out after 30s in WebKit at 320px after the attack step",
   "stage-container.browser.cjs": "passed once, then failed 4 runs in a row: at 375x620 in Chromium with WebGL the 3D foe's projected body (top 2, bottom 216) reaches past the 156px stage and over the foe name and HP labels. Likely a real presentation issue for some foes; needs a look in a browser",
   "tactics.browser.cjs": "waitForFunction timed out after 30s at line 23",
-  "tap-zoom-upgrade.browser.cjs": "WebKit page.goto 'internal error' with the service worker on Linux",
-  "viewport.browser.cjs": "at 568x320 a choice button is reported outside the visible area"
+  "tap-zoom-upgrade.browser.cjs": "WebKit page.goto 'internal error' with the service worker on Linux"
 }
