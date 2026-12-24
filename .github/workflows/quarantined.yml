@@ -55,7 +55,27 @@ jobs:
           path: evidence
           if-no-files-found: ignore
           retention-days: 7
+  repeat: # TEMP: run the newly required files twice more to catch flakiness, removed before merge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2]
+        file: [audit-art, audit-offline, cg-journey, dungeon3d, full-audit, mode-checkpoints, models3d, pc-flow, pointer-ownership, scene-presentation, stage-container, tactile-upgrade]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright-core@1.63.0
+          npx playwright-core install --with-deps chromium webkit
+      - run: node tools/run-browser-tests.js ${{ matrix.file }}.browser.cjs
   probe: # TEMP diagnostics, removed before merge
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
