@@ -3,11 +3,18 @@
 'use strict';
 const A = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
-require('../src/engine'); require('../src/i18n-data');
+require('../src/engine'); require('../src/i18n-data'); require('../src/i18n-ui'); require('../src/i18n');
 const D = global.DD;
 for (const [id, h] of Object.entries(D.HEROES)) if (h.unlock) {
   A.doesNotMatch(h.unlock.text, /10층 던전/, id + ' unlock hint names the retired mode');
   A.match(h.unlock.text, /오늘의 판|이번 주 도전/, id + ' unlock hint names where floors still count');
+}
+// the title shows '· ' + the hint; in English it must have a translation that does not name the retired mode either
+global.I18N.lang = 'en';
+for (const [id, h] of Object.entries(D.HEROES)) if (h.unlock) {
+  const en = global.I18N.t('· ' + h.unlock.text);
+  A.ok(global.I18N.has('· ' + h.unlock.text) && !/[가-힣]/.test(en), id + ' unlock hint has English: ' + en);
+  A.doesNotMatch(en, /Floor Dungeon|10-floor/i, id + ' English unlock hint names the retired mode');
 }
 const data = fs.readFileSync(path.join(ROOT, 'src/i18n-data.js'), 'utf8');
 for (const line of data.split('\n').filter(l => /unlock: '/.test(l))) A.doesNotMatch(line, /10-floor dungeon/, 'English unlock hint: ' + line.trim());
