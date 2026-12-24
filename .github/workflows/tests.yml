@@ -1,8 +1,9 @@
-# Runs every test (rules, jsdom screens, real-browser checks) on each push and pull request, and once a month so a change in Node or Chrome that breaks the game shows up.
+# Runs every test (rules, jsdom screens, real-browser checks) on each pull request and each push to main, and once a month so a change in Node or Chrome that breaks the game shows up.
 # It does not deploy anything.
 name: tests
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: '23 3 1 * *'
