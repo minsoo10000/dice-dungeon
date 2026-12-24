@@ -2473,7 +2473,7 @@
   padWake();
 
   const render = () => { if (mode === 'title') buildTitle(); else if (mode === 'boon') renderOverlay(); else { renderPlayAll(); renderOverlay(); } };
-  window.DDUI = { _goldSpawn: () => goldSpawn(), _skin: () => skinOf(upgSum()), buyUpg: id => buyUpg(id), state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };
+  window.DDUI = { _goldSpawn: () => goldSpawn(), _skin: () => skinOf(upgSum()), state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };
   applySkin();
   buildTitle();
   checkHash();

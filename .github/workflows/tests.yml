@@ -17,6 +17,15 @@ jobs:
           node-version: 22
       - name: Rules, balance bot, saves, backups, daily seeds and share codes (no packages)
         run: npm test
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Undeclared names and code that can never run (ESLint, bug rules only)
+        run: npx --yes eslint@10.16.0 -c tools/eslint.config.mjs src 3d tools sw.js
   ui:
     runs-on: ubuntu-latest
     steps:

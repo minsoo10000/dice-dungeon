@@ -157,7 +157,9 @@ npm install --no-save playwright-core@1.63.0 && npx playwright-core install chro
 
 `npm run test:e2e`(`tools/run-browser-tests.js`)는 `tests/*.browser.cjs`를 하나씩 돌리고 요약을 보여 줍니다. `--shard 2/4`로 나눠 돌리거나(`tests/browser-seconds.json`에 적힌 걸린 시간으로 네 묶음 길이를 비슷하게 맞춤), `--retries 1`로 실패한 파일을 한 번 더 돌리거나(다시 해서 통과하면 FLAKY로 표시, CI가 이렇게 돌림) 이름 일부로 고를 수 있습니다(`npm run test:e2e -- tap-zoom`). 알려진 실패가 있는 파일은 이유와 함께 `tests/browser-quarantine.json`에 적으면 기본으로 건너뜁니다(`--quarantined`로 함께 돌림, GitHub의 'quarantined browser tests' 작업을 손으로 돌려도 됨). 2026-12에 처음 격리했던 14개를 모두 고쳐서 지금 목록은 비어 있습니다. 웹킷은 CI에서 3D를 소프트웨어로 그려 아주 느리기 때문에, 화면 배치·입력 흐름 테스트는 웹킷에서 평면 그림으로 돌립니다(`tests/webkit-flat.cjs`에 이유).
 
-`.github/workflows/tests.yml`이 푸시와 PR마다, 그리고 매달 한 번 네 가지를 모두 돌립니다(`e2e`는 4개로 나눠 동시에). Node나 크롬이 바뀌어 게임이 깨지면 그때 알 수 있습니다.
+`lint` 작업은 선언하지 않은 이름처럼 실행해야만 드러나는 실수를 ESLint로 잡습니다(`npx --yes eslint@10.16.0 -c tools/eslint.config.mjs src 3d tools sw.js`, 모양 규칙은 없음).
+
+`.github/workflows/tests.yml`이 푸시와 PR마다, 그리고 매달 한 번 이것들을 모두 돌립니다(`e2e`는 4개로 나눠 동시에). Node나 크롬이 바뀌어 게임이 깨지면 그때 알 수 있습니다.
 
 밸런스 측정값(봇 3,000판 기준, 2026-12-18, 모험가, 출발 축복 포함):
 
