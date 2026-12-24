@@ -2369,8 +2369,21 @@
     if (t.dataset.card != null && mode === 'play') return placeOn(+t.dataset.card);
   });
   function primaryStart() { return savedMap() ? resumeRun(true) : startRun('stage'); }
+  // Letter shortcuts follow the physical key when the key is not a Latin letter (Korean input mode).
+  function keyOf(ev) {
+    const k = (ev.key || '').toLowerCase(), code = /^Key([A-Z])$/.exec(ev.code || '');
+    if (/^[a-z]$/.test(k)) return k;
+    return code && (k.length <= 1 || k === 'process' || k === 'unidentified') ? code[1].toLowerCase() : k;
+  }
+  // End Turn clicked with the mouse kept focus, so the next Space ended another turn instead of rerolling.
+  // In battle a mouse press lets go of its button; keyboard and touch presses keep focus.
+  window.addEventListener('click', ev => {
+    if (ev.pointerType === undefined ? !(ev.detail > 0) : ev.pointerType !== 'mouse') return;
+    const at = document.activeElement;
+    if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,button[data-die],button[data-card]')) at.blur();
+  });
   window.addEventListener('keydown', ev => {
-    const k = (ev.key || '').toLowerCase();
+    const k = keyOf(ev);
     const tag = ev.target && ev.target.tagName;
     if (ov.classList.contains('on') && k === 'tab') {
       const items = [...ov.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary,[tabindex]:not([tabindex="-1"])')].filter(e => e.getClientRects().length);
