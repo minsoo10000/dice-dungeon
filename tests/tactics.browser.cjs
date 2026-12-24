@@ -6,6 +6,10 @@ const ROOT=path.join(__dirname,'..'),server=http.createServer((q,r)=>{const f=pa
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{for(const engine of ['chromium','webkit'])for(const [w,h,lang] of [[320,568,'ko'],[390,844,'en'],[1280,720,'en']]){
  const b=await PW[engine].launch({headless:true});try{const c=await b.newContext({viewport:{width:w,height:h},locale:lang==='ko'?'ko-KR':'en-US',reducedMotion:'reduce'}),p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(lang=>{localStorage.setItem('gamebox:lang',lang);localStorage.setItem('diceDungeon.v1',JSON.stringify({schema:7,tut:true,muted:true,hero:'wanderer'}));window.pad={connected:true,mapping:'standard',buttons:Array.from({length:17},()=>({pressed:false}))};Object.defineProperty(navigator,'getGamepads',{value:()=>[window.pad]})},lang);
+ // Playwright's headless WebKit on Linux stops running requestAnimationFrame callbacks once nothing on the page repaints (seen in CI:
+ // two callbacks after load, then none), and with reduced motion nothing does. The game polls the pad from requestAnimationFrame, as
+ // browsers expect, so WebKit gets a 1px element that keeps animating (a Web Animation, which the reduced-motion CSS cannot stop).
+ if(engine==='webkit')await p.addInitScript(()=>addEventListener('DOMContentLoaded',()=>{const k=document.createElement('i');k.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none';document.body.appendChild(k);k.animate([{opacity:.01},{opacity:.02}],{duration:500,iterations:Infinity,direction:'alternate'});}));
  const base='http://127.0.0.1:'+server.address().port;
  await p.goto(base+'/');
  const tap=async i=>{await p.evaluate(i=>pad.buttons[i].pressed=true,i);await p.waitForTimeout(250);await p.evaluate(i=>pad.buttons[i].pressed=false,i);await p.waitForTimeout(250)};
