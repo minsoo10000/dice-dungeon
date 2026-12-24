@@ -14,6 +14,7 @@ async function check(browser, width, height, locale) {
   try {
     const page = await context.newPage(), errors = [];
     page.setDefaultTimeout(6000);
+    page.setDefaultNavigationTimeout(30000); // WebKit's first cold load on the CI runner can take over 6 s
     page.on('pageerror', e => errors.push(String(e)));
     await context.route('**/*', route => {
       const u = new URL(route.request().url());

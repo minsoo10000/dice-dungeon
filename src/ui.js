@@ -559,13 +559,18 @@
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
     fx.attach($('stage'), 0);
-    sizeStage();
+    sizeStage(); watchStage();
     $('foe').dataset.id = '';
     lastIntentKey = ''; relicCount = 0; ang = []; resetBattleCue();
     if (D3) { D3.set(S.hero); D3.enter($('stage')); }
     updateTop(); updateStage(); updateRelics(); buildDice(); updateDice(false); updateCards(); updateButtons(); updateHint();
   }
-  function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
+  function sizeStage() { const st = $('stage'); if (st && st.clientHeight && st.style.getPropertyValue('--sh') !== st.clientHeight + 'px') st.style.setProperty('--sh', st.clientHeight + 'px'); }
+  // The fighters are sized from --sh, the stage's real height. Besides the resize events, follow the stage box itself: when the
+  // visible height shrinks (phone toolbars), a read right after the change could still see the old height and leave the foe
+  // drawn at the taller size, over its name and HP bar.
+  let stageWatch = null;
+  function watchStage() { if (!window.ResizeObserver) return; if (stageWatch) stageWatch.disconnect(); stageWatch = new ResizeObserver(sizeStage); stageWatch.observe($('stage')); }
   window.addEventListener('resize', sizeStage);
   window.addEventListener('resize', () => fitDice());
   // iOS browser controls can change the visible height without changing the
