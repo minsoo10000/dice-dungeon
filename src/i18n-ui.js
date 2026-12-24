@@ -30,6 +30,7 @@
     '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패': 'OPENING · direct damage ×1.30. Next: shield',
 
     '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.': 'No dice can be placed. Reroll or end your turn.',
+    '지금 놓으면 좋은 주사위가 없어요.': 'No die is worth placing right now.',
     '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.': 'No dice can be placed now. End your turn.',
     '이 주사위는 놓을 곳이 없어요. 다른 주사위를 골라 보세요.': 'This die has no valid card. Try another die.',
     // ---------- title ----------
