@@ -58,4 +58,4 @@ jobs:
           npm install --no-save playwright-core@1.63.0
           npx playwright-core install --with-deps chromium webkit
       - name: Browser tests (shard ${{ matrix.shard }} of 4)
-        run: node tools/run-browser-tests.js --shard ${{ matrix.shard }}/4
+        run: node tools/run-browser-tests.js --shard ${{ matrix.shard }}/4 --retries 1

@@ -155,7 +155,7 @@ npm install --no-save puppeteer-core@23 && CHROME_PATH=/path/to/chrome npm run t
 npm install --no-save playwright-core@1.63.0 && npx playwright-core install chromium webkit && npm run test:e2e   # tests/*.browser.cjs 전부(크로미움·웹킷)
 ```
 
-`npm run test:e2e`(`tools/run-browser-tests.js`)는 `tests/*.browser.cjs`를 하나씩 돌리고 요약을 보여 줍니다. `--shard 2/4`로 나눠 돌리거나 이름 일부로 고를 수 있습니다(`npm run test:e2e -- tap-zoom`). 처음 CI에서 돌렸을 때 실패한 파일은 이유와 함께 `tests/browser-quarantine.json`에 적어 두었고 기본으로 건너뜁니다(`--quarantined`로 함께 돌림). 고쳐서 통과하면 그 목록에서 지우세요.
+`npm run test:e2e`(`tools/run-browser-tests.js`)는 `tests/*.browser.cjs`를 하나씩 돌리고 요약을 보여 줍니다. `--shard 2/4`로 나눠 돌리거나, `--retries 1`로 실패한 파일을 한 번 더 돌리거나(다시 해서 통과하면 FLAKY로 표시, CI가 이렇게 돌림) 이름 일부로 고를 수 있습니다(`npm run test:e2e -- tap-zoom`). 처음 CI에서 돌렸을 때 실패한 파일은 이유와 함께 `tests/browser-quarantine.json`에 적어 두었고 기본으로 건너뜁니다(`--quarantined`로 함께 돌림). 고쳐서 통과하면 그 목록에서 지우세요.
 
 `.github/workflows/tests.yml`이 푸시와 PR마다, 그리고 매달 한 번 네 가지를 모두 돌립니다(`e2e`는 4개로 나눠 동시에). Node나 크롬이 바뀌어 게임이 깨지면 그때 알 수 있습니다.
 
