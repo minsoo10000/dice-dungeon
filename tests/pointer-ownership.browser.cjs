@@ -23,7 +23,7 @@ async function emit(p, type, target, props = {}) {
 }
 async function settle(p) { await p.waitForFunction(() => DDUI.state().mode !== 'play' || !DDUI.state().busy, null, { timeout: 20000 }).catch(async e => { throw new Error(e.message + ' ' + JSON.stringify(await p.evaluate(() => { const z = DDUI.state(), s = z.S; return { mode: z.mode, phase: s && s.phase, inp: s && s.inp, foeHp: s && s.e && s.e.hp, hidden: document.hidden, focus: document.hasFocus(), ov: document.getElementById('ov').className }; }))); }); }
 async function lane(b, en, width, height) {
-  const phone = width < 500, c = await b.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone, locale: phone ? 'ko-KR' : 'en-US', serviceWorkers: 'block' });
+  const phone = width < 500, c = await b.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone, locale: phone ? 'ko-KR' : 'en-US', serviceWorkers: 'block', ...(en === 'webkit' ? { reducedMotion: 'reduce' } : {}) /* WebKit: see webkit-flat.cjs on crashes with motion on */ });
   if (en === 'webkit') await flatPicture(c); // see webkit-flat.cjs (with the software 3D layer the WebKit page also crashed here once)
   const p = await c.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message));

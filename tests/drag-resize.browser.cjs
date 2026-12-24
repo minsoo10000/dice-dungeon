@@ -7,7 +7,7 @@ const old=baseline?cp.execFileSync('git',['show',baseline+':index.html'],{cwd:ro
 const server=http.createServer((q,r)=>{try{let n=new URL(q.url,'http://fixture').pathname;let base=root,rel=n.replace(/^\/dice-dungeon\//,'');if(n.startsWith('/games/')&&process.env.HUB_ROOT){base=path.resolve(process.env.HUB_ROOT);rel=n.slice(1);}if(!rel||rel.endsWith('/'))rel+='index.html';const f=path.resolve(base,rel);if(!f.startsWith(base+path.sep))return r.writeHead(404).end();r.setHeader('content-type',f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html;charset=utf-8');r.end(old&&base===root&&rel==='index.html'?old:fs.readFileSync(f));}catch{r.writeHead(404).end();}});
 const state=p=>p.evaluate(()=>({sel:DDUI.state().sel,raw:DD.serialize(DDUI.state().S),inp:DDUI.state().S.inp}));
 const saves=p=>p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])));
-async function lane(b,en,w,h){const c=await b.newContext({viewport:{width:w,height:h},serviceWorkers:'block'});if(en==='webkit')await flatPicture(c); // see webkit-flat.cjs
+async function lane(b,en,w,h){const c=await b.newContext({viewport:{width:w,height:h},serviceWorkers:'block',...(en==='webkit'?{reducedMotion:'reduce'}:{})/* WebKit: see webkit-flat.cjs on crashes with motion on */});if(en==='webkit')await flatPicture(c); // see webkit-flat.cjs
 const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));try{
  const local='http://127.0.0.1:'+server.address().port,origin=process.env.HUB_ROOT?'https://minsoo10000.github.io':local;
  // Optional local staging at the real origin exercises the unchanged Game Box link.
