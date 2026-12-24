@@ -2347,6 +2347,8 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     s.phase = 'reward';
     s.rewards = makeRewards(s);
   }
+  // max HP from the reward an unhurt hero is offered in place of a rest: a fixed step (it never compounds), scaled only by the permanent HP upgrades
+  const vigorOf = s => Math.max(1, fin(Math.round(4 * (s.pw ? s.pw.hp : 1))));
   function makeRewards(s, boss) {
     const opts = [];
     const pool = cardPool(s);
@@ -2359,6 +2361,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     else { const p2 = pool.filter(id => !opts.some(o => o.id === id)); if (p2.length) opts.push(vary(s, { kind: 'card', id: s.rng.pick(p2) })); }
     const up = s.cards.map((c, i) => i).filter(i => canMeaningfullyUpgrade(s, s.cards[i]));
     if (up.length && s.rng() < 0.6) opts.push({ kind: 'upgrade', ci: s.rng.pick(up) });
+    else if (s.stage && s.stage.vigor === 1 && s.p.hp >= s.p.maxHp) opts.push({ kind: 'vigor', v: vigorOf(s) }); // nothing to heal: a rest that did nothing took a third of the choice
     else opts.push({ kind: 'heal', v: Math.round(s.p.maxHp * 0.3) });
     return opts;
   }
@@ -2403,6 +2406,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     else if (o.kind === 'hand') { if (!s.stage) return false; s.stage.hl[o.id] = handLv(s, o.id) + 1; ev(s, 'handUp', s.stage.hl[o.id], { id: o.id }); }
     else if (o.kind === 'upgrade') { const c = s.cards[o.ci]; if (isHandBalance(s) && !canMeaningfullyUpgrade(s, c)) return false; c.lv++; }
     else if (o.kind === 'heal') { s.p.hp = Math.min(s.p.maxHp, s.p.hp + o.v); }
+    else if (o.kind === 'vigor') { if (!s.stage) return false; s.p.maxHp = fin(s.p.maxHp + o.v); s.p.hp = Math.min(s.p.maxHp, fin(s.p.hp + o.v)); }
     return nextFloor(s);
   }
   function skipReward(s) { if (s.phase !== 'reward') return false; return nextFloor(s); }
@@ -2621,6 +2625,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
       if (s.stage && s.stage.routes !== undefined && (s.stage.routes !== 1 || (s.stage.route != null && s.stage.route !== 0 && s.stage.route !== 1))) return null;
       if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;
+      if (s.stage && s.stage.vigor !== undefined && s.stage.vigor !== 1) return null;
       if (s.stage && s.stage.balance !== undefined && !mapBalanced(s.stage.balance)) return null;
       if (s.stage) { s.stage.hl = s.stage.hl || {}; s.stage.hc = s.stage.hc || {}; } // runs saved before round 10
       s.events = []; s.rng = rng(s.seed); s.rng.setState(o.rngState);
@@ -2941,6 +2946,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     if (mapBalanced(opts.balance)) s.stage.balance = opts.balance;
     if (opts.tactics === 1) s.stage.tactics = 1;
     if (opts.routes === 1) s.stage.routes = 1;
+    if (opts.vigor === 1) s.stage.vigor = 1;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -2961,18 +2967,19 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
     if (st.routes !== undefined && st.routes !== 1) return null;
     if (st.tactics !== undefined && st.tactics !== 1) return null;
+    if (st.vigor !== undefined && st.vigor !== 1) return null;
     if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0 || (st.balance !== undefined && !mapBalanced(st.balance))) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '') + (st.routes === 1 ? '.r1' : '');
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '') + (st.routes === 1 ? '.r1' : '') + (st.vigor === 1 ? '.v1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([123]))?(\.t1)?(\.r1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([123]))?(\.t1)?(\.r1)?(\.v1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined, routes: p[6] ? 1 : undefined });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined, routes: p[6] ? 1 : undefined, vigor: p[7] ? 1 : undefined });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {
@@ -3806,6 +3813,8 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     '전투 {0}/{1} 승리!': 'Fight {0}/{1} won!',
     '다음 전투로 가기 전에 보상을 하나 고르세요.': 'Pick a reward before the next fight.',
     '휴식': 'Rest',
+    '체력 단련': 'Training',
+    '다친 곳이 없어 더 강해져요': 'Unhurt, so you grow stronger',
     '이미 최대 체력이에요': 'HP is already full',
     '체력 {0} 회복': 'Heal {0} HP',
     '지금 {0} / {1}': 'Now {0} / {1}',
@@ -4963,6 +4972,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     if (s.phase === 'turn') return playableTurn(s);
     if (s.phase === 'boon') return each(s.boons, k => known(DD.BOONS,k)) && s.boons.length > 0;
     if (s.phase === 'reward') return each(s.rewards, o => item(o) || !!o && (o.kind === 'hand' && known(DD.HANDS,o.id) ||
+      o.kind === 'vigor' && !!s.stage && o.v > 0 && Number.isFinite(o.v) ||
       o.kind === 'upgrade' && Number.isInteger(o.ci) && !!s.cards[o.ci]));
     if (s.phase === 'map') return each(s.doors, o => o && known(DD.ROOM_NAMES,o.t) &&
       (!['fight','elite'].includes(o.t) || known(DD.ENEMIES,o.enemy)));
@@ -6197,6 +6207,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: DD.itemDesc(S, R) + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(DD.cardDesc(S, C, c.lv)) + ' → ' + I18N.t(DD.cardDesc(S, C, c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
+    if (o.kind === 'vigor') return { k: 'heal', icon: UIC.heal, kl: '체력 단련', t: `최대 체력 +${fmt(o.v)}`, d: '다친 곳이 없어 더 강해져요' };
     return healOpt(o.v, true);
   }
   function relicPickSheet() {
@@ -7203,7 +7214,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 3, tactics: 1, routes: 1 });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 3, tactics: 1, routes: 1, vigor: 1 });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });

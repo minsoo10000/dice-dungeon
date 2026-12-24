@@ -302,6 +302,8 @@
     '전투 {0}/{1} 승리!': 'Fight {0}/{1} won!',
     '다음 전투로 가기 전에 보상을 하나 고르세요.': 'Pick a reward before the next fight.',
     '휴식': 'Rest',
+    '체력 단련': 'Training',
+    '다친 곳이 없어 더 강해져요': 'Unhurt, so you grow stronger',
     '이미 최대 체력이에요': 'HP is already full',
     '체력 {0} 회복': 'Heal {0} HP',
     '지금 {0} / {1}': 'Now {0} / {1}',
