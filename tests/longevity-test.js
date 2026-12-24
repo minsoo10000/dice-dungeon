@@ -15,8 +15,11 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
 
 // ---------- 1. the shipped page is the build of src/ ----------
 {
-  const built = require('../tools/build.js').html;
+  const build = require('../tools/build.js'), built = build.html;
   check(built === html, 'index.html matches node tools/build.js (run the build after editing src/)');
+  const swNow = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'), ver = t => (/const VERSION = '([^']*)'/.exec(t) || [])[1];
+  check(build.sw === swNow, 'sw.js cache VERSION is the hash of the files it stores (run npm run build after any change)');
+  check(/^[0-9a-f]{12}$/.test(ver(swNow)) && ver(build.swSource(html + ' ')) !== ver(swNow) && ver(build.swSource(html)) === ver(swNow), 'a changed page gives a new cache VERSION, the same page keeps it');
   const miss = require('../tools/font-chars.js').missing();
   check(miss.length === 0, 'the font subset has every character the game shows' + (miss.length ? ': missing ' + miss.join('') : ''));
 }

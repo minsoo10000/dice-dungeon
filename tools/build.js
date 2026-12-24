@@ -1,7 +1,8 @@
-/* Builds index.html from src/. Run: node tools/build.js  (tests/longevity-test.js fails if index.html is out of date)
- * CrazyGames build: node tools/build.js --crazygames [out folder]  (default /mnt/project-files/crazygames/dice-dungeon)
+/* Builds index.html from src/ and stamps sw.js's cache VERSION. Run: node tools/build.js
+ * (tests/longevity-test.js fails if index.html or sw.js is out of date)
+ * CrazyGames build: node tools/build.js --crazygames [out folder]  (default dist/crazygames/dice-dungeon, not in git)
  * writes one self-contained index.html for a CrazyGames upload; the normal index.html is not touched. */
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), B = path.join(ROOT, 'src') + '/';
 const art = fs.readFileSync(B + 'art.js', 'utf8').replace('/*MODELS3D*/', () => fs.readFileSync(B + 'models3d.js', 'utf8'));
 const ui = fs.readFileSync(B + 'gift.js', 'utf8') + '\n' + fs.readFileSync(B + 'ui.js', 'utf8').replace('/*ART*/', () => art);
@@ -67,11 +68,29 @@ ${ui}
 `; }
 const html = build();
 
+// ---------- service worker cache VERSION ----------
+// sw.js stores the files in its CORE list under a cache named after VERSION. VERSION is a hash of those files, so any
+// change to a stored file gives a new cache (old players get the new files) and an unchanged build keeps the old one.
+function swSource(page) {
+  const file = path.join(ROOT, 'sw.js'), src = fs.readFileSync(file, 'utf8');
+  const core = /const CORE = \[([\s\S]*?)\];/.exec(src), ver = /const VERSION = '[^']*';/;
+  if (!core || !ver.test(src)) throw new Error('build: sw.js VERSION or CORE list not found');
+  const h = crypto.createHash('sha256');
+  for (const f of core[1].match(/'[^']+'/g).map(q => q.slice(1, -1))) {
+    if (f === './') continue; // the folder address serves index.html
+    h.update(f + '\0');
+    h.update(f === './index.html' ? Buffer.from(page) : fs.readFileSync(path.join(ROOT, f)));
+    h.update('\0');
+  }
+  return src.replace(ver, `const VERSION = '${h.digest('hex').slice(0, 12)}';`);
+}
+const sw = swSource(html);
+
 // ---------- CrazyGames build ----------
 // The same page with: the AdSense setting and src/ads.js left out (src/ads-crazygames.js gives the game the same ads
 // API on top of the CrazyGames SDK), every game script in the one code slot that tools/crazygames/cg-build.js runs
 // after the SDK is ready, no icon or manifest files (the upload is one page), and no service worker or Game Box link.
-const CG_OUT = '/mnt/project-files/crazygames/dice-dungeon';
+const CG_OUT = path.join(ROOT, 'dist', 'crazygames', 'dice-dungeon');
 const CG_NAME = 'Pip Chain: Dice Dungeon';
 const CG_CSS = [
   // the rewarded offer: the ad button and the skip button look the same and are the same size
@@ -140,6 +159,9 @@ if (require.main === module) {
     const out = process.argv[a + 1] && !process.argv[a + 1].startsWith('--') ? path.resolve(process.argv[a + 1]) : CG_OUT;
     const page = buildCG(out);
     console.log('wrote ' + path.join(out, 'index.html'), page.length);
-  } else { fs.writeFileSync(path.join(ROOT, 'index.html'), html); console.log('wrote index.html', html.length); }
+  } else {
+    fs.writeFileSync(path.join(ROOT, 'index.html'), html); console.log('wrote index.html', html.length);
+    fs.writeFileSync(path.join(ROOT, 'sw.js'), sw); console.log('stamped sw.js', /const VERSION = '([^']*)'/.exec(sw)[1]);
+  }
 }
-module.exports = { html, buildCG, cgPage, cgJs, CG_OUT };
+module.exports = { html, sw, swSource, buildCG, cgPage, cgJs, CG_OUT };

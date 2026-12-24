@@ -1,6 +1,6 @@
 'use strict';
-const fs=require('fs'),A=require('node:assert/strict');
-const css=fs.readFileSync('src/style.css','utf8'),ui=fs.readFileSync('src/ui.js','utf8');
+const fs=require('fs'),path=require('path'),A=require('node:assert/strict');
+const root=path.join(__dirname,'..'),css=fs.readFileSync(path.join(root,'src/style.css'),'utf8'),ui=fs.readFileSync(path.join(root,'src/ui.js'),'utf8');
 A.ok(ui.includes('class="relic-hall" aria-hidden="true"'));
 A.match(css,/\.relic-hall\{pointer-events:none\}/);
 A.match(css,/\.die\.sel:not\(\.used\) \.f\{outline-color:#fff3c7/);

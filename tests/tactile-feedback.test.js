@@ -1,7 +1,10 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const css=fs.readFileSync(path.join(__dirname,'../src/style.css'),'utf8');
-const feedback=css.slice(css.indexOf('/* Tabletop feedback:'));
+// Only the tabletop-feedback block: from its comment to the next section's comment (the relic hall art).
+const start=css.indexOf('/* Tabletop feedback:'),end=css.indexOf('/* Relic hall art direction',start);
+A.ok(start>=0&&end>start,'the tabletop feedback block is there and ends before the relic hall art');
+const feedback=css.slice(start,end);
 A.match(feedback,/\.die\.hop\{animation:table-roll \.72s/);
 A.match(feedback,/\.card\.fire\{animation:plaque-stamp \.42s/);
 A.match(feedback,/@keyframes table-contact/);

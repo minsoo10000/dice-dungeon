@@ -1,6 +1,6 @@
 # 주사위 던전
 
-주사위를 굴려 카드에 놓아 싸우는 턴제 로그라이트 웹 게임입니다. **모험 지도**의 6장 48스테이지를 1-1부터 쓰러질 때까지 이어 가거나, 10층 던전 한 판으로 보스를 쓰러뜨립니다.
+주사위를 굴려 카드에 놓아 싸우는 턴제 로그라이트 웹 게임입니다. **모험 지도**의 6장 48스테이지를 1-1부터 쓰러질 때까지 이어 가거나, **오늘의 판**·**이번 주 도전**(10층 던전 한 판)으로 보스를 쓰러뜨립니다. 예전의 자유 10층 던전 모드와 승천 고르기는 2026-12-21에 빠졌고(`68e1f47`), 그때 저장돼 있던 10층 판은 지워지지 않고 백업에 남습니다.
 
 ## 플레이 방법
 
@@ -9,9 +9,9 @@
 - **연계**: 방금 놓은 주사위와 같은 눈이나 1 큰 눈을 이어 놓으면 연계가 쌓여 효과 수치가 +1씩 커집니다(최대 +4). 예: 3 → 4 → 4 → 5.
 - 적은 **다음 행동**(공격, 연속 공격, 방어, 힘, 회복, 독, **봉인**)을 미리 보여 줍니다. 봉인은 다음 턴 주사위 몇 개를 얼려 못 쓰게 합니다.
 - 일부 적은 특성이 있습니다: 시작 방어, 재생, 가시(때리면 내 체력 −1), 보스의 분노(체력 절반 이하에서 힘 증가).
-- 층을 깨면 골드와 보상 하나: 새 카드, 카드 강화(최대 Lv.3), 유물, 회복. 카드 칸은 6개.
+- 오늘의 판·이번 주 도전(10층 던전)에서는 층을 깨면 골드와 보상 하나: 새 카드, 카드 강화(최대 Lv.3), 유물, 회복. 카드 칸은 6개.
 - 2·4·5·7·8층은 **갈림길**: 두 문 중 하나를 고릅니다. 전투, 정예(유물), 상점(카드·유물·강화·카드 버리기·물약), 모닥불(회복 또는 강화), 수수께끼 이벤트.
-- 3·6·9층은 정예, 10층은 보스(2종 중 하나). 클리어하면 **승천** 단계(최대 10)가 열립니다.
+- 3·6·9층은 정예, 10층은 보스(2종 중 하나).
 - **오늘의 판**: 날짜로 고정된 시드라 같은 날에는 모두 같은 판을 합니다(캐릭터는 모험가로 고정).
 - 키보드: `1`~`6` 주사위, `Q W E R T Y` 카드, `L` 잠금, `Space` 다시 굴리기, `Enter` 턴 끝, `M` 소리
 
@@ -29,7 +29,7 @@
 
 ## 처음 화면 (10번째 개편)
 
-- 큰 **시작하기** 버튼 하나로 바로 1-1부터 시작합니다(저장된 판이 있으면 이어하기). 나머지는 둥근 아이콘(지도, 10층 던전, 오늘의 판, 이번 주, 업적, 도감, 하는 법, 설정)으로 정리했습니다.
+- 큰 **시작하기** 버튼 하나로 바로 1-1부터 시작합니다(저장된 판이 있으면 이어하기). 나머지는 둥근 아이콘(지도, 오늘의 판, 이번 주, 업적, 도감, 하는 법, 설정, 친구 도전 중이면 친구 도전 이어하기)으로 정리했습니다.
 - 광고는 게임 중에는 나오지 않고 쓰러졌을 때, 스테이지 사이, 결과 화면에서만 나옵니다(`ADS.md`).
 
 ## 모험 지도 (스테이지)
@@ -129,7 +129,7 @@
 
 1. 점수 계산, 오늘의 판 규칙, 엔진 규칙을 바꿔서 `tests/fixtures/dd1-codes.json`의 옛 코드가 확인되지 않으면, 코드 버전을 `DD2`로 올리고 `DD1` 규칙을 확인용으로 남겨야 합니다. 고정 코드를 새로 만들어 덮지 마세요.
 2. 기록 모양을 바꾸면 `SCHEMA`를 올리고 `MIGRATIONS`에 한 단계를 더합니다. 옛 기록 예시(`tests/fixtures/save-*.json`)는 지우지 않습니다.
-3. 배포할 때마다 `sw.js`의 `VERSION`을 바꿉니다. 그래야 옛 저장본이 지워지고 새 파일이 저장됩니다.
+3. 배포 전에 `npm run build`를 돌립니다. `sw.js`의 `VERSION`은 오프라인으로 저장하는 파일들의 해시라서 빌드가 알아서 바꾸고, 그래야 옛 저장본이 지워지고 새 파일이 저장됩니다. 손으로 고치지 마세요(`tests/longevity-test.js`가 맞는지 확인합니다).
 4. `DD1`(`tests/fixtures/dd1-codes.json`)과 `DD2`(`tests/fixtures/dd2-codes.json`) 고정 코드는 계속 확인되어야 합니다. 조합·주간 규칙·점수를 바꿔 깨지면 `DD3`과 새 규칙 버전(`RULES`)을 만들고 예전 규칙을 남깁니다.
 5. `MUT_ORDER`(주간 규칙 순서)와 `HERO_ORDER`, 잠긴 카드 순서는 뒤에 붙이기만 합니다. 순서를 바꾸면 옛 주의 규칙과 옛 코드가 달라집니다.
 6. 스테이지 아이디(`1-1`~`6-8`)는 기록과 진행 중인 판에 저장되니 바꾸지 않습니다. 장은 뒤에 붙이기만 합니다. 스테이지 규칙은 10층 던전 규칙과 따로 돌아서, 스테이지를 고쳐도 확인 코드는 그대로입니다.
@@ -140,8 +140,8 @@
 
 ```bash
 open index.html      # 바로 열기 (오프라인 저장은 http 서버에서만 켜져요)
-npm start            # 로컬 서버 http://localhost:5173
-npm run build        # src/ → index.html
+npm start            # 로컬 서버 http://localhost:5173/dice-dungeon/ (패키지 없이 tools/serve.js)
+npm run build        # src/ → index.html, sw.js의 VERSION도 함께
 ```
 
 GitHub Pages: Settings > Pages에서 `main` 브랜치 `/ (root)`를 고르면 됩니다.
@@ -172,6 +172,7 @@ npm install --no-save puppeteer-core@23 && CHROME_PATH=/path/to/chrome npm run t
 - `index.html`: 게임 전체(빌드 결과). `<script id="save">`는 기록 변환과 백업, `<script id="engine">`은 화면과 분리된 규칙 엔진(시드 고정 난수, 입력 기록, 확인 코드), `<script id="ui">`는 화면과 입력
 - `src/`: 위 스크립트와 CSS의 원본. `tools/build.js`가 합쳐서 `index.html`을 만듭니다
 - `sw.js`, `manifest.webmanifest`, `icons/`: 오프라인 실행과 홈 화면 아이콘 (`tools/icon.svg`에서 `tools/icons.js`로 만듦)
+- `tools/serve.js`: `npm start`의 작은 로컬 서버(패키지 없음, `/`와 `/dice-dungeon/` 둘 다). `tests/serve.test.cjs`가 검사합니다
 - `fonts/`: 제목 글꼴 부분 파일과 쓰는 글자 목록 (`tools/font-chars.js`)
 - `tests/logic-test.js`: 규칙·결정성·밸런스 테스트
 - `tests/longevity-test.js`: 옛 기록 변환, 백업, 2040년·윤년 날짜, 확인 코드, 빌드 일치
@@ -183,7 +184,7 @@ npm install --no-save puppeteer-core@23 && CHROME_PATH=/path/to/chrome npm run t
 - `src/i18n.js`, `src/i18n-data.js`, `src/i18n-ui.js`: 한국어·영어. `tests/i18n-test.js`, `tools/i18n-scan.js`, `tools/i18n-data-check.js`가 빠진 번역을 찾습니다
 - `privacy.html`: 개인정보 처리방침 (한국어·영어)
 - `ADS.md`: 광고 설정과 AdSense 신청 순서
-- CrazyGames 빌드: `node tools/build.js --crazygames [폴더]`가 CrazyGames에 올릴 `index.html` 하나를 만듭니다(기본 `/mnt/project-files/crazygames/dice-dungeon`). AdSense와 `src/ads.js` 대신 `src/ads-crazygames.js`(CrazyGames SDK 위의 같은 광고 API)를 쓰고, 전체 화면 버튼·개인정보 링크·서비스 워커·주소 공유가 빠집니다. 공용 파일 `tools/crazygames/`는 minsoo10000.github.io `games/crazygames/`의 복사본입니다. `tests/crazygames.test.js`(npm test에 포함)가 검사합니다. 일반 `index.html`은 바뀌지 않습니다
+- CrazyGames 빌드: `node tools/build.js --crazygames [폴더]`가 CrazyGames에 올릴 `index.html` 하나를 만듭니다(기본 `dist/crazygames/dice-dungeon`, git에는 올리지 않음). AdSense와 `src/ads.js` 대신 `src/ads-crazygames.js`(CrazyGames SDK 위의 같은 광고 API)를 쓰고, 전체 화면 버튼·개인정보 링크·서비스 워커·주소 공유가 빠집니다. 공용 파일 `tools/crazygames/`는 minsoo10000.github.io `games/crazygames/`의 복사본입니다. `tests/crazygames.test.js`(npm test에 포함)가 검사합니다. 일반 `index.html`은 바뀌지 않습니다
 
 ## 메모
 
