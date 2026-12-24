@@ -1,5 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process');
+const flatPicture=require('./webkit-flat.cjs');
 const pw=require(process.env.PLAYWRIGHT_MODULE||'playwright-core'),root=path.resolve(__dirname,'..'),previous='116e3a139901843d9aebf85e200570b46763abda';
 const keys={free:'diceDungeon.run',stage:'diceDungeon.map',daily:'diceDungeon.dailyRun',weekly:'diceDungeon.weeklyRun',challenge:'diceDungeon.challengeRun'};
 const oldFiles=Object.fromEntries(['index.html','sw.js'].map(k=>[k,cp.execFileSync('git',['show',previous+':'+k],{cwd:root,maxBuffer:2e6})]));
@@ -29,7 +30,9 @@ async function realModes(b,url){
  A.deepEqual(errs,[]);await ctx.close();console.log('PASS',b.browserType().name(),'four current modes cold next-period resume exact; retired free raw stays inert');
 }
 async function upgrade(b,url){
- const ctx=await b.newContext({viewport:{width:390,height:844},locale:'en-US',timezoneId:'UTC',reducedMotion:'reduce'}),p=await ctx.newPage();p.setDefaultTimeout(15000);
+ const ctx=await b.newContext({viewport:{width:390,height:844},locale:'en-US',timezoneId:'UTC',reducedMotion:'reduce'});
+ // see webkit-flat.cjs; with the software 3D layer the WebKit page once never fired load after the service-worker update
+ if(b.browserType().name()==='webkit')await flatPicture(ctx);const p=await ctx.newPage();p.setDefaultTimeout(15000);
  old=true;down=false;await p.clock.install({time:new Date('2026-12-20T12:00:00Z')});await p.goto(url);await p.waitForFunction(()=>navigator.serviceWorker.controller);await p.waitForFunction(async()=> (await caches.keys()).includes('dice-dungeon-2026-12-20.14'));
  await play(p,'#playBtn');await backup(p);await play(p,'#dailyBtn');await backup(p);const legacy=await data(p);A.ok(JSON.parse(legacy.free).daily);A.equal(legacy.daily,null);
  old=false;await p.evaluate(async()=>{window.priorController=navigator.serviceWorker.controller;await(await navigator.serviceWorker.getRegistration()).update()});
