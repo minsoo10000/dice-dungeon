@@ -2380,7 +2380,7 @@
   window.addEventListener('click', ev => {
     if (ev.pointerType === undefined ? !(ev.detail > 0) : ev.pointerType !== 'mouse') return;
     const at = document.activeElement;
-    if (mode === 'play' && !ov.classList.contains('on') && at && at.tagName === 'BUTTON' && app.contains(at)) at.blur();
+    if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,button[data-die],button[data-card]')) at.blur();
   });
   window.addEventListener('keydown', ev => {
     const k = keyOf(ev);
