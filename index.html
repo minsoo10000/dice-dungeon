@@ -3910,7 +3910,6 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     '백업한 때: {0}': 'Backed up: {0}',
     '진행 중인 판 포함': 'includes a run in progress',
     '자유 모험': 'Free adventure',
-    '승천 {0}': 'Ascension {0}',
     '분노!': 'Enraged!',
     '{0}의 힘 +{1}': 'The {0} gains {1} Strength',
     '조합 「{0}」': 'Combo "{0}"',
@@ -4042,13 +4041,11 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     '자해 {0}': 'Self damage {0}',
     '회복 +{0}': 'Heal +{0}',
     '다시 굴리기 +{0}': 'Rerolls +{0}',
-    '연계 {0}': 'Chain {0}',
     '처치 가능': 'Can defeat',
     '효과 적용': 'Apply effect',
     '연계 {0}!': 'Chain {0}!',
     '저장된 기록': 'Saved expedition',
     '던전 원정 기록': 'The Dungeon Ledger',
-    '턴 {0}': 'Turn {0}',
     '내 턴': 'Your turn',
     '턴 마무리': 'Ending turn',
     '적 턴': 'Enemy turn',
@@ -7645,7 +7642,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   padWake();
 
   const render = () => { if (mode === 'title') buildTitle(); else if (mode === 'boon') renderOverlay(); else { renderPlayAll(); renderOverlay(); } };
-  window.DDUI = { _goldSpawn: () => goldSpawn(), _skin: () => skinOf(upgSum()), buyUpg: id => buyUpg(id), state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };
+  window.DDUI = { _goldSpawn: () => goldSpawn(), _skin: () => skinOf(upgSum()), state: () => ({ mode, sel, S, store, busy: busy() || timers.length > 0, help, menu, coach, achOpen, verify, backup, codexOpen, weekOpen, upgOpen, stageMap, lastEnd }), startRun, openMap, runBonus, savedMap, buyUpg, again, pickBoon, resumeRun, selectDie, placeOn, doReroll, doEnd, pickReward, render, _endRun: () => endRun(), _sync: () => { const e = drain(S), m = modeOf(); if (m !== mode && m !== 'over') { mode = m; renderOverlay(); } return e; } };
   applySkin();
   buildTitle();
   checkHash();

@@ -1,8 +1,9 @@
-# Runs every test (rules, jsdom screens, real-browser checks) on each push and pull request, and once a month so a change in Node or Chrome that breaks the game shows up.
+# Runs every test (rules, jsdom screens, real-browser checks) on each pull request and each push to main, and once a month so a change in Node or Chrome that breaks the game shows up.
 # It does not deploy anything.
 name: tests
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: '23 3 1 * *'
@@ -17,6 +18,15 @@ jobs:
           node-version: 22
       - name: Rules, balance bot, saves, backups, daily seeds and share codes (no packages)
         run: npm test
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Undeclared names and code that can never run (ESLint, bug rules only)
+        run: npx --yes eslint@10.16.0 -c tools/eslint.config.mjs src 3d tools sw.js
   ui:
     runs-on: ubuntu-latest
     steps:
