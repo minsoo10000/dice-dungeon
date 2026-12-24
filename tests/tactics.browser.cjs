@@ -6,7 +6,7 @@ const ROOT=path.join(__dirname,'..'),server=http.createServer((q,r)=>{const f=pa
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{for(const engine of ['chromium','webkit'])for(const [w,h,lang] of [[320,568,'ko'],[390,844,'en'],[1280,720,'en']]){
  const b=await PW[engine].launch({headless:true});try{const c=await b.newContext({viewport:{width:w,height:h},locale:lang==='ko'?'ko-KR':'en-US',reducedMotion:'reduce'}),p=await c.newPage();const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(lang=>{localStorage.setItem('gamebox:lang',lang);localStorage.setItem('diceDungeon.v1',JSON.stringify({schema:7,tut:true,muted:true,hero:'wanderer'}));window.pad={connected:true,mapping:'standard',buttons:Array.from({length:17},()=>({pressed:false}))};Object.defineProperty(navigator,'getGamepads',{value:()=>[window.pad]})},lang);
- if(engine==='webkit')await flatPicture(p); // see webkit-flat.cjs: software 3D starved the pad's requestAnimationFrame polling
+ if(engine==='webkit')await flatPicture(p); // see webkit-flat.cjs: the game polls the pad from requestAnimationFrame
  const base='http://127.0.0.1:'+server.address().port;
  await p.goto(base+'/');
  const tap=async i=>{await p.evaluate(i=>pad.buttons[i].pressed=true,i);await p.waitForTimeout(250);await p.evaluate(i=>pad.buttons[i].pressed=false,i);await p.waitForTimeout(250)};
