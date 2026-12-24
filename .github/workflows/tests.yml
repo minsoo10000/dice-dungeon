@@ -48,6 +48,18 @@ jobs:
         run: |
           npm install --no-save puppeteer-core@23
           CHROME_PATH="$(command -v google-chrome || command -v chromium)" npm run test:browser
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright-core@1.63.0
+          npx playwright-core install --with-deps webkit
+      - run: DD_TEST_ENGINES=webkit node tools/run-browser-tests.js auto-place
   e2e:
     # every tests/*.browser.cjs file in real Chromium and WebKit (Playwright), split over four runners
     runs-on: ubuntu-latest

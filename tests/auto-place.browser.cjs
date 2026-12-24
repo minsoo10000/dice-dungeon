@@ -23,6 +23,9 @@ const root = path.join(__dirname, '..'), server = http.createServer((q, r) => { 
         if (await auto.isVisible()) { await auto.click(); await p.waitForFunction(() => DDUI.state().S.phase !== 'turn' || !DD.suggest(DDUI.state().S)); A.ok(await used() >= stopped); }
         A.equal(await turn(), 1, 'it never ends the turn');
         // End turn pressed while the dice are still going down: every die it would have placed is placed first, then the turn ends once
+        const dump = l => p.evaluate(l => { const d = DDUI.state(), s = d.S; return l + ' ' + JSON.stringify({ t: Math.round(performance.now()), turn: s.turn, phase: s.phase, busy: d.busy, mode: d.mode, hp: s.p.hp, ehp: s.e.hp, dice: s.dice.map(x => x.v + (x.used ? 'u' : '')), end: document.getElementById('endBtn')?.disabled, auto: document.getElementById('autoPlace')?.hidden, hint: document.getElementById('hint')?.textContent, on: document.getElementById('autoPlace')?.textContent, vis: document.hidden, ev: window.__ev }); }, l).then(x => console.log(x, errors.join('|')));
+        await p.evaluate(() => { window.__ev = []; for (const t of ['pointerdown', 'pointerup', 'click', 'mousedown']) window.addEventListener(t, e => __ev.push(t + ':' + (e.target.id || e.target.className) + ':' + Math.round(performance.now())), true); });
+        await dump('before'); setTimeout(() => dump('1s').catch(() => {}), 1000); setTimeout(() => dump('5s').catch(() => {}), 5000); setTimeout(() => dump('12s').catch(() => {}), 12000);
         const fresh = p.locator('#endBtn'); await fresh.click(); A.equal(await auto.isVisible(), false, 'nothing to press while the enemy acts');
         await p.waitForFunction(() => DDUI.state().S.turn === 2 && !DDUI.state().busy); await auto.waitFor();
         await p.evaluate(() => { window.placed = 0; const place = DD.place; DD.place = (...a) => { const ok = place(...a); if (ok) window.placed++; return ok; }; const s = DDUI.state().S; s.e.hp = s.e.maxHp = 9999; });
