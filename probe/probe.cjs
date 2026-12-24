@@ -6,10 +6,10 @@ const origin='https://minsoo10000.github.io',base='/dice-dungeon/';
 const route=ctx=>ctx.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin||!u.pathname.startsWith(base))return r.abort();const f=path.resolve(root,u.pathname.slice(base.length)||'index.html');if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.fulfill({status:404,body:''});return r.fulfill({path:f})});
 const coachInfo=p=>p.evaluate(()=>{const c=[...document.querySelectorAll('#coach')];return JSON.stringify({n:c.length,vis:c.map(x=>getComputedStyle(x).visibility),body:document.body.className,ov:document.getElementById('ov').className,menu:DDUI.state().menu,coach:DDUI.state().coach,busy:DDUI.state().busy,close:document.querySelectorAll('#closeMenu').length,parents:c.map(x=>x.parentElement&&x.parentElement.id)})});
 (async()=>{
-for(const en of ['chromium','webkit']){const b=await pw[en].launch();try{
+for(const en of ['webkit']){const b=await pw[en].launch();try{
  // A. pc-flow replica
- for(const [w,h,l] of [[1280,720,'ko'],[1920,1080,'en']]){const c=await b.newContext({viewport:{width:w,height:h},locale:l,reducedMotion:'reduce',serviceWorkers:'block'});await route(c);const p=await c.newPage();p.setDefaultTimeout(6000);
-  await p.goto(origin+base);await p.locator('#playBtn').click();await p.waitForSelector('#coach');await p.waitForFunction(()=>DDUI.state().coach===0&&!DDUI.state().busy);
+ for(const [w,h,l] of [[1280,720,'ko'],[1920,1080,'en']]){const c=await b.newContext({viewport:{width:w,height:h},locale:l,reducedMotion:'reduce',serviceWorkers:'block'});await route(c);const p=await c.newPage();p.setDefaultTimeout(30000);
+  const t0=Date.now();await p.goto(origin+base);console.log('A',en,'goto ms',Date.now()-t0);await p.locator('#playBtn').click();await p.waitForSelector('#coach');await p.waitForFunction(()=>DDUI.state().coach===0&&!DDUI.state().busy);
   console.log('A',en,w,'before',await coachInfo(p));await p.keyboard.press('Escape');await p.waitForSelector('#closeMenu');console.log('A',en,w,'after0',await coachInfo(p),'isVisible',await p.isVisible('#coach'));await p.waitForTimeout(500);console.log('A',en,w,'after500',await coachInfo(p),'isVisible',await p.isVisible('#coach'));await p.screenshot({path:path.join(OUT,'A-'+en+'-'+w+'.png')});await c.close();}
  // B. focus/visibility in headless
  {const c=await b.newContext({viewport:{width:390,height:844}}),p=await c.newPage();await p.goto('about:blank');console.log('B',en,JSON.stringify(await p.evaluate(()=>({focus:document.hasFocus(),vis:document.visibilityState}))));await p.bringToFront();console.log('B',en,'afterFront',JSON.stringify(await p.evaluate(()=>({focus:document.hasFocus(),vis:document.visibilityState}))));await c.close();}

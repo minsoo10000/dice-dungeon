@@ -316,7 +316,10 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 
 @media (min-width:560px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-height:700px){.stage{min-height:clamp(200px,33vh,300px)}.card{min-height:68px}.card .ds{font-size:11px}.actions .btn{min-height:46px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* transitions are switched off outright (0s), not shortened to .01ms: a non-zero duration here gave every element a transition on all
+   properties (transition-property defaults to all), so things that should vanish at once, like the first-run guide under the pause
+   menu, stayed visible for a frame. Animations keep .01ms so animationend still fires. */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important}}
 
 .die>*{pointer-events:none}
 
