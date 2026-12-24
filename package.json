@@ -10,6 +10,7 @@
     "test:tapzoom": "node tests/tap-zoom.browser.cjs && node tests/tap-zoom-upgrade.browser.cjs",
     "test:ui": "node tests/ui-smoke.js && node tests/ads-smoke.js && node tests/ui-longevity.js && node tools/i18n-data-check.js && node tools/i18n-scan.js && node tests/i18n-test.js && node tests/checkpoint-phases.test.cjs",
     "test:browser": "node tests/browser-offline.js",
+    "test:e2e": "node tools/run-browser-tests.js",
     "test:audit": "node tests/full-audit.browser.cjs && node tests/audit-art.browser.cjs && node tests/audit-offline.browser.cjs",
     "test:checkpoints": "node tests/checkpoint-phases.test.cjs && node tests/mode-checkpoints.browser.cjs",
     "test:build-advice": "node tests/build-advice.browser.cjs",

@@ -152,9 +152,12 @@ GitHub Pages: Settings > Pages에서 `main` 브랜치 `/ (root)`를 고르면 �
 npm test             # 규칙 + 봇 3,000판 밸런스 + 저장·백업·날짜·확인 코드 검사 (의존성 없음)
 npm install && npm run test:ui   # jsdom으로 실제 화면을 클릭해 보는 테스트 + 광고 + 백업·확인 링크 + 한국어·영어
 npm install --no-save puppeteer-core@23 && CHROME_PATH=/path/to/chrome npm run test:browser   # 실제 크롬에서 서버를 끈 뒤에도 열리는지
+npm install --no-save playwright-core@1.63.0 && npx playwright-core install chromium webkit && npm run test:e2e   # tests/*.browser.cjs 전부(크로미움·웹킷)
 ```
 
-`.github/workflows/tests.yml`이 푸시와 PR마다, 그리고 매달 한 번 세 가지를 모두 돌립니다. Node나 크롬이 바뀌어 게임이 깨지면 그때 알 수 있습니다.
+`npm run test:e2e`(`tools/run-browser-tests.js`)는 `tests/*.browser.cjs`를 하나씩 돌리고 요약을 보여 줍니다. `--shard 2/4`로 나눠 돌리거나 이름 일부로 고를 수 있습니다(`npm run test:e2e -- tap-zoom`). 처음 CI에서 돌렸을 때 실패한 파일은 이유와 함께 `tests/browser-quarantine.json`에 적어 두었고 기본으로 건너뜁니다(`--quarantined`로 함께 돌림). 고쳐서 통과하면 그 목록에서 지우세요.
+
+`.github/workflows/tests.yml`이 푸시와 PR마다, 그리고 매달 한 번 네 가지를 모두 돌립니다(`e2e`는 4개로 나눠 동시에). Node나 크롬이 바뀌어 게임이 깨지면 그때 알 수 있습니다.
 
 밸런스 측정값(봇 3,000판 기준, 2026-12-18, 모험가, 출발 축복 포함):
 
