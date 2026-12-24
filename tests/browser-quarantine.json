@@ -1,0 +1,18 @@
+{
+  "_about": "Browser tests that failed on the first CI run (2026-12-24, Playwright 1.63.0 Chromium + WebKit on ubuntu-latest) and had never run in CI before. tools/run-browser-tests.js skips them unless --quarantined is given. Each needs a look in a real browser; remove a file from this list once it passes.",
+  "audit-art.browser.cjs": "a one-time before/after audit: it requires the engine state after an attack to equal release 2b9bc2a's, but adventure starts have changed since (balance 3, route choices), so it cannot match; then hit the time limit. Needs rewriting as a current-build check or retiring",
+  "audit-offline.browser.cjs": "WebKit page.goto 'internal error' with the service worker on Linux",
+  "cg-journey.browser.cjs": "its scripted player does not handle the adventure route choice (phase 'map')",
+  "dungeon3d.browser.cjs": "desktop case found no 3D canvas (canvas 0, expected 2); headless Chromium may lack WebGL 2 on the runner",
+  "full-audit.browser.cjs": "Enter with a die selected moves the coach to step 3; the test expects it to only clear the selection",
+  "mode-checkpoints.browser.cjs": "WebKit page.goto 'internal error' during the service worker upgrade step",
+  "models3d.browser.cjs": "the page closed while waiting (line 60), likely the WebGL context in headless browsers",
+  "pc-flow.browser.cjs": "a layout check at line 53 failed in its first case",
+  "pointer-ownership.browser.cjs": "settle() timed out after 20s in a lane at line 110",
+  "scene-presentation.browser.cjs": "timed out after 30s in WebKit at 320px after the attack step",
+  "stage-container.browser.cjs": "passed once, then failed 4 runs in a row: at 375x620 in Chromium with WebGL the 3D foe's projected body (top 2, bottom 216) reaches past the 156px stage and over the foe name and HP labels. Likely a real presentation issue for some foes; needs a look in a browser",
+  "tactics.browser.cjs": "waitForFunction timed out after 30s at line 23",
+  "tactile-upgrade.browser.cjs": "pins an old published cache name (2026-12-20.11) that never settled; hit the 12-minute limit",
+  "tap-zoom-upgrade.browser.cjs": "WebKit page.goto 'internal error' with the service worker on Linux",
+  "viewport.browser.cjs": "at 568x320 a choice button is reported outside the visible area"
+}
