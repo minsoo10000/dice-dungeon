@@ -155,7 +155,7 @@ npm install --no-save puppeteer-core@23 && CHROME_PATH=/path/to/chrome npm run t
 npm install --no-save playwright-core@1.63.0 && npx playwright-core install chromium webkit && npm run test:e2e   # tests/*.browser.cjs 전부(크로미움·웹킷)
 ```
 
-`npm run test:e2e`(`tools/run-browser-tests.js`)는 `tests/*.browser.cjs`를 하나씩 돌리고 요약을 보여 줍니다. `--shard 2/4`로 나눠 돌리거나, `--retries 1`로 실패한 파일을 한 번 더 돌리거나(다시 해서 통과하면 FLAKY로 표시, CI가 이렇게 돌림) 이름 일부로 고를 수 있습니다(`npm run test:e2e -- tap-zoom`). 알려진 실패가 있는 파일은 이유와 함께 `tests/browser-quarantine.json`에 적으면 기본으로 건너뜁니다(`--quarantined`로 함께 돌림, GitHub의 'quarantined browser tests' 작업을 손으로 돌려도 됨). 2026-12에 처음 격리했던 14개를 모두 고쳐서 지금 목록은 비어 있습니다. 웹킷은 CI에서 3D를 소프트웨어로 그려 아주 느리기 때문에, 화면 배치·입력 흐름 테스트는 웹킷에서 평면 그림으로 돌립니다(`tests/webkit-flat.cjs`에 이유).
+`npm run test:e2e`(`tools/run-browser-tests.js`)는 `tests/*.browser.cjs`를 하나씩 돌리고 요약을 보여 줍니다. `--shard 2/4`로 나눠 돌리거나(`tests/browser-seconds.json`에 적힌 걸린 시간으로 네 묶음 길이를 비슷하게 맞춤), `--retries 1`로 실패한 파일을 한 번 더 돌리거나(다시 해서 통과하면 FLAKY로 표시, CI가 이렇게 돌림) 이름 일부로 고를 수 있습니다(`npm run test:e2e -- tap-zoom`). 알려진 실패가 있는 파일은 이유와 함께 `tests/browser-quarantine.json`에 적으면 기본으로 건너뜁니다(`--quarantined`로 함께 돌림, GitHub의 'quarantined browser tests' 작업을 손으로 돌려도 됨). 2026-12에 처음 격리했던 14개를 모두 고쳐서 지금 목록은 비어 있습니다. 웹킷은 CI에서 3D를 소프트웨어로 그려 아주 느리기 때문에, 화면 배치·입력 흐름 테스트는 웹킷에서 평면 그림으로 돌립니다(`tests/webkit-flat.cjs`에 이유).
 
 `.github/workflows/tests.yml`이 푸시와 PR마다, 그리고 매달 한 번 네 가지를 모두 돌립니다(`e2e`는 4개로 나눠 동시에). Node나 크롬이 바뀌어 게임이 깨지면 그때 알 수 있습니다.
 
