@@ -37,6 +37,15 @@ const server = http.createServer((q, r) => { if (q.url !== '/') return r.writeHe
         const after = await p.evaluate(() => ({ turn: DDUI.state().S.turn, rerolls: DDUI.state().S.rerolls }));
         A.equal(after.turn, turn.turn, 'Space did not end another turn');
         A.equal(after.rerolls, turn.rerolls - 1, 'Space rerolled');
+        // a die kept with the mouse stays kept when Space rerolls the others (Space used to press the lock button again)
+        const die = await p.evaluate(() => DDUI.state().S.dice.findIndex(d => !d.used && !d.seal));
+        await p.evaluate(() => { DDUI.state().S.rerolls = 2; });
+        await p.locator('[data-die="' + die + '"]').click();
+        await p.locator('#lockSelected').click();
+        A.equal(await p.evaluate(i => DDUI.state().S.dice[i].lock, die), true, 'the button keeps the die');
+        await p.keyboard.press('Space');
+        await idle();
+        A.deepEqual(await p.evaluate(i => [!!DDUI.state().S.dice[i].lock, DDUI.state().S.rerolls], die), [true, 1], 'Space rerolls the others and leaves the kept die alone');
         A.deepEqual(errors, []);
         await c.close();
         console.log('PASS shortcut keys', engine);

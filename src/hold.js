@@ -27,7 +27,9 @@
     // the click of the release itself buys nothing more
     host.addEventListener('click', function (e) { if (held && !ours) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     host.addEventListener('contextmenu', function (e) { if (e.target && e.target.closest && e.target.closest(sel)) e.preventDefault(); });
-    ['pointerup', 'pointercancel', 'blur'].forEach(function (n) { root.addEventListener(n, stop, true); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { root.addEventListener(n, stop, true); });
+    // the window losing focus, not capture: a mouse press also blurs whatever button had focus, which ended every hold
+    root.addEventListener('blur', stop);
   }
   root.GameHold = { list: list };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GameHold;

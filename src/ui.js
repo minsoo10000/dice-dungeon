@@ -2409,7 +2409,7 @@
   window.addEventListener('click', ev => {
     if (ev.pointerType === undefined ? !(ev.detail > 0) : ev.pointerType !== 'mouse') return;
     const at = document.activeElement;
-    if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,button[data-die],button[data-card]')) at.blur();
+    if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,#autoPlace,#lockSelected,#clearSelected,#muteBtn,button[data-die],button[data-card]')) at.blur();
   });
   // any press or key that is not the button itself takes the dice back into the player's hands
   window.addEventListener('pointerdown', ev => { if (autoOn && !(ev.target && ev.target.closest && ev.target.closest('#autoPlace,#endBtn'))) autoStop(); }, true);
