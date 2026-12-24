@@ -1,6 +1,6 @@
 {
   "_about": "Browser tests that failed on the first CI run (2026-12-24, Playwright 1.63.0 Chromium + WebKit on ubuntu-latest) and had never run in CI before. tools/run-browser-tests.js skips them unless --quarantined is given. Each needs a look in a real browser; remove a file from this list once it passes.",
-  "audit-art.browser.cjs": "expects the older adventure start spec (balance 2, no routes); then hit the 12-minute limit",
+  "audit-art.browser.cjs": "a one-time before/after audit: it requires the engine state after an attack to equal release 2b9bc2a's, but adventure starts have changed since (balance 3, route choices), so it cannot match; then hit the time limit. Needs rewriting as a current-build check or retiring",
   "audit-offline.browser.cjs": "WebKit page.goto 'internal error' with the service worker on Linux",
   "cg-journey.browser.cjs": "its scripted player does not handle the adventure route choice (phase 'map')",
   "dungeon3d.browser.cjs": "desktop case found no 3D canvas (canvas 0, expected 2); headless Chromium may lack WebGL 2 on the runner",
