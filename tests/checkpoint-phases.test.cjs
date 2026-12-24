@@ -40,4 +40,21 @@ A.ok(samples.has('lockedHand'));
  try{A.ok(w.document.getElementById('retiredRunNotice'),'retired 10-floor notice on the title');w.DDUI.resumeRun('free');const now=w.DDUI.state().S;A.ok(!now||!!now.stage,'the retired run is not resumed (title or the current adventure)');A.equal(w.localStorage.getItem(SV.SLOTS.free),raw,'the retired save is kept');A.deepEqual(buf,[]);}
  finally{w.close();}
 }
+{ // continuing a fight: the tower keeps its name, and a golden die that is due still comes
+ const base=[...samples.values()].find(x=>x.kind==='stage'&&x.phase==='turn').raw;
+ for(const [id,name] of [['1-1','1-1 스테이지'],['T3','탑 3층']]){
+  const s=D.restore(base);s.stage.id=id;s.stage.i=0;s.stage.gold=1;
+  const raw=D.serialize(s),slow=[],{w,buf}=boot(SV.SLOTS.stage,raw),real=w.setTimeout;
+  w.setTimeout=(f,ms,...a)=>{if(ms>=900)slow.push(f);return real(f,ms,...a);};
+  try{w.DDUI.resumeRun('stage');A.equal(w.DDUI.state().S.stage.id,id);A.ok(w.document.body.textContent.includes(name+' · '),name+' in the banner');A.ok(slow.some(f=>f.name==='goldSpawn'),'the golden die is on its way');A.deepEqual(buf,[]);}
+  finally{w.close();}
+ }
+}
+{ // the ascension badge is listed only for those who earned it: nobody can any more
+ for(const [ach,n] of [[{},18],[{asc:'2026-01-01'},19]]){
+  const {w}=boot(SV.KEY,JSON.stringify(Object.assign(SV.defaults(),{ach})));
+  try{w.document.getElementById('achBtn').click();A.equal(w.document.querySelectorAll('.achr').length,n);A.ok(w.document.querySelector('.sheet h2').textContent.includes('/ '+n));}
+  finally{w.close();}
+ }
+}
 console.log('PASS '+samples.size+' legitimate serialized phase/mode combinations load through the actual app');

@@ -136,6 +136,8 @@
     { id: 'variant', t: '특별한 발견', d: '이름이 붙은 카드나 반짝이는 유물을 얻어요', ok: () => Object.keys(store.vars).length > 0 },
     { id: 'season', t: '계절 여행자', d: '한 계절 안에 지도 한 판으로 8스테이지를 깨요', ok: () => Object.keys(store.seasons).some(k => store.seasons[k] >= 8) },
   ];
+  // ascension went away with the free 10-floor mode: its badge stays for those who earned it, others are not asked for it
+  const achShown = () => ACH.filter(a => a.id !== 'asc' || store.ach.asc);
   const unlockedCards = () => ACH.filter(a => a.card && store.ach[a.id]).map(a => a.card);
   const achCount = () => ACH.filter(a => store.ach[a.id]).length;
   function checkAch(S) {
@@ -512,7 +514,7 @@
           ${saved ? '<p class="checkpoint-warning" id="retiredRunNotice">'+(EN()?'The retired 10-floor save is kept in your backup. Start or continue the current adventure above.':'이전 10층 던전 저장은 백업에 보관돼요. 위에서 최신 모험을 시작하거나 이어가세요.')+'</p>' : ''}
           ${tile('dailyBtn', UIC.sun, sd ? (EN() ? 'Resume Daily' : '오늘의 판 이어하기') : '오늘의 판', dd ? (dd.s ? dd.s + '점' : dd.won ? '깼어요' : dd.floor + '층') : '', sd ? ' on' : '', dailyGoal)}
           ${tile('weekBtn', UIC.cal, sw ? (EN() ? 'Resume Weekly' : '이번 주 이어하기') : '이번 주', wr && wr.s ? wr.s + '점' : '', sw ? ' on' : '', weekGoal)}
-          ${tile('achBtn', UIC.trophy, '업적', achCount() + '/' + ACH.length)}
+          ${tile('achBtn', UIC.trophy, '업적', achCount() + '/' + achShown().length)}
           ${tile('codexBtn', UIC.chain, '도감', codexCount() + '/' + Object.keys(DD.SYN).length)}
           ${tile('helpBtn', UIC.help, '하는 법', '')}
           ${tile('setBtn', UIC.gear, '설정', '')}
@@ -1193,8 +1195,8 @@
       ${inRun ? '' : '<div class="pause-resume end"><button class="btn pri" id="closeMenu">닫기</button></div>'}</div>`;
   }
   function achHtml() {
-    return `<div class="sheet"><h2>업적 ${achCount()} / ${ACH.length}</h2><p>판이 끝날 때 확인해요. 카드가 붙은 업적을 이루면 그 카드가 보상과 상점에 나오기 시작해요.</p>
-      <div class="achs">${ACH.map(a => { const on = !!store.ach[a.id]; return `<div class="achr${on ? ' on' : ''}"><i>${on ? UIC.trophy : UIC.lock}</i><span><b>${esc(a.t)}</b><small>${esc(a.d)}${a.card ? ` · 보상: 카드 「${esc(DD.CARDS[a.card].name)}」` : ''}</small></span></div>`; }).join('')}</div>
+    return `<div class="sheet"><h2>업적 ${achCount()} / ${achShown().length}</h2><p>판이 끝날 때 확인해요. 카드가 붙은 업적을 이루면 그 카드가 보상과 상점에 나오기 시작해요.</p>
+      <div class="achs">${achShown().map(a => { const on = !!store.ach[a.id]; return `<div class="achr${on ? ' on' : ''}"><i>${on ? UIC.trophy : UIC.lock}</i><span><b>${esc(a.t)}</b><small>${esc(a.d)}${a.card ? ` · 보상: 카드 「${esc(DD.CARDS[a.card].name)}」` : ''}</small></span></div>`; }).join('')}</div>
       <div class="row2"><button class="btn pri" id="closeAch">닫기</button></div></div>`;
   }
   // ---------- combo codex ----------
@@ -1553,7 +1555,7 @@
     const d = SV.migrate(e[KEY] != null ? e[KEY] : null);
     Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
     if (!unlocked(store.hero)) store.hero = 'wanderer';
-    save();
+    save(); applySkin();
     backup = null; menu = false; checkpointOwner = null; S = null; mode = 'title'; renderOverlay(); buildTitle();
     updateHintTitle('기록을 불러왔어요');
   }
@@ -2008,7 +2010,7 @@
     if (mode === 'boon') return renderOverlay();
     V = snap();
     buildPlay();
-    if (mode === 'play') { inFight = true; updateStage('enter'); banner('이어하기', `${S.stage ? S.stage.id + ' 스테이지' : S.floor + '층'} · ${S.e.name}`); }
+    if (mode === 'play') { inFight = true; updateStage('enter'); goldSchedule(); banner('이어하기', `${!S.stage ? S.floor + '층' : DD.stageAt(S.stage.id).tower ? DD.stageName(S.stage.id) : S.stage.id + ' 스테이지'} · ${S.e.name}`); }
     else { const f = $('foe'); if (f) f.style.visibility = 'hidden'; const ip = $('intentW'); if (ip) ip.innerHTML = ''; renderOverlay(); }
   }
   function enterCombat() {

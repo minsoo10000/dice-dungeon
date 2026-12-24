@@ -148,7 +148,7 @@
       hexbomb:   { name: 'Blessing of Six', desc: 'Hex Bomb +6 damage' },
       sand:      { name: 'Slow Sand', desc: 'Hourglass gives 4 block per die' },
       chainmail: { name: 'Linked Armor', desc: 'Chain Mail: +2 more block per chain' },
-      starwhet:  { name: 'Honed Star', desc: 'Comet gives your first die +4' },
+      starwhet:  { name: 'Honed Star', desc: 'Shooting Star gives your first die +4' },
       ironheart: { name: 'Iron Heart', desc: '8 more block when a fight starts' },
       luckring:  { name: 'Lucky Loop', desc: 'Chain bonus +1 more' },
       poisonjar: { name: 'Poison Garden', desc: 'Thorns also add 1 poison' },

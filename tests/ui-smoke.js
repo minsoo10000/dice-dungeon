@@ -25,8 +25,8 @@ const idle = async () => { for (let i = 0; i < 200 && w.DDUI.state().busy; i++) 
   check(!d.getElementById('contBtn') && !d.getElementById('newBtn') && !d.getElementById('ascDn') && !d.getElementById('ascUp'), 'retired free-run and ascension controls are absent');
   click(d.getElementById('setBtn')); check(!!d.getElementById('tgSnd') && !d.getElementById('quitBtn'), 'settings open from the title');
   click(d.getElementById('closeMenu'));
-  check(!!d.getElementById('achBtn') && d.getElementById('achBtn').textContent.includes('0/19') && !!d.getElementById('codexBtn') && !!d.getElementById('weekBtn'), 'title shows achievements 0/19, the combo codex and this week');
-  click(d.getElementById('achBtn')); check(d.querySelectorAll('.achr').length === 19 && !d.querySelector('.achr.on') && d.body.textContent.includes('보상: 카드'), 'achievement list opens with 19 locked entries and card rewards');
+  check(!!d.getElementById('achBtn') && d.getElementById('achBtn').textContent.includes('0/18') && !!d.getElementById('codexBtn') && !!d.getElementById('weekBtn'), 'title shows achievements 0/18, the combo codex and this week');
+  click(d.getElementById('achBtn')); check(d.querySelectorAll('.achr').length === 18 && !d.querySelector('.achr.on') && d.body.textContent.includes('보상: 카드'), 'achievement list opens with 18 locked entries and card rewards');
   click(d.getElementById('closeAch')); check(!!d.getElementById('playBtn') && !w.DDUI.state().achOpen, 'achievement list closes to title');
   click(d.getElementById('playBtn')); await wait(1300);
   check(w.DDUI.state().S.stage && w.DDUI.state().coach === 0 && !!d.getElementById('coach'), 'current Adventure shows the first-run guide');
