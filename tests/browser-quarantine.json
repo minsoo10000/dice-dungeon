@@ -11,5 +11,6 @@
   "scene-presentation.browser.cjs": "timed out after 30s in WebKit at 320px after the attack step",
   "stage-container.browser.cjs": "passed once, then failed 4 runs in a row: at 375x620 in Chromium with WebGL the 3D foe's projected body (top 2, bottom 216) reaches past the 156px stage and over the foe name and HP labels. Likely a real presentation issue for some foes; needs a look in a browser",
   "tactics.browser.cjs": "waitForFunction timed out after 30s at line 23",
+  "tactile-upgrade.browser.cjs": "the Chromium half passes since the test reads the cache name from sw.js (it was pinned to 2026-12-20.11); WebKit's offline page.goto through the service worker fails with 'internal error' on Linux, like audit-offline, mode-checkpoints and tap-zoom-upgrade",
   "tap-zoom-upgrade.browser.cjs": "WebKit page.goto 'internal error' with the service worker on Linux"
 }
