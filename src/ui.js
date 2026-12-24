@@ -2176,6 +2176,7 @@
   }
   function doEnd() {
     if (mode !== 'play' || busy() || S.phase !== 'turn') return;
+    if (autoOn && !DD.suggest(S)) autoStop();   // the last die is down already: end right away
     if (autoOn) { if (!autoEnd) { autoEnd = true; clearTimeout(autoT); autoT = setTimeout(autoStep, HEADLESS ? 0 : 120); updateHint(); } return; }
     sel = -1; syncCoachSelection();
     DD.endTurn(S);
