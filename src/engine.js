@@ -69,9 +69,9 @@
   // starting characters: hp, starting cards, a perk, and how to unlock (checked by the UI against saved records)
   const HEROES = {
     wanderer:  { name: '모험가', hp: 50, cards: ['blade', 'blade', 'shield', 'herb'], perk: '특별한 능력 없이 균형 잡힌 시작', unlock: null },
-    guardian:  { name: '수호기사', hp: 54, cards: ['blade', 'blade', 'shield', 'thorn'], perk: '전투를 시작할 때 방어 5', unlock: { best: 4, text: '10층 던전에서 4층까지 가거나 모험 지도 1장 보스를 쓰러뜨리면 열려요' } },
-    gambler:   { name: '도박사', hp: 42, cards: ['gamble', 'blade', 'shield', 'coin'], perk: '턴마다 다시 굴리기 +1, 상점 15% 할인', unlock: { best: 7, text: '10층 던전에서 7층까지 가거나 모험 지도 2장 보스를 쓰러뜨리면 열려요' } },
-    alchemist: { name: '연금술사', hp: 40, cards: ['sting', 'blade', 'shield', 'herb'], perk: '독을 걸 때마다 +1', unlock: { wins: 1, text: '10층 던전을 한 번 클리어하거나 모험 지도 3장 보스를 쓰러뜨리면 열려요' } },
+    guardian:  { name: '수호기사', hp: 54, cards: ['blade', 'blade', 'shield', 'thorn'], perk: '전투를 시작할 때 방어 5', unlock: { best: 4, text: '오늘의 판이나 이번 주 도전에서 4층까지 가거나 모험 지도 1장 보스를 쓰러뜨리면 열려요' } },
+    gambler:   { name: '도박사', hp: 42, cards: ['gamble', 'blade', 'shield', 'coin'], perk: '턴마다 다시 굴리기 +1, 상점 15% 할인', unlock: { best: 7, text: '오늘의 판이나 이번 주 도전에서 7층까지 가거나 모험 지도 2장 보스를 쓰러뜨리면 열려요' } },
+    alchemist: { name: '연금술사', hp: 40, cards: ['sting', 'blade', 'shield', 'herb'], perk: '독을 걸 때마다 +1', unlock: { wins: 1, text: '오늘의 판이나 이번 주 도전을 한 번 끝까지 깨거나 모험 지도 3장 보스를 쓰러뜨리면 열려요' } },
   };
   const MAX_SLOTS = 6, MAX_LV = 3, CHAIN_MAX = 4;
 

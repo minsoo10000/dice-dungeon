@@ -108,7 +108,7 @@
   const savedMode = kind => checkpoints.find(kind)?.state || null;
   const savedMap = () => savedMode('stage');
   const clearRun = () => checkpoints.clear(checkpointOwner);
-  // heroes open from the 10-floor run (best floor, a clear) or from a chapter boss on the stage map
+  // heroes open from a Daily/Weekly 10-floor run (best floor, a clear; the free 10-floor mode is retired) or from a chapter boss on the stage map
   const HERO_STAGE = { guardian: '1-8', gambler: '2-8', alchemist: '3-8' };
   const unlocked = id => { const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins) || !!(HERO_STAGE[id] && store.stages[HERO_STAGE[id]]); };
   if (!unlocked(store.hero)) store.hero = 'wanderer';
@@ -1094,7 +1094,7 @@
       const sub = S.challenge ? '친구 도전' : S.weekly ? '이번 주 도전 · ' + DD.MUTS[S.mut].name : S.daily ? '오늘의 판' : '';
       return showOv(`<div class="sheet over dossier${won ? ' crowned' : ''}" style="text-align:center"><small class="plaque">전투 결과</small><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
         <h2>${won ? '던전을 정복했어요!' : S.floor + '층에서 쓰러졌어요'}</h2>
-        <p>${esc(H.name)}${sub ? ' · ' + esc(sub) : ''} · ${won ? (S.daily || S.weekly || S.challenge ? '끝까지 깼어요.' : (store.ascMax > S.asc ? '승천 ' + store.ascMax + '단계가 열렸어요.' : '끝까지 깼어요.')) : esc(S.e.name) + '에게 졌어요.'}</p>
+        <p>${esc(H.name)}${sub ? ' · ' + esc(sub) : ''} · ${won ? '끝까지 깼어요.' : esc(S.e.name) + '에게 졌어요.'}</p>
         <div class="score"><b id="scoreN">${R.score || 0}</b><span>점${R.newBest ? ' · 최고 기록!' : ' · 최고 ' + store.bestScore}</span></div>
         ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
         ${R.goal ? `<div class="goal"><b>다음 목표</b><span>${esc(R.goal)}</span></div>` : ''}
@@ -1496,8 +1496,7 @@
     if (P.length) { const p = P[0], A = ACH.find(a => a.id === p[0]); return EN() ? `Achievement "${I18N.t(A.t)}": ${I18N.t(p[3])} ${p[1]} / ${p[2]} this run${A.card ? ' · unlocks a new card' : ''}` : `업적 「${A.t}」: 이번 판 ${p[3]} ${p[1]} / ${p[2]}${A.card ? ' · 이루면 새 카드' : ''}`; }
     const left = Object.keys(DD.SYN).length - codexCount();
     if (left) return `조합 도감: 아직 못 찾은 조합이 ${left}개 있어요`;
-    if (store.ascMax < 10) return store.ascMax ? `승천 ${store.ascMax}단계를 클리어하면 ${store.ascMax + 1}단계가 열려요` : '한 번 클리어하면 승천 1단계가 열려요';
-    return null;
+    return null; // ascension opened only from the retired free 10-floor mode, so it is no longer a goal
   }
   // ---------- backup: the same JSON format as the games box backup ----------
   function backupText() { return SV.makeBackup(k => { try { return LS && LS.getItem(k); } catch (e) { return null; } }); }
@@ -1649,7 +1648,7 @@
       <h3>Dice hands and relic slots</h3><p>On the map, the dice you rolled make a <b>hand</b> the moment you place your first die in a turn (Pair, Full House, Straight…). That turn, every attack hits for (base damage + hand bonus) × multiplier, revealed all at once. Pick a <b>Hand Book</b> from rewards to level a hand up, with no limit. You can carry <b>5 relics</b>; when they're full, swap one out. Get more slots from upgrades.</p>
       <p>The first placement locks the hand for this turn; rerolling remaining dice cannot change it. In new campaigns, the 1-8 guard alternates a 12-block shield and an opening: direct damage before block is ×1.30. Break the shield with Hammer or time your strongest dice for the opening.</p><h3>Legendary hands and special rewards</h3><p>The Big Straight, Four of a Kind and Five Dice are <b>legendary hands</b>. When you roll one, the screen lights up for a moment and every attack that turn ignores the enemy's block. The first time you make a hand, the Codex notes the date. Map rewards sometimes bring a named card (Keen, Sturdy…) or a <b>Shining</b> relic. A named card adds a small extra effect every time you use it.</p>
       <h3>Seasons</h3><p>Spring, summer, autumn and winter follow the calendar, and each season adds one small rule to the map. A map run keeps the rule of the season it started in. Your farthest run in each season stays in the Codex as a badge. You can share map records too, and whoever gets the link can check they're real.</p>
-      <h3>The 10-floor dungeon and its forks</h3><p>Clear a floor to earn a reward and gold. On the next floor you pick one of two doors: Fight, Elite (relic), Shop, Campfire (heal or upgrade) or Mystery. Floors 3, 6 and 9 are elites, and floor 10 is the boss.</p>
+      <h3>Daily and Weekly Challenges and forks</h3><p>Clear a floor to earn a reward and gold. On the next floor you pick one of two doors: Fight, Elite (relic), Shop, Campfire (heal or upgrade) or Mystery. Floors 3, 6 and 9 are elites, and floor 10 is the boss.</p>
       <p>Keyboard: <kbd>1</kbd>–<kbd>6</kbd> dice, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> cards, <kbd>L</kbd> lock, <kbd>Space</kbd> reroll, <kbd>Enter</kbd> end turn, <kbd>M</kbd> sound</p>
       <h3>Combos</h3><p>Some cards and relics light up a small bonus when you hold them together. Active combos show in your relic row, and every combo you discover is saved in the <b>Codex</b>.</p>
       <h3>Daily run, weekly challenge, friend challenge</h3><p>In the daily run and the weekly challenge, everyone plays the same dungeon. The weekly challenge adds one twist that lasts all week. When a run ends, tap <b>Challenge a friend</b> to send a link. Your friend plays the exact same run and can try to beat your score.</p>

@@ -1,6 +1,6 @@
 /* Builds index.html from src/ and stamps sw.js's cache VERSION. Run: node tools/build.js
  * (tests/longevity-test.js fails if index.html or sw.js is out of date)
- * CrazyGames build: node tools/build.js --crazygames [out folder]  (default dist/crazygames/dice-dungeon, not in git)
+ * CrazyGames build: node tools/build.js --crazygames [out folder | --out=folder]  (default tools/crazygames/dist/dice-dungeon, not in git)
  * writes one self-contained index.html for a CrazyGames upload; the normal index.html is not touched. */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), B = path.join(ROOT, 'src') + '/';
@@ -90,7 +90,7 @@ const sw = swSource(html);
 // The same page with: the AdSense setting and src/ads.js left out (src/ads-crazygames.js gives the game the same ads
 // API on top of the CrazyGames SDK), every game script in the one code slot that tools/crazygames/cg-build.js runs
 // after the SDK is ready, no icon or manifest files (the upload is one page), and no service worker or Game Box link.
-const CG_OUT = path.join(ROOT, 'dist', 'crazygames', 'dice-dungeon');
+const CG = require('./crazygames/cg-build.js'), CG_OUT = CG.defaultOut('dice-dungeon');
 const CG_NAME = 'Pip Chain: Dice Dungeon';
 const CG_CSS = [
   // the rewarded offer: the ad button and the skip button look the same and are the same size
@@ -149,14 +149,13 @@ function cgJs() {
   ].join('\n;\n');
 }
 function buildCG(out) {
-  const cg = require('./crazygames/cg-build.js');
-  return cg.make({ html: cgPage(), js: cgJs(), kernel: fs.readFileSync(path.join(ROOT, '3d/g3d.js'), 'utf8'), out, css: CG_CSS, title: CG_NAME, autoStart: { keys: ['diceDungeon.v1'], click: '#playBtn' } });
+  return CG.make({ html: cgPage(), js: cgJs(), kernel: fs.readFileSync(path.join(ROOT, '3d/g3d.js'), 'utf8'), out, css: CG_CSS, title: CG_NAME, autoStart: { keys: ['diceDungeon.v1'], click: '#playBtn' } });
 }
 
 if (require.main === module) {
   const a = process.argv.indexOf('--crazygames');
   if (a >= 0) {
-    const out = process.argv[a + 1] && !process.argv[a + 1].startsWith('--') ? path.resolve(process.argv[a + 1]) : CG_OUT;
+    const out = CG.outDir('dice-dungeon');
     const page = buildCG(out);
     console.log('wrote ' + path.join(out, 'index.html'), page.length);
   } else {

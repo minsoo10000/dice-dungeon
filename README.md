@@ -187,7 +187,7 @@ npm install --no-save playwright-core@1.63.0 && npx playwright-core install chro
 - `src/i18n.js`, `src/i18n-data.js`, `src/i18n-ui.js`: 한국어·영어. `tests/i18n-test.js`, `tools/i18n-scan.js`, `tools/i18n-data-check.js`가 빠진 번역을 찾습니다
 - `privacy.html`: 개인정보 처리방침 (한국어·영어)
 - `ADS.md`: 광고 설정과 AdSense 신청 순서
-- CrazyGames 빌드: `node tools/build.js --crazygames [폴더]`가 CrazyGames에 올릴 `index.html` 하나를 만듭니다(기본 `dist/crazygames/dice-dungeon`, git에는 올리지 않음). AdSense와 `src/ads.js` 대신 `src/ads-crazygames.js`(CrazyGames SDK 위의 같은 광고 API)를 쓰고, 전체 화면 버튼·개인정보 링크·서비스 워커·주소 공유가 빠집니다. 공용 파일 `tools/crazygames/`는 minsoo10000.github.io `games/crazygames/`의 복사본입니다. `tests/crazygames.test.js`(npm test에 포함)가 검사합니다. 일반 `index.html`은 바뀌지 않습니다
+- CrazyGames 빌드: `node tools/build.js --crazygames [폴더]`(또는 `--out=폴더`)가 CrazyGames에 올릴 `index.html` 하나를 만듭니다(기본 `tools/crazygames/dist/dice-dungeon`, git에는 올리지 않음). AdSense와 `src/ads.js` 대신 `src/ads-crazygames.js`(CrazyGames SDK 위의 같은 광고 API)를 쓰고, 전체 화면 버튼·개인정보 링크·서비스 워커·주소 공유가 빠집니다. 공용 파일 `tools/crazygames/`는 minsoo10000.github.io `games/crazygames/`의 복사본입니다. `tests/crazygames.test.js`(npm test에 포함)가 검사합니다. 일반 `index.html`은 바뀌지 않습니다
 
 ## 메모
 
