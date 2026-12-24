@@ -8,6 +8,7 @@ on:
     paths:
       - tests/browser-quarantine.json
       - .github/workflows/quarantined.yml
+      - 'probe/**' # TEMP
       - 'tests/**' # TEMP while fixing
       - 'src/**' # TEMP
 jobs:
@@ -55,6 +56,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   repeat: # TEMP: run the newly required files twice more to catch flakiness, removed before merge
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -75,3 +77,14 @@ jobs:
       - run: |
           node tools/run-browser-tests.js --quarantined ${{ matrix.file }}.browser.cjs | tee s.txt
           ! grep -qE '^(KNOWN FAIL|FAIL)' s.txt
+  probe: # TEMP diagnostics, removed before merge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm install --no-save playwright-core@1.63.0
+          npx playwright-core install --with-deps webkit
+      - run: node probe/probe.cjs

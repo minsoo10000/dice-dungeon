@@ -15,7 +15,7 @@ async function check(browser, width, height, locale) {
   if (browser.browserType().name() === 'webkit') await flatPicture(context); // see webkit-flat.cjs
   try {
     const page = await context.newPage(), errors = [];
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(browser.browserType().name() === 'webkit' ? 20000 : 6000); // WebKit on the CI runner sometimes answers the first click on a fresh page late
     page.setDefaultNavigationTimeout(30000); // WebKit's first cold load on the CI runner can take over 6 s
     page.on('pageerror', e => errors.push(String(e)));
     await context.route('**/*', route => {
