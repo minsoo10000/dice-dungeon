@@ -3,7 +3,7 @@
 // values of the engine, a lost graphics context or a far too slow machine brings the drawn picture back, and ?flat never loads the kernel.
 //   node tests/dungeon3d.browser.cjs      (needs playwright)
 const A = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright'), root = path.resolve(__dirname, '..');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core'), root = path.resolve(__dirname, '..');
 const server = http.createServer((q, r) => { const f = path.join(root, new URL(q.url, 'http://x').pathname.replace(/^\/dice-dungeon\//, '') || 'index.html'); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8' }); r.end(fs.readFileSync(f)); });
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const base = 'http://127.0.0.1:' + server.address().port + '/dice-dungeon/index.html';

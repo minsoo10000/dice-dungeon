@@ -1,4 +1,4 @@
-# Runs every test on each push and pull request, and once a month so a change in Node or Chrome that breaks the game shows up.
+# Runs every test (rules, jsdom screens, real-browser checks) on each push and pull request, and once a month so a change in Node or Chrome that breaks the game shows up.
 # It does not deploy anything.
 name: tests
 on:
@@ -38,3 +38,24 @@ jobs:
         run: |
           npm install --no-save puppeteer-core@23
           CHROME_PATH="$(command -v google-chrome || command -v chromium)" npm run test:browser
+  e2e:
+    # every tests/*.browser.cjs file in real Chromium and WebKit (Playwright), split over four runners
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # some tests serve an older release from git history
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright and its browsers
+        run: |
+          npm install --no-save playwright-core@1.63.0
+          npx playwright-core install --with-deps chromium webkit
+      - name: Browser tests (shard ${{ matrix.shard }} of 4)
+        run: node tools/run-browser-tests.js --shard ${{ matrix.shard }}/4
