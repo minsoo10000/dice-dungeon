@@ -4883,7 +4883,9 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     // the click of the release itself buys nothing more
     host.addEventListener('click', function (e) { if (held && !ours) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     host.addEventListener('contextmenu', function (e) { if (e.target && e.target.closest && e.target.closest(sel)) e.preventDefault(); });
-    ['pointerup', 'pointercancel', 'blur'].forEach(function (n) { root.addEventListener(n, stop, true); });
+    ['pointerup', 'pointercancel'].forEach(function (n) { root.addEventListener(n, stop, true); });
+    // the window losing focus, not capture: a mouse press also blurs whatever button had focus, which ended every hold
+    root.addEventListener('blur', stop);
   }
   root.GameHold = { list: list };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.GameHold;
@@ -7665,7 +7667,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   window.addEventListener('click', ev => {
     if (ev.pointerType === undefined ? !(ev.detail > 0) : ev.pointerType !== 'mouse') return;
     const at = document.activeElement;
-    if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,button[data-die],button[data-card]')) at.blur();
+    if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,#autoPlace,#lockSelected,#clearSelected,#muteBtn,button[data-die],button[data-card]')) at.blur();
   });
   // any press or key that is not the button itself takes the dice back into the player's hands
   window.addEventListener('pointerdown', ev => { if (autoOn && !(ev.target && ev.target.closest && ev.target.closest('#autoPlace,#endBtn'))) autoStop(); }, true);
