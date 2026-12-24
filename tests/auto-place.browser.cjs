@@ -23,7 +23,8 @@ const root = path.join(__dirname, '..'), server = http.createServer((q, r) => { 
         if (await auto.isVisible()) { await auto.click(); await p.waitForFunction(() => DDUI.state().S.phase !== 'turn' || !DD.suggest(DDUI.state().S)); A.ok(await used() >= stopped); }
         A.equal(await turn(), 1, 'it never ends the turn');
         // End turn pressed while the dice are still going down: every die it would have placed is placed first, then the turn ends once
-        const fresh = p.locator('#endBtn'); await fresh.click(); await p.waitForFunction(() => DDUI.state().S.turn === 2 && !document.getElementById('autoPlace').hidden);
+        const fresh = p.locator('#endBtn'); await fresh.click(); A.equal(await auto.isVisible(), false, 'nothing to press while the enemy acts');
+        await p.waitForFunction(() => DDUI.state().S.turn === 2 && !DDUI.state().busy); await auto.waitFor();
         await p.evaluate(() => { window.placed = 0; const place = DD.place; DD.place = (...a) => { const ok = place(...a); if (ok) window.placed++; return ok; }; const s = DDUI.state().S; s.e.hp = s.e.maxHp = 9999; });
         const due = await p.evaluate(() => { const s = DD.restore(DD.serialize(DDUI.state().S)); let n = 0, m; while ((m = DD.suggest(s)) && DD.place(s, m.di, m.ci)) n++; window.placed = 0; return n; });
         A.ok(due >= 2); await auto.click(); await p.waitForFunction(() => window.placed >= 1); await fresh.click(); await p.waitForFunction(() => DDUI.state().S.turn >= 3); A.equal(await p.evaluate(() => window.placed), due, 'nothing is thrown away'); A.equal(await turn(), 3, 'one turn ended');

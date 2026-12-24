@@ -2182,8 +2182,8 @@
     if (coach >= 0 && coach < 3) coachGo(3);
     battlePhase = 'ending'; lastBattleCue = [];
     const evs = drain(S);
-    updateButtons(); $('endBtn').disabled = true; $('rerollBtn').disabled = true;
-    hold(10000);
+    hold(10000);   // before the buttons: while the enemy acts none of them may look pressable
+    updateButtons();
     const t = play(evs, 0);
     busyUntil = 0; hold(t + 60);
     if (S.phase !== 'turn') settle(t + 200);
