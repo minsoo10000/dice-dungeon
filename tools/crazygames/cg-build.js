@@ -9,6 +9,10 @@
 // kernel : the 3D kernel (3d/g3d.js), placed inside the page after everything else so the first picture is not held up
 // autoStart : { keys, click } a first visit goes straight into play
 // The result never contains AdSense, the Game Box back link, the manifest / install links or ../ paths.
+//
+// Where it is written (every game's tools/build.js --crazygames uses outDir):
+//   --out=<folder>   that folder
+//   otherwise        games/crazygames/dist/<game>/index.html (dist/ is in .gitignore, so it is never committed)
 'use strict';
 const fs = require('fs'), path = require('path');
 const CORE = fs.readFileSync(path.join(__dirname, 'cg-core.js'), 'utf8');
@@ -22,6 +26,17 @@ const BASE_CSS = [
   '@keyframes cgspin{to{transform:rotate(360deg)}}',
   '.cg-adicon{display:inline-block;width:1.15em;height:1.15em;margin-right:.35em;vertical-align:-.18em;fill:currentColor}'
 ].join('\n');
+
+// The folder a game's CrazyGames page goes to. The older form "--crazygames <folder>" still works.
+function outDir(game, argv) {
+  argv = argv || process.argv;
+  const flag = argv.find(a => a.startsWith('--out='));
+  if (flag) return path.resolve(flag.slice(6));
+  const i = argv.indexOf('--crazygames'), next = i >= 0 ? argv[i + 1] : undefined;
+  if (next && !next.startsWith('--')) return path.resolve(next);
+  return defaultOut(game);
+}
+function defaultOut(game) { return path.join(__dirname, 'dist', game); }
 
 function esc(s) { return String(s).replace(/<\/script/gi, '<\\/script'); }
 
@@ -71,4 +86,4 @@ function check(html) {
   return true;
 }
 
-module.exports = { make, check, CORE, SDK };
+module.exports = { make, check, outDir, defaultOut, CORE, SDK };
