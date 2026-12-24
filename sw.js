@@ -1,11 +1,12 @@
 /* 주사위 던전 — offline support for everything under /dice-dungeon/.
- * Change VERSION on every release (tools/build.js does not do it for you): the old cache is deleted and the new files are stored.
+ * VERSION is a hash of the CORE files, written by `npm run build` (tools/build.js). When a stored file changes, the cache
+ * name changes: the old cache is deleted and the new files are stored. Do not edit VERSION by hand.
  * Pages come from the network first (so updates show up), and from the cache when offline.
  * Only same-origin GET requests inside this folder are handled. Ads and every other site are never touched or cached,
  * so the game starts even when ads are blocked or offline.
  */
 'use strict';
-const VERSION = '2026-12-24.5';
+const VERSION = '5e94e417974a';
 const PREFIX = 'dice-dungeon-';
 const CACHE = PREFIX + VERSION;
 const CORE = [
