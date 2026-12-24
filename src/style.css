@@ -962,6 +962,8 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 .die-controls{display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding-top:4px;font-size:11px;color:var(--mute)}
 .die-controls button{border:1px solid #b9915f88;border-radius:8px;background:#211a29;color:var(--ink);padding:5px 7px;min-height:30px;font-size:11px}
 .die-controls button:disabled{opacity:.4}
+.die-controls [hidden]{display:none!important}
+.die-controls #autoPlace{border-color:#d9b36a;color:#ffe2a6;padding-inline:12px}.die-controls #autoPlace.on{background:#4a3320}
 @media(min-width:760px){.reward-first{max-width:760px}.reward-first .reward-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.reward-first .opt{align-items:flex-start;flex-direction:column;min-height:160px}.reward-first .opt .ob{flex:none}}
 
 /* Small screens keep the turn's tools together. Larger text may grow naturally;

@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), B = path.join(ROOT, 'src') + '/';
 const art = fs.readFileSync(B + 'art.js', 'utf8').replace('/*MODELS3D*/', () => fs.readFileSync(B + 'models3d.js', 'utf8'));
-const ui = fs.readFileSync(B + 'gift.js', 'utf8') + '\n' + fs.readFileSync(B + 'ui.js', 'utf8').replace('/*ART*/', () => art);
+const ui = ['gift.js', 'hold.js'].map(f => fs.readFileSync(B + f, 'utf8') + '\n').join('') + fs.readFileSync(B + 'ui.js', 'utf8').replace('/*ART*/', () => art);
 // 3D pictures: the loader, shared props and the dungeon itself; the kernel (3d/g3d.js, three.js inside) is fetched after the page is usable
 const look3d = ['3d/load.js', '3d/props.js', 'src/dungeon3d.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n;\n');
 function build() { return `<!doctype html>

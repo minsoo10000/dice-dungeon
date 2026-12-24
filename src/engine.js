@@ -475,6 +475,45 @@
   }
   // Read-only consequence of ending this turn, using the same rules as the real action.
   // The copied RNG, event queue and input history never escape to the live run.
+  // The next die and card for the "place for me" button: looks at whole orders of the dice left (the chain bonus depends
+  // on the order), keeping the best few at every step, and weighs damage done against damage taken this turn.
+  // It reads only what the player can see: any chance effect is judged by its middle outcome, never by the real dice to come.
+  // Returns { di, ci } or null when nothing useful is left to place. Placing it is an ordinary place() by the caller.
+  const MIDDLE = () => Object.assign(() => 0.5, { int: n => Math.floor(n / 2), pick: a => a[Math.floor(a.length / 2)], state: () => 1 });
+  function weigh(s, start) {
+    if (s.e.hp <= 0) return 1e6 + 1000 * s.p.hp / s.p.maxHp;
+    const cut = Math.max(0, intentTotal(s, s.e.intent) - s.p.block) + s.p.poison, hp = s.p.hp - cut, atk = s.pw ? s.pw.atk : 1, big = Math.max(1, start.e.maxHp);
+    const done = start.e.hp - s.e.hp + 0.4 * Math.max(0, start.e.block - s.e.block), poison = s.e.poison * Math.min(4, (s.e.poison + 1) / 2) * atk;
+    return (hp <= 0 ? -1e5 : 0) + 100 * Math.min(1, (done + Math.min(poison, s.e.hp)) / big) + 90 * hp / s.p.maxHp + 4 * (s.p.str - start.p.str) + 2 * (s.rerolls - start.rerolls)
+      + 14 * (s.e.weak - start.e.weak) + Math.min(6, 40 * s.p.charge * atk / big) + 0.01 * s.chain;
+  }
+  function suggest(s) {
+    if (!s || s.phase !== 'turn' || !s.e) return null;
+    const json = serialize(s), copyOf = x => { const o = JSON.parse(x); o.rng = MIDDLE(); o.events = []; return o; };
+    let best = null, front = [{ json, first: null }];
+    try {
+      const start = copyOf(json), idle = weigh(start, start);
+      for (let depth = 0; depth < 8 && front.length; depth++) {
+        const next = [], seen = new Set();
+        for (const f of front) {
+          const at = copyOf(f.json), tried = new Set();
+          at.dice.forEach((d, di) => at.cards.forEach((c, ci) => {
+            const move = d.v + ':' + c.id + ':' + c.lv + ':' + (c.vt || '');   // same face on an equal card is the same move
+            if (!canPlace(at, di, ci) || tried.has(move)) return;
+            tried.add(move);
+            const to = copyOf(f.json); place(to, di, ci, true);
+            const score = weigh(to, start), first = f.first || { di, ci }, key = to.cards.map(x => x.used ? 1 : 0).join('') + to.dice.map(x => x.used ? 0 : x.v).sort().join('') + to.lastV + ':' + to.chain + ':' + Math.round(score);
+            if (seen.has(key)) return; seen.add(key);
+            if (!best || score > best.score + 1e-9) best = { score, first };
+            if (to.e.hp > 0) next.push({ json: null, to, first, score });
+          }));
+        }
+        next.sort((a, b) => b.score - a.score);
+        front = next.slice(0, 14).map(n => ({ json: JSON.stringify(Object.assign({}, n.to, { rng: 0, events: 0 })), first: n.first }));
+      }
+      return best && best.score > idle + 1e-9 ? best.first : null;
+    } catch (e) { return null; }
+  }
   function previewEndTurn(s) {
     if (!s || s.phase !== 'turn' || !s.e) return null;
     try {
@@ -1294,7 +1333,7 @@
 
   G.DD = { rng, hashStr, COND, CARDS, RELICS, ENEMIES, TRAITS, EVENTS, FLOOR_POOL, FLOORS, ZONES, MAX_SLOTS, MAX_LV, CHAIN_MAX, STARTER, ROOM_NAMES, HEROES,
     serialize, restore, score, canRevive, LOCKED_CARDS, BOONS,
-    newRun, canPlace, previewPlacement, previewEndTurn, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
+    newRun, canPlace, previewPlacement, previewEndTurn, suggest, drain, intentDamage, intentTotal, isAttackIntent, dailySeed, dayKey, daySeed, validDay, newDaily,
     isFork, canBuy, eventOptions, chainFor, cardDesc, itemDesc, heroPerk, traitN, b3, _stageMul: stageMul,
     // player actions (recorded into s.inp)
     act, replay, GOLD_KINDS, shareCode, verifyCode, CODE_V, MAP_CODE_V, RULES, ipow, dpow, dexp, dlog, LEGEND, VARIANTS, VAR_ORDER, SHINE, RELIC_SHINE, shineN, SEASONS, SEASON_ORDER, seasonOf, seasonOfDay, mapScore, mapSpecOf, fromMapSpec, healAt, CHAPTERS, STAGES, STAGE_BY_ID, GOALS, K_HP, K_DMG, DEPTH, newChain, chainCleared, capLv, canMeaningfullyUpgrade, fin, HANDS, HAND_ORDER, handOf, handLv, handVal, handNow, relicSlots, relicsFull, stageAt, chapterAt, stageName, stageRunes, UPG, UPG_ORDER, upgCost, heroNeed, heroLevel, power, stageGoalText, stageGoalNow, SYN, MUTS, MUT_ORDER, HERO_ORDER, specOf, fromSpec, runFor, weekKey, weekOf, isMonday, weekMut, newWeekly,

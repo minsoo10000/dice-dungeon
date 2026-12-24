@@ -553,7 +553,7 @@
         <div id="floats"></div><div class="banner" id="banner"></div>
       </section>
       <div class="relics" id="relics"></div>
-      <section class="tray"><div class="chainb" id="chainb"></div><div class="handb" id="handb"></div><div class="score" id="score"><span class="sb"></span><i>×</i><span class="sm"></span><b class="st"></b></div><div class="dice" id="dice"></div><div class="die-controls"><span id="dieChoiceLabel"></span><button id="lockSelected" type="button"></button><button id="clearSelected" type="button">${EN()?'Deselect':'선택 해제'}</button></div></section>
+      <section class="tray"><div class="chainb" id="chainb"></div><div class="handb" id="handb"></div><div class="score" id="score"><span class="sb"></span><i>×</i><span class="sm"></span><b class="st"></b></div><div class="dice" id="dice"></div><div class="die-controls"><span id="dieChoiceLabel"></span><button id="lockSelected" type="button"></button><button id="clearSelected" type="button">${EN()?'Deselect':'선택 해제'}</button><button id="autoPlace" type="button" hidden></button></div></section>
       <div class="battle-readout"><div class="battle-turn"><span id="battleTurn"></span><b id="battlePhase"></b></div><p id="battleCue" role="status" aria-atomic="true"></p><small id="turnForecast" class="turn-forecast"></small></div>
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
@@ -856,6 +856,10 @@
     const lock = $('lockSelected'), clear = $('clearSelected'), label = $('dieChoiceLabel');
     if (lock) { lock.disabled = !chosen; lock.textContent = chosen && S.dice[sel].lock ? (EN() ? 'Unlock reroll' : '잠금 해제') : (EN() ? 'Keep on reroll' : '재굴림 잠금'); }
     if (clear) { clear.disabled = !chosen; clear.textContent = EN() ? 'Deselect' : '선택 해제'; }
+    // with no die in hand those two have nothing to do: their place goes to "place the rest for me"
+    const auto = $('autoPlace'), offer = live && !chosen && coach < 0 && (autoOn || !!DD.suggest(S));
+    if (auto) { const words = autoOn ? (EN() ? 'Stop' : '멈추기') : (EN() ? 'Place the rest for me' : '남은 주사위 알아서 놓기'); auto.hidden = !offer; if (auto.textContent !== words) auto.textContent = words; auto.classList.toggle('on', autoOn); }
+    if (lock) lock.hidden = offer; if (clear) clear.hidden = offer; if (label) label.hidden = offer;
     if (label) label.textContent = chosen ? (EN() ? 'Face ' : '선택한 눈 ') + S.dice[sel].v : (EN() ? 'Select a die' : '주사위를 골라요');
     const canRoll = live && S.rerolls > 0 && S.dice.some(d => !d.used && !d.lock && !d.seal);
     rb.innerHTML = `${UIC.reroll}다시 굴리기 <span class="cnt">${S.rerolls}</span>`;
@@ -1636,7 +1640,7 @@
       <p>첫 주사위를 놓으면 족보는 이번 턴에 확정돼요. 남은 눈을 다시 굴려도 바뀌지 않아요. 새 모험의 1-8 수문장은 방패와 공격 기회를 번갈아 보여요. 방패는 방어 12, 공격 기회는 타격 피해 ×1.30이에요. 망치로 방어를 부수거나 큰 눈을 다음 턴에 쓰세요.</p><h3>전설의 족보와 특별한 보상</h3><p>큰 스트레이트, 포카드, 파이브 다이스는 <b>전설의 족보</b>예요. 나오면 화면이 잠깐 빛나고, 그 턴의 공격은 적의 방어를 무시해요. 처음 만든 족보는 도감에 날짜가 남아요. 지도 보상에는 가끔 이름이 붙은 카드(날카로운, 단단한…)나 <b>반짝이는</b> 유물이 나와요. 이름이 붙은 카드는 쓸 때마다 작은 효과가 하나 더 나요.</p>
       <h3>계절</h3><p>날짜에 따라 봄, 여름, 가을, 겨울이 바뀌고, 계절마다 지도에 작은 규칙이 하나 붙어요. 지도 한 판은 시작한 계절의 규칙을 끝까지 써요. 계절마다 가장 멀리 간 기록이 도감에 배지로 남아요. 지도 기록도 공유해서 받은 사람이 진짜인지 확인할 수 있어요.</p>
       <h3>일일·주간 도전과 갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
-      <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
+      <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>A</kbd> 알아서 놓기, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
       <h3>조합</h3><p>어떤 카드와 유물을 함께 가지면 작은 보너스가 켜져요. 켜진 조합은 유물 줄에 보이고, 처음 찾은 조합은 <b>도감</b>에 남아요.</p>
       <h3>오늘의 판, 이번 주 도전, 친구 도전</h3><p>오늘의 판과 이번 주 도전은 모두가 같은 던전을 돌아요. 이번 주 도전에는 그 주만의 규칙이 하나 붙어요. 판이 끝나면 <b>친구에게 도전장 보내기</b>로 링크를 보내 보세요. 받은 사람은 같은 판을 그대로 하고 점수를 견줄 수 있어요.</p>
       <h3>저장</h3><p>진행은 자동으로 저장돼요. 창을 닫았다가 다시 열면 처음 화면에서 <b>이어하기</b>를 누르세요.</p>
@@ -1654,7 +1658,7 @@
       <p>The first placement locks the hand for this turn; rerolling remaining dice cannot change it. In new campaigns, the 1-8 guard alternates a 12-block shield and an opening: direct damage before block is ×1.30. Break the shield with Hammer or time your strongest dice for the opening.</p><h3>Legendary hands and special rewards</h3><p>The Big Straight, Four of a Kind and Five Dice are <b>legendary hands</b>. When you roll one, the screen lights up for a moment and every attack that turn ignores the enemy's block. The first time you make a hand, the Codex notes the date. Map rewards sometimes bring a named card (Keen, Sturdy…) or a <b>Shining</b> relic. A named card adds a small extra effect every time you use it.</p>
       <h3>Seasons</h3><p>Spring, summer, autumn and winter follow the calendar, and each season adds one small rule to the map. A map run keeps the rule of the season it started in. Your farthest run in each season stays in the Codex as a badge. You can share map records too, and whoever gets the link can check they're real.</p>
       <h3>Daily and Weekly Challenges and forks</h3><p>Clear a floor to earn a reward and gold. On the next floor you pick one of two doors: Fight, Elite (relic), Shop, Campfire (heal or upgrade) or Mystery. Floors 3, 6 and 9 are elites, and floor 10 is the boss.</p>
-      <p>Keyboard: <kbd>1</kbd>–<kbd>6</kbd> dice, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> cards, <kbd>L</kbd> lock, <kbd>Space</kbd> reroll, <kbd>Enter</kbd> end turn, <kbd>M</kbd> sound</p>
+      <p>Keyboard: <kbd>1</kbd>–<kbd>6</kbd> dice, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> cards, <kbd>L</kbd> lock, <kbd>A</kbd> place for me, <kbd>Space</kbd> reroll, <kbd>Enter</kbd> end turn, <kbd>M</kbd> sound</p>
       <h3>Combos</h3><p>Some cards and relics light up a small bonus when you hold them together. Active combos show in your relic row, and every combo you discover is saved in the <b>Codex</b>.</p>
       <h3>Daily run, weekly challenge, friend challenge</h3><p>In the daily run and the weekly challenge, everyone plays the same dungeon. The weekly challenge adds one twist that lasts all week. When a run ends, tap <b>Challenge a friend</b> to send a link. Your friend plays the exact same run and can try to beat your score.</p>
       <h3>Saving</h3><p>Your progress saves by itself. Close the window, come back later and tap <b>Continue</b> on the title screen.</p>
@@ -2143,6 +2147,23 @@
       else at(t, () => { if (S.phase === 'turn' && !timers.length) { V = snap(); updateStage(); } });
     } else { SFX.bad(); restart(cardEl, 'nope'); }
   }
+  // "Place the rest for me": the remaining dice go down one by one in the order DD.suggest finds, each an ordinary
+  // placement. It never rerolls and never ends the turn; any press or key stops it.
+  let autoOn = false, autoT = 0;
+  function autoStop() { clearTimeout(autoT); if (!autoOn) return; autoOn = false; if (mode === 'play' && $('autoPlace')) updateButtons(); }
+  function autoStep() {
+    const next = autoOn && mode === 'play' && S && S.phase === 'turn' && !busy() && !ov.classList.contains('on') ? DD.suggest(S) : null;
+    if (!next) return autoStop();
+    sel = next.di; updateDice(false); placeOn(next.ci);
+    if (S.phase !== 'turn') return autoStop();
+    autoT = setTimeout(autoStep, HEADLESS ? 0 : (REDUCE ? 260 : 520) * SPD());
+  }
+  function autoPlace() {
+    if (autoOn) return autoStop();
+    if (mode !== 'play' || busy() || S.phase !== 'turn') return;
+    if (!DD.suggest(S)) return updateHint('지금 놓으면 좋은 주사위가 없어요.', true);
+    sel = -1; autoOn = true; autoStep();
+  }
   function doReroll() {
     if (mode !== 'play' || busy()) return;
     const spin = S.dice.map(d => !d.used && !d.lock && !d.seal);
@@ -2194,7 +2215,7 @@
   ];
   function coachGo(i) {
     if (mode !== 'play' || !COACH[i]) return coachEnd(i >= COACH.length);
-    coach = i;
+    const began = coach < 0; coach = i; if (began) updateButtons();   // the lesson is about placing dice by hand
     document.querySelectorAll('.coach-t').forEach(e => e.classList.remove('coach-t'));
     const c = COACH[i], tgt = document.querySelector(c.t);
     if (tgt) tgt.classList.add('coach-t');
@@ -2208,7 +2229,7 @@
   }
   function coachEnd(done) {
     if (coach < 0 && !$('coach')) return;
-    coach = -1;
+    coach = -1; if (mode === 'play') updateButtons();
     document.querySelectorAll('.coach-t').forEach(e => e.classList.remove('coach-t'));
     const b = $('coach'); if (b) b.remove();
     if (done !== false) { store.tut = true; save(); }
@@ -2344,6 +2365,7 @@
     if (id === 'ascUp') { store.asc = Math.min(store.ascMax, store.asc + 1); save(); return buildTitle(); }
     if (id === 'ascDown') { store.asc = Math.max(0, store.asc - 1); save(); return buildTitle(); }
     if (id === 'muteBtn' || id === 'muteBtn2') { store.muted = !store.muted; save(); if (!store.muted) SFX.place(); return mode === 'title' ? buildTitle() : updateTop(); }
+    if (id === 'autoPlace') return autoPlace();
     if (id === 'lockSelected') { if (mode === 'play' && !busy() && sel >= 0 && DD.toggleLock(S,sel)) { persist(); updateDice(false); updateButtons(); updateHint(); } return; }
     if (id === 'clearSelected') { if (mode === 'play' && !busy()) { sel=-1; updateDice(false); updateCards(); updateButtons(); updateHint(); syncCoachSelection(); } return; }
     if (id === 'rerollBtn') return doReroll();
@@ -2382,6 +2404,10 @@
     const at = document.activeElement;
     if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,button[data-die],button[data-card]')) at.blur();
   });
+  // any press or key that is not the button itself takes the dice back into the player's hands
+  window.addEventListener('pointerdown', ev => { if (autoOn && !(ev.target && ev.target.closest && ev.target.closest('#autoPlace'))) autoStop(); }, true);
+  window.addEventListener('keydown', ev => { if (autoOn && keyOf(ev) !== 'a') autoStop(); }, true);
+  if (window.GameHold) window.GameHold.list(ov, 'data-upg');   // hold a rune upgrade to keep buying
   window.addEventListener('keydown', ev => {
     const k = keyOf(ev);
     const tag = ev.target && ev.target.tagName;
@@ -2422,6 +2448,7 @@
     const ci = CARD_KEYS.indexOf(k); if (ci >= 0) return placeOn(ci);
     if (k === 'l' && sel >= 0) { DD.toggleLock(S, sel); persist(); sel = -1; updateDice(false); updateCards(); updateButtons(); updateHint(); syncCoachSelection(); return; }
     if (k === ' ') { ev.preventDefault(); return doReroll(); }
+    if (k === 'a') return autoPlace();
     if (k === 'enter') return doEnd();
     if (k === 'escape') {
       ev.preventDefault();
