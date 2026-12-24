@@ -1370,3 +1370,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   #app:has(>.stage){height:100dvh;min-height:0}
   #app>.cards{min-height:0;align-self:stretch;overflow:auto;overscroll-behavior:contain}
 }
+/* Fixed, frequently tapped controls also guard older touch browsers. Keep native pan and pinch on surrounding and scrollable UI. */
+@media (any-pointer: coarse) {
+  :is(#muteBtn,#rerollBtn,#endBtn), :is(#muteBtn,#rerollBtn,#endBtn) * { touch-action: none; }
+}

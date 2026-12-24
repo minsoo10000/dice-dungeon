@@ -10,4 +10,7 @@ assert.match(css, /:where\(body, body \*\)\s*\{\s*touch-action:\s*manipulation/,
 const viewport = html.match(/<meta\s+name="viewport"[^>]*>/i)?.[0] || '';
 assert.doesNotMatch(viewport, /user-scalable\s*=\s*(?:no|0)|maximum-scale/i);
 assert.match(css, /\.die\s*\{[^}]*touch-action:\s*none/, 'die drag keeps its original policy');
-console.log('PASS touch policy: document, accessible viewport, die drag and source/build parity');
+assert.ok(css.includes('@media (any-pointer: coarse)'), 'fixed action controls limited to touch');
+assert.ok(css.includes(':is(#muteBtn,#rerollBtn,#endBtn), :is(#muteBtn,#rerollBtn,#endBtn) * { touch-action: none; }'), 'actual nested hit target');
+assert.match(css, /\.cards\s*\{[^}]*touch-action:\s*pan-y pinch-zoom/, 'card pan and pinch preserved');
+console.log('PASS touch policy: document, accessible viewport, die drag, fixed controls, card scroll and source/build parity');
