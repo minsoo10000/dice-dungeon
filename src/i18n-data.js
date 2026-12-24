@@ -80,9 +80,9 @@
     // engine HEROES[id].name / .perk / .unlock.text (unlock is null where the Korean unlock is null)
     heroes: {
       wanderer:  { name: 'Wanderer', perk: 'No tricks, just a balanced start', unlock: null },
-      guardian:  { name: 'Guardian', perk: 'Start every fight with 5 block', unlock: 'Reach floor 4 in the 10-floor dungeon, or beat the Chapter 1 boss on the map' },
-      gambler:   { name: 'Gambler', perk: '+1 reroll each turn, 15% off in shops', unlock: 'Reach floor 7 in the 10-floor dungeon, or beat the Chapter 2 boss on the map' },
-      alchemist: { name: 'Alchemist', perk: 'Every poison you apply gets +1', unlock: 'Clear the 10-floor dungeon once, or beat the Chapter 3 boss on the map' },
+      guardian:  { name: 'Guardian', perk: 'Start every fight with 5 block', unlock: 'Reach floor 4 in a Daily or Weekly Challenge, or beat the Chapter 1 boss on the map' },
+      gambler:   { name: 'Gambler', perk: '+1 reroll each turn, 15% off in shops', unlock: 'Reach floor 7 in a Daily or Weekly Challenge, or beat the Chapter 2 boss on the map' },
+      alchemist: { name: 'Alchemist', perk: 'Every poison you apply gets +1', unlock: 'Clear a Daily or Weekly Challenge once, or beat the Chapter 3 boss on the map' },
     },
 
     // engine RELICS[id].name / .desc
