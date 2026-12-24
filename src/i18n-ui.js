@@ -30,6 +30,7 @@
     '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패': 'OPENING · direct damage ×1.30. Next: shield',
 
     '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.': 'No dice can be placed. Reroll or end your turn.',
+    '남은 주사위를 놓고 턴을 끝내요.': 'Placing the rest, then ending your turn.',
     '지금 놓으면 좋은 주사위가 없어요.': 'No die is worth placing right now.',
     '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.': 'No dice can be placed now. End your turn.',
     '이 주사위는 놓을 곳이 없어요. 다른 주사위를 골라 보세요.': 'This die has no valid card. Try another die.',
@@ -302,6 +303,8 @@
     '전투 {0}/{1} 승리!': 'Fight {0}/{1} won!',
     '다음 전투로 가기 전에 보상을 하나 고르세요.': 'Pick a reward before the next fight.',
     '휴식': 'Rest',
+    '체력 단련': 'Training',
+    '다친 곳이 없어 더 강해져요': 'Unhurt, so you grow stronger',
     '이미 최대 체력이에요': 'HP is already full',
     '체력 {0} 회복': 'Heal {0} HP',
     '지금 {0} / {1}': 'Now {0} / {1}',

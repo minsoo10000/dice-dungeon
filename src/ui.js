@@ -82,6 +82,7 @@
     if (s.phase === 'turn') return playableTurn(s);
     if (s.phase === 'boon') return each(s.boons, k => known(DD.BOONS,k)) && s.boons.length > 0;
     if (s.phase === 'reward') return each(s.rewards, o => item(o) || !!o && (o.kind === 'hand' && known(DD.HANDS,o.id) ||
+      o.kind === 'vigor' && !!s.stage && o.v > 0 && Number.isFinite(o.v) ||
       o.kind === 'upgrade' && Number.isInteger(o.ci) && !!s.cards[o.ci]));
     if (s.phase === 'map') return each(s.doors, o => o && known(DD.ROOM_NAMES,o.t) &&
       (!['fight','elite'].includes(o.t) || known(DD.ENEMIES,o.enemy)));
@@ -877,6 +878,7 @@
   let hintTimer = null;
   function updateHint(text, hot) {
     const h = $('hint'); if (!h) return;
+    if (!text && autoEnd) { text = '남은 주사위를 놓고 턴을 끝내요.'; hot = true; }
     if (text) { h.textContent = text; h.classList.toggle('hot', !!hot); clearTimeout(hintTimer); hintTimer = setTimeout(() => updateHint(), 2600); return; }
     h.classList.remove('hot');
     let t = '';
@@ -951,6 +953,7 @@
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: DD.itemDesc(S, R) + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(DD.cardDesc(S, C, c.lv)) + ' → ' + I18N.t(DD.cardDesc(S, C, c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
+    if (o.kind === 'vigor') return { k: 'heal', icon: UIC.heal, kl: '체력 단련', t: `최대 체력 +${fmt(o.v)}`, d: '다친 곳이 없어 더 강해져요' };
     return healOpt(o.v, true);
   }
   function relicPickSheet() {
@@ -1957,7 +1960,7 @@
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 3, tactics: 1, routes: 1 });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 3, tactics: 1, routes: 1, vigor: 1 });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
@@ -2148,15 +2151,17 @@
     } else { SFX.bad(); restart(cardEl, 'nope'); }
   }
   // "Place the rest for me": the remaining dice go down one by one in the order DD.suggest finds, each an ordinary
-  // placement. It never rerolls and never ends the turn; any press or key stops it.
-  let autoOn = false, autoT = 0;
-  function autoStop() { clearTimeout(autoT); if (!autoOn) return; autoOn = false; if (mode === 'play' && $('autoPlace')) updateButtons(); }
+  // placement. It never rerolls and never ends the turn by itself; any press or key stops it. End turn is the exception:
+  // pressed while the dice are still going down, it lets them finish (a little faster) and ends the turn right after,
+  // where it used to cut the row short and throw the unplaced dice away.
+  let autoOn = false, autoT = 0, autoEnd = false;
+  function autoStop() { clearTimeout(autoT); autoEnd = false; if (!autoOn) return; autoOn = false; if (mode === 'play' && $('autoPlace')) updateButtons(); }
   function autoStep() {
     const next = autoOn && mode === 'play' && S && S.phase === 'turn' && !busy() && !ov.classList.contains('on') ? DD.suggest(S) : null;
-    if (!next) return autoStop();
+    if (!next) { const end = autoEnd; autoStop(); if (end) doEnd(); return; }
     sel = next.di; updateDice(false); placeOn(next.ci);
     if (S.phase !== 'turn') return autoStop();
-    autoT = setTimeout(autoStep, HEADLESS ? 0 : (REDUCE ? 260 : 520) * SPD());
+    autoT = setTimeout(autoStep, HEADLESS ? 0 : (autoEnd ? 180 : REDUCE ? 260 : 520) * SPD());
   }
   function autoPlace() {
     if (autoOn) return autoStop();
@@ -2171,13 +2176,15 @@
   }
   function doEnd() {
     if (mode !== 'play' || busy() || S.phase !== 'turn') return;
+    if (autoOn && !DD.suggest(S)) autoStop();   // the last die is down already: end right away
+    if (autoOn) { if (!autoEnd) { autoEnd = true; clearTimeout(autoT); autoT = setTimeout(autoStep, HEADLESS ? 0 : 120); updateHint(); } return; }
     sel = -1; syncCoachSelection();
     DD.endTurn(S);
     if (coach >= 0 && coach < 3) coachGo(3);
     battlePhase = 'ending'; lastBattleCue = [];
     const evs = drain(S);
-    updateButtons(); $('endBtn').disabled = true; $('rerollBtn').disabled = true;
-    hold(10000);
+    hold(10000);   // before the buttons: while the enemy acts none of them may look pressable
+    updateButtons();
     const t = play(evs, 0);
     busyUntil = 0; hold(t + 60);
     if (S.phase !== 'turn') settle(t + 200);
@@ -2405,8 +2412,8 @@
     if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,button[data-die],button[data-card]')) at.blur();
   });
   // any press or key that is not the button itself takes the dice back into the player's hands
-  window.addEventListener('pointerdown', ev => { if (autoOn && !(ev.target && ev.target.closest && ev.target.closest('#autoPlace'))) autoStop(); }, true);
-  window.addEventListener('keydown', ev => { if (autoOn && keyOf(ev) !== 'a') autoStop(); }, true);
+  window.addEventListener('pointerdown', ev => { if (autoOn && !(ev.target && ev.target.closest && ev.target.closest('#autoPlace,#endBtn'))) autoStop(); }, true);
+  window.addEventListener('keydown', ev => { if (autoOn && keyOf(ev) !== 'a' && ev.key !== 'Enter') autoStop(); }, true);
   if (window.GameHold) window.GameHold.list(ov, 'data-upg');   // hold a rune upgrade to keep buying
   window.addEventListener('keydown', ev => {
     const k = keyOf(ev);

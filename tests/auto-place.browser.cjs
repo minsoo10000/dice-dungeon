@@ -8,7 +8,8 @@ const root = path.join(__dirname, '..'), server = http.createServer((q, r) => { 
     const b = await pw[engine].launch({ headless: true });
     try {
       for (const [viewport, locale] of [[{ width: 390, height: 780 }, 'ko-KR'], [{ width: 1365, height: 900 }, 'en-US']]) {
-        const c = await b.newContext({ viewport, locale, serviceWorkers: 'block' }), p = await c.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(15000);
+        // WebKit on the CI machines draws the full battle effects at a few frames a second and starves the page; the calm mode runs the same rules
+        const c = await b.newContext({ viewport, locale, serviceWorkers: 'block', ...(engine === 'webkit' ? { reducedMotion: 'reduce' } : {}) }), p = await c.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message)); p.setDefaultTimeout(15000);
         await p.goto('http://127.0.0.1:' + server.address().port + '/dice-dungeon/?flat');
         await p.evaluate(() => { const chain = DD.newChain; DD.newChain = o => chain({ ...o, seed: 77 }); });
         await p.click('#playBtn'); await p.locator('#coachSkip').waitFor(); A.equal(await p.locator('#autoPlace').isVisible(), false, 'the first lesson is played by hand');
@@ -22,6 +23,12 @@ const root = path.join(__dirname, '..'), server = http.createServer((q, r) => { 
         // runs to the end, leaves the turn to the player
         if (await auto.isVisible()) { await auto.click(); await p.waitForFunction(() => DDUI.state().S.phase !== 'turn' || !DD.suggest(DDUI.state().S)); A.ok(await used() >= stopped); }
         A.equal(await turn(), 1, 'it never ends the turn');
+        // End turn pressed while the dice are still going down: every die it would have placed is placed first, then the turn ends once
+        const fresh = p.locator('#endBtn'); await fresh.click(); A.equal(await auto.isVisible(), false, 'nothing to press while the enemy acts');
+        await p.waitForFunction(() => DDUI.state().S.turn === 2 && !DDUI.state().busy); await auto.waitFor();
+        await p.evaluate(() => { window.placed = 0; const place = DD.place; DD.place = (...a) => { const ok = place(...a); if (ok) window.placed++; return ok; }; const s = DDUI.state().S; s.e.hp = s.e.maxHp = 9999; });
+        const due = await p.evaluate(() => { const s = DD.restore(DD.serialize(DDUI.state().S)); let n = 0, m; while ((m = DD.suggest(s)) && DD.place(s, m.di, m.ci)) n++; window.placed = 0; return n; });
+        A.ok(due >= 2); await auto.click(); await p.waitForFunction(() => window.placed >= 1); await fresh.click(); await p.waitForFunction(() => DDUI.state().S.turn >= 3); A.equal(await p.evaluate(() => window.placed), due, 'nothing is thrown away'); A.equal(await turn(), 3, 'one turn ended');
         // hold a rune upgrade
         await p.evaluate(() => { const k = 'diceDungeon.v1', d = JSON.parse(localStorage.getItem(k) || '{}'); d.runes = 1e6; d.tut = true; localStorage.setItem(k, JSON.stringify(d)); });
         await p.reload(); await p.click('#mapBtn'); await p.click('#upgBtn'); const sum = () => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('diceDungeon.v1')).upg || {}).reduce((a, x) => a + x, 0)), start = await sum();
