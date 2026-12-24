@@ -62,7 +62,7 @@ jobs:
       fail-fast: false
       matrix:
         attempt: [1, 2]
-        file: [audit-art, audit-offline, cg-journey, dungeon3d, full-audit, mode-checkpoints, models3d, pc-flow, pointer-ownership, scene-presentation, stage-container, tactile-upgrade]
+        file: [audit-art, audit-offline, cg-journey, dungeon3d, full-audit, mode-checkpoints, models3d, pc-flow, pointer-ownership, scene-presentation, stage-container, tactile-upgrade, viewport, drag-resize]
     steps:
       - uses: actions/checkout@v4
         with:
