@@ -878,6 +878,7 @@
   let hintTimer = null;
   function updateHint(text, hot) {
     const h = $('hint'); if (!h) return;
+    if (!text && autoEnd) { text = '남은 주사위를 놓고 턴을 끝내요.'; hot = true; }
     if (text) { h.textContent = text; h.classList.toggle('hot', !!hot); clearTimeout(hintTimer); hintTimer = setTimeout(() => updateHint(), 2600); return; }
     h.classList.remove('hot');
     let t = '';
@@ -2150,15 +2151,17 @@
     } else { SFX.bad(); restart(cardEl, 'nope'); }
   }
   // "Place the rest for me": the remaining dice go down one by one in the order DD.suggest finds, each an ordinary
-  // placement. It never rerolls and never ends the turn; any press or key stops it.
-  let autoOn = false, autoT = 0;
-  function autoStop() { clearTimeout(autoT); if (!autoOn) return; autoOn = false; if (mode === 'play' && $('autoPlace')) updateButtons(); }
+  // placement. It never rerolls and never ends the turn by itself; any press or key stops it. End turn is the exception:
+  // pressed while the dice are still going down, it lets them finish (a little faster) and ends the turn right after,
+  // where it used to cut the row short and throw the unplaced dice away.
+  let autoOn = false, autoT = 0, autoEnd = false;
+  function autoStop() { clearTimeout(autoT); autoEnd = false; if (!autoOn) return; autoOn = false; if (mode === 'play' && $('autoPlace')) updateButtons(); }
   function autoStep() {
     const next = autoOn && mode === 'play' && S && S.phase === 'turn' && !busy() && !ov.classList.contains('on') ? DD.suggest(S) : null;
-    if (!next) return autoStop();
+    if (!next) { const end = autoEnd; autoStop(); if (end) doEnd(); return; }
     sel = next.di; updateDice(false); placeOn(next.ci);
     if (S.phase !== 'turn') return autoStop();
-    autoT = setTimeout(autoStep, HEADLESS ? 0 : (REDUCE ? 260 : 520) * SPD());
+    autoT = setTimeout(autoStep, HEADLESS ? 0 : (autoEnd ? 180 : REDUCE ? 260 : 520) * SPD());
   }
   function autoPlace() {
     if (autoOn) return autoStop();
@@ -2173,6 +2176,7 @@
   }
   function doEnd() {
     if (mode !== 'play' || busy() || S.phase !== 'turn') return;
+    if (autoOn) { if (!autoEnd) { autoEnd = true; clearTimeout(autoT); autoT = setTimeout(autoStep, HEADLESS ? 0 : 120); updateHint(); } return; }
     sel = -1; syncCoachSelection();
     DD.endTurn(S);
     if (coach >= 0 && coach < 3) coachGo(3);
@@ -2407,8 +2411,8 @@
     if (mode === 'play' && !ov.classList.contains('on') && at && at.matches && at.matches('#endBtn,#rerollBtn,button[data-die],button[data-card]')) at.blur();
   });
   // any press or key that is not the button itself takes the dice back into the player's hands
-  window.addEventListener('pointerdown', ev => { if (autoOn && !(ev.target && ev.target.closest && ev.target.closest('#autoPlace'))) autoStop(); }, true);
-  window.addEventListener('keydown', ev => { if (autoOn && keyOf(ev) !== 'a') autoStop(); }, true);
+  window.addEventListener('pointerdown', ev => { if (autoOn && !(ev.target && ev.target.closest && ev.target.closest('#autoPlace,#endBtn'))) autoStop(); }, true);
+  window.addEventListener('keydown', ev => { if (autoOn && keyOf(ev) !== 'a' && ev.key !== 'Enter') autoStop(); }, true);
   if (window.GameHold) window.GameHold.list(ov, 'data-upg');   // hold a rune upgrade to keep buying
   window.addEventListener('keydown', ev => {
     const k = keyOf(ev);
