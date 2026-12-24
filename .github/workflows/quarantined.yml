@@ -1,0 +1,54 @@
+# The browser tests listed in tests/browser-quarantine.json (known to fail, so the main "tests" workflow skips them).
+# Each one runs in its own job so its log and evidence (screenshots) are easy to read. Not required for merging.
+# Runs by hand (Actions > quarantined browser tests > Run workflow) and when the quarantine list changes.
+name: quarantined browser tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tests/browser-quarantine.json
+      - .github/workflows/quarantined.yml
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      files: ${{ steps.q.outputs.files }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: q
+        run: echo "files=$(node -e "console.log(JSON.stringify(Object.keys(require('./tests/browser-quarantine.json')).filter(k=>k[0]!=='_')))")" >> "$GITHUB_OUTPUT"
+  run:
+    needs: list
+    if: needs.list.outputs.files != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJSON(needs.list.outputs.files) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright and its browsers
+        run: |
+          npm install --no-save playwright-core@1.63.0
+          npx playwright-core install --with-deps chromium webkit
+      - name: ${{ matrix.file }}
+        env:
+          EVIDENCE_DIR: ${{ github.workspace }}/evidence
+        # the runner exits 0 for a quarantined file that fails, so read its summary to show the result on the job
+        run: |
+          mkdir -p evidence
+          node tools/run-browser-tests.js --quarantined ${{ matrix.file }} | tee summary.txt
+          ! grep -q '^KNOWN FAIL' summary.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ matrix.file }}
+          path: evidence
+          if-no-files-found: ignore
+          retention-days: 7

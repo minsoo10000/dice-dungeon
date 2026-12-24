@@ -258,7 +258,9 @@ svg{display:block}
 
 /* overlays */
 #ov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 14px calc(env(safe-area-inset-bottom) + 16px);background:radial-gradient(ellipse at 50% 40%,#140e1ad0,#050307f2);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-body:has(#ov.on) #coach{visibility:hidden}
+/* the first-run guide hides while any sheet (pause menu, help, reward) is open. A body class set by showOv/hideOv, not body:has(#ov.on):
+   WebKit (Safari) did not restyle the guide when #ov got its class, so the guide stayed visible over the pause menu */
+body.ov-open #coach{visibility:hidden}
 #ov.on{display:flex;animation:fade .25s}
 @keyframes fade{from{opacity:0}}
 .sheet{position:relative;width:100%;max-width:460px;max-height:100%;overflow:auto;padding:20px 18px 18px;border-radius:22px;background:linear-gradient(180deg,#2a2033,#1a1420);border:1px solid #000;box-shadow:0 0 0 1px #c9984a55,0 0 0 5px #1a1420,0 0 0 6px #c9984a33,0 24px 60px #000;animation:rise .35s cubic-bezier(.2,1.2,.4,1)}
@@ -340,7 +342,10 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 
 @media (min-width:560px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-height:700px){.stage{min-height:clamp(200px,33vh,300px)}.card{min-height:68px}.card .ds{font-size:11px}.actions .btn{min-height:46px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* transitions are switched off outright (0s), not shortened to .01ms: a non-zero duration here gave every element a transition on all
+   properties (transition-property defaults to all), so things that should vanish at once, like the first-run guide under the pause
+   menu, stayed visible for a frame. Animations keep .01ms so animationend still fires. */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;transition-delay:0s!important}}
 
 .die>*{pointer-events:none}
 
@@ -1376,7 +1381,9 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 @media (min-width:1000px) and (min-height:620px) and (max-height:850px){
   /* long English card texts scroll inside the hand instead of pushing the buttons below the window */
   #app:has(>.stage){height:100dvh;min-height:0;grid-template-rows:44px auto auto auto auto minmax(0,1fr) auto}
-  #app>.stage{min-height:0}#app>.cards{overflow:auto;min-height:0;align-content:start}
+  /* stretch, not start: only a hand that is as tall as its row scrolls; with align-self:start six cards grew past the row
+     and slid under Reroll / End turn (e.g. 1024x640, or 1216x684 in Safari), where taps hit the buttons instead */
+  #app>.stage{min-height:0}#app>.cards{overflow:auto;min-height:0;align-content:start;align-self:stretch}
 }
 @media(max-width:719px) and (max-height:430px){.title .logo .tag{display:none}}
 
@@ -4708,7 +4715,9 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   var FACE = { 1: [0, 0], 6: [0, Math.PI], 3: [0, -Math.PI / 2], 4: [0, Math.PI / 2], 2: [Math.PI / 2, 0], 5: [-Math.PI / 2, 0] };
   function kick(ms) { if (!D3.on) return; until = Math.max(until, root.performance.now() + (ms || 500)); if (!trayGoing) { trayGoing = true; root.requestAnimationFrame(roll); } }
   function roll(now) {
-    var box = doc.getElementById('dice'), tr = box && box.closest('.tray'); if (!D3.on || !tr || now > until) { trayGoing = false; return; } root.requestAnimationFrame(roll);
+    // the frame that was asked for is always drawn, even when it comes late: on a slow device the first frame after a kick can land
+    // after `until`, and skipping it left the tray without its canvas (and the flat dice hidden under html.d3) until the next change
+    var box = doc.getElementById('dice'), tr = box && box.closest('.tray'); if (!D3.on || !tr) { trayGoing = false; return; } if (now > until) trayGoing = false; else root.requestAnimationFrame(roll);
     var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; var c = T.camera, D = H0 / 2 / Math.tan(8 * Math.PI / 180) / 50; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
     T.begin(.016); var css = root.getComputedStyle(box), ink = css.getPropertyValue('--p2').trim() || '#2a2030', skin = css.getPropertyValue('--d2').trim() || '#fff4de', Q = T.quads, sx = (R.width || W0) / W0;
     if (!/^#[0-9a-f]{3,8}$/i.test(skin)) skin = '#fff4de'; if (!/^#[0-9a-f]{3,8}$/i.test(ink)) ink = '#2a2030';
@@ -5722,13 +5731,18 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
     fx.attach($('stage'), 0);
-    sizeStage();
+    sizeStage(); watchStage();
     $('foe').dataset.id = '';
     lastIntentKey = ''; relicCount = 0; ang = []; resetBattleCue();
     if (D3) { D3.set(S.hero); D3.enter($('stage')); }
     updateTop(); updateStage(); updateRelics(); buildDice(); updateDice(false); updateCards(); updateButtons(); updateHint();
   }
-  function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
+  function sizeStage() { const st = $('stage'); if (st && st.clientHeight && st.style.getPropertyValue('--sh') !== st.clientHeight + 'px') st.style.setProperty('--sh', st.clientHeight + 'px'); }
+  // The fighters are sized from --sh, the stage's real height. Besides the resize events, follow the stage box itself: when the
+  // visible height shrinks (phone toolbars), a read right after the change could still see the old height and leave the foe
+  // drawn at the taller size, over its name and HP bar.
+  let stageWatch = null;
+  function watchStage() { if (!window.ResizeObserver) return; if (stageWatch) stageWatch.disconnect(); stageWatch = new ResizeObserver(sizeStage); stageWatch.observe($('stage')); }
   window.addEventListener('resize', sizeStage);
   window.addEventListener('resize', () => fitDice());
   // iOS browser controls can change the visible height without changing the
@@ -6054,7 +6068,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   function showOv(html) {
     const prior = ov.contains(document.activeElement) ? document.activeElement.id : '';
     if (!overlayFocus) overlayFocus = { el: document.activeElement !== document.body ? document.activeElement : overlayTrigger };
-    ov.innerHTML = html; ov.classList.add('on'); app.setAttribute('inert', '');
+    ov.innerHTML = html; ov.classList.add('on'); document.body.classList.add('ov-open'); app.setAttribute('inert', '');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     const sh = ov.querySelector('.sheet'), heading = ov.querySelector('h2,h1,h3');
     ov.setAttribute('aria-label', heading ? heading.textContent.trim() : (EN() ? 'Game choices' : '게임 선택'));
@@ -6065,7 +6079,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   }
   function hideOv() {
     if (pauseFocus) releasePause();
-    ov.classList.remove('on'); ov.innerHTML = '';
+    ov.classList.remove('on'); document.body.classList.remove('ov-open'); ov.innerHTML = '';
     app.removeAttribute('inert'); ov.removeAttribute('role'); ov.removeAttribute('aria-modal'); ov.removeAttribute('aria-label');
     const el = overlayFocus && overlayFocus.el; overlayFocus = null; overlayTrigger = null;
     if (el && el.isConnected && el !== document.body && el.focus) el.focus({ preventScroll: true });

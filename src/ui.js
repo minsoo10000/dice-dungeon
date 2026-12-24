@@ -559,13 +559,18 @@
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
     fx.attach($('stage'), 0);
-    sizeStage();
+    sizeStage(); watchStage();
     $('foe').dataset.id = '';
     lastIntentKey = ''; relicCount = 0; ang = []; resetBattleCue();
     if (D3) { D3.set(S.hero); D3.enter($('stage')); }
     updateTop(); updateStage(); updateRelics(); buildDice(); updateDice(false); updateCards(); updateButtons(); updateHint();
   }
-  function sizeStage() { const st = $('stage'); if (st && st.clientHeight) st.style.setProperty('--sh', st.clientHeight + 'px'); }
+  function sizeStage() { const st = $('stage'); if (st && st.clientHeight && st.style.getPropertyValue('--sh') !== st.clientHeight + 'px') st.style.setProperty('--sh', st.clientHeight + 'px'); }
+  // The fighters are sized from --sh, the stage's real height. Besides the resize events, follow the stage box itself: when the
+  // visible height shrinks (phone toolbars), a read right after the change could still see the old height and leave the foe
+  // drawn at the taller size, over its name and HP bar.
+  let stageWatch = null;
+  function watchStage() { if (!window.ResizeObserver) return; if (stageWatch) stageWatch.disconnect(); stageWatch = new ResizeObserver(sizeStage); stageWatch.observe($('stage')); }
   window.addEventListener('resize', sizeStage);
   window.addEventListener('resize', () => fitDice());
   // iOS browser controls can change the visible height without changing the
@@ -891,7 +896,7 @@
   function showOv(html) {
     const prior = ov.contains(document.activeElement) ? document.activeElement.id : '';
     if (!overlayFocus) overlayFocus = { el: document.activeElement !== document.body ? document.activeElement : overlayTrigger };
-    ov.innerHTML = html; ov.classList.add('on'); app.setAttribute('inert', '');
+    ov.innerHTML = html; ov.classList.add('on'); document.body.classList.add('ov-open'); app.setAttribute('inert', '');
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     const sh = ov.querySelector('.sheet'), heading = ov.querySelector('h2,h1,h3');
     ov.setAttribute('aria-label', heading ? heading.textContent.trim() : (EN() ? 'Game choices' : '게임 선택'));
@@ -902,7 +907,7 @@
   }
   function hideOv() {
     if (pauseFocus) releasePause();
-    ov.classList.remove('on'); ov.innerHTML = '';
+    ov.classList.remove('on'); document.body.classList.remove('ov-open'); ov.innerHTML = '';
     app.removeAttribute('inert'); ov.removeAttribute('role'); ov.removeAttribute('aria-modal'); ov.removeAttribute('aria-label');
     const el = overlayFocus && overlayFocus.el; overlayFocus = null; overlayTrigger = null;
     if (el && el.isConnected && el !== document.body && el.focus) el.focus({ preventScroll: true });
