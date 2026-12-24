@@ -43,7 +43,11 @@ jobs:
       - name: ${{ matrix.file }}
         env:
           EVIDENCE_DIR: ${{ github.workspace }}/evidence
-        run: mkdir -p evidence && node tools/run-browser-tests.js --quarantined ${{ matrix.file }}
+        # the runner exits 0 for a quarantined file that fails, so read its summary to show the result on the job
+        run: |
+          mkdir -p evidence
+          node tools/run-browser-tests.js --quarantined ${{ matrix.file }} | tee summary.txt
+          ! grep -q '^KNOWN FAIL' summary.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with:

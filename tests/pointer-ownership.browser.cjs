@@ -20,7 +20,7 @@ async function emit(p, type, target, props = {}) {
       pointerType: 'touch', button: 0, buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, ...props }));
   }, { type, target, props });
 }
-async function settle(p) { await p.waitForFunction(() => DDUI.state().mode !== 'play' || !DDUI.state().busy, null, { timeout: 20000 }); }
+async function settle(p) { await p.waitForFunction(() => DDUI.state().mode !== 'play' || !DDUI.state().busy, null, { timeout: 20000 }).catch(async e => { throw new Error(e.message + ' ' + JSON.stringify(await p.evaluate(() => { const z = DDUI.state(), s = z.S; return { mode: z.mode, phase: s && s.phase, inp: s && s.inp, foeHp: s && s.e && s.e.hp, hidden: document.hidden, focus: document.hasFocus(), ov: document.getElementById('ov').className }; }))); }); }
 async function lane(b, en, width, height) {
   const phone = width < 500, c = await b.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone, locale: phone ? 'ko-KR' : 'en-US', serviceWorkers: 'block' }), p = await c.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message));
