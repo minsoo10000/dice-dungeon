@@ -1507,7 +1507,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 }
 /* upright phones: a gap between the dice and the button under them */
 @media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card .cd:has(.mini){margin-bottom:2px}}
-@media (max-width:600px) and (orientation:portrait){#app>.tray .die.sel{transform:translateY(-3px) scale(1.06)}#app>.tray .die-controls{padding-top:6px}#app>.tray .die-controls button{min-height:40px}}
+@media (max-width:600px) and (orientation:portrait){#app>.tray .die.sel{transform:translateY(-3px) scale(1.06)}#app>.tray .die-controls{padding-top:2px}}
 /* title on a phone's side: the picture is as tall as the window, the menu beside it scrolls by itself */
 @media (min-width:700px) and (max-height:619px) and (min-height:340px) and (orientation:landscape){
   .title.t2{flex:none;grid-template-rows:minmax(0,1fr)}
