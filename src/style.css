@@ -1469,3 +1469,24 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   #app>.cards:has(>.card:nth-child(5)) .card :is(.vd-full,.effect-kicker,.vp,.fine){display:none}#app>.cards:has(>.card:nth-child(5)) .card .vd-short{display:block}
   #app>.battle-readout{font-size:13.5px}#app>.battle-readout .turn-forecast{font-size:13px}
 }
+
+/* ---------- improvement round 5 ---------- */
+/* long sheets keep their way out in sight */
+.sheet>.row2.stay{position:sticky;bottom:-18px;z-index:3;margin:14px -18px -18px;padding:10px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 14px)}
+/* keys and pads only for people who have them */
+@media (hover:none) and (pointer:coarse){.help .keys{display:none}}
+/* the carved corner of the arena never covers what the foe is wearing */
+@media (max-width:600px) and (orientation:portrait),(max-height:619px) and (orientation:landscape){
+  #app>.stage .plates .plate.r .chips{padding-right:13px}#app>.stage .plates .plate:not(.r) .chips{padding-left:13px}
+}
+/* a phone on its side: a long name and three dice still share one line */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){
+  #app>.cards .card.tight .nm{font-size:10.5px;letter-spacing:-.45px}#app>.cards .card.tight .nm .lv{gap:1px;margin-left:1px}#app>.cards .card.tight .nm .lv i{width:4px;height:4px}
+  #app>.cards .card.tight .cd{gap:0}#app>.cards .card.tight .cd .mini{width:11px;height:11px}
+  #app>.cards .card.tighter .nm .lv{display:none}
+}
+.chsel b{text-wrap:balance}
+@media (max-width:480px){html.lang-en .chsel b{font-size:18px;line-height:1.15}}
+/* a wide screen: the way in is as big as the scene beside it */
+@media (min-width:1280px) and (min-height:700px){.title.t2 .menu{zoom:1.22}}
+@media (min-width:1700px) and (min-height:900px){.title.t2 .menu{zoom:1.4}}
