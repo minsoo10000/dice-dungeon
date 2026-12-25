@@ -2220,7 +2220,7 @@
     { t: '#dice', m: '주사위를 하나 눌러 골라 보세요.' },
     { t: '#cards', m: '빛나는 카드를 누르면 주사위가 놓이고 바로 효과가 나요.' },
     { t: '#intent', m: '적 머리 위는 적의 다음 행동이에요. 공격이 보이면 방어 카드를 먼저 쓰세요.', next: true },
-    { t: '#dice', m: () => EN() ? 'Hand: all rolled faces, fixed on the first placement. Chain: place the same or next face in sequence. They are separate bonuses. Place a die to continue.' : '족보는 굴린 눈 전체로 첫 사용 때 확정돼요. 연계는 카드를 쓰는 순서예요. 같은 눈이나 1 큰 눈을 이어 쓰면 커져요. 주사위를 놓으면 안내가 이어져요.', next: true },
+    { t: '#dice', m: () => EN() ? 'Place the same face, or one higher, next: the chain makes each card stronger. The hand made by all five dice is a bonus.' : '같은 눈이나 1 큰 눈을 이어 놓으면 연계가 쌓여 카드가 점점 세져요. 주사위 다섯 개로 만든 족보는 보너스예요.', next: true },
     { t: '.die-controls', m: () => EN() ? 'Keep on reroll saves the selected die. Deselect only clears the selection.' : '재굴림 잠금은 눈을 유지해요. 선택 해제는 선택만 풀어요.', next: true, last: true },
   ];
   function coachGo(i) {

@@ -4425,12 +4425,12 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-add));}`,uc=class{constructor(t){this
       a*=wet.y*m;return vec4(hit*f*1.5*a,1.-mix(1.-.28*m,.55,a));}
       void main(){gl_FragColor=mirror(u);}`,{dep:{value:null},b0:{value:null},bpx:{value:new it},inv:{value:new Zt},prj:{value:new Zt},wld:{value:new Zt},wet:{value:new he},upv:{value:re(0,1,0)}},{defines:{STEPS:t.phone?12:18,GROW:t.phone?"1.32":"1.21"}}),this.last=n(`varying vec2 u;uniform float wetK;uniform sampler2D wt,t,dep,ao,b0,b1;uniform vec2 cut,apx,bpx,hpx;uniform float expo,aoK,blK,vig,sat,con,warm,uTime;uniform vec3 dof;uniform vec2 nf;
       vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41666))-.055,step(.0031308,c));}
-      vec3 tone(vec3 c){float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<.76)return c;float d=.24,q=1.-d*d/(p+d-.76);c*=q/p;float g=1.-1./(.15*(p-q)+1.);return mix(c,vec3(q),g);}
+      vec3 tone(vec3 c){float x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;c-=o;float p=max(c.r,max(c.g,c.b));if(p<.76)return c;float d=.24,q=1.-d*d/(p+d-.76);c*=q/p;float g=1.-1./(.07*(p-q)+1.);return mix(c,vec3(q),g);}
       void main(){vec2 q=u*cut;vec4 s=texture2D(t,q);vec3 c=s.rgb;
       if(wetK>0.){vec2 o=apx*.8;vec4 m=(texture2D(wt,q+o)+texture2D(wt,q-o)+texture2D(wt,q+vec2(o.x,-o.y))+texture2D(wt,q+vec2(-o.x,o.y)))*.25;c=c*(1.-m.a)+m.rgb;}
       if(dof.z>0.){float z=texture2D(dep,q).r*2.-1.;z=2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));float k=smoothstep(dof.x,dof.y,z)*dof.z;vec3 b=(texture2D(b0,q+bpx*.7).rgb+texture2D(b0,q-bpx*.7).rgb+texture2D(b0,q+vec2(bpx.x,-bpx.y)*.7).rgb+texture2D(b0,q+vec2(-bpx.x,bpx.y)*.7).rgb)*.25;c=mix(c,b,k);}
       if(aoK>0.){float a=(texture2D(ao,q+apx).r+texture2D(ao,q-apx).r+texture2D(ao,q+vec2(apx.x,-apx.y)).r+texture2D(ao,q+vec2(-apx.x,apx.y)).r)*.25;float l=max(c.r,max(c.g,c.b));a=mix(1.,a,aoK*(1.-smoothstep(.7,1.6,l)));c*=mix(vec3(.2,.14,.24),vec3(1.),a)*mix(1.,a,.25);}
-      if(blK>0.){vec2 o=hpx*.9;c+=(texture2D(b1,q+o).rgb+texture2D(b1,q-o).rgb+texture2D(b1,q+vec2(o.x,-o.y)).rgb+texture2D(b1,q+vec2(-o.x,o.y)).rgb)*.25*blK;}
+      if(blK>0.){vec2 o=hpx*.9;c+=(texture2D(b1,q+o).rgb+texture2D(b1,q-o).rgb+texture2D(b1,q+vec2(o.x,-o.y)).rgb+texture2D(b1,q+vec2(-o.x,o.y)).rgb)*.25*blK/(1.+max(c.r,max(c.g,c.b)));}
       c=tone(c*expo);float a=s.a;if(a>.02&&a<.999)c/=a;c=enc(clamp(c,0.,1.));
       float l=dot(c,vec3(.3,.59,.11)),mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));c=mix(vec3(l),c,1.+(sat-1.)*(1.4-(mx-mn)));c=mix(c,c*c*(3.-2.*c),con);
       c+=warm*(vec3(.022,.006,-.02)*smoothstep(.35,.95,l)+vec3(-.012,-.002,.022)*smoothstep(.5,.0,l)*smoothstep(0.,.12,l));
