@@ -462,7 +462,7 @@
     return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${V && attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Base':'기본'} · </span>` : ''}${esc(DD.cardDesc(S, C, c.lv))}</span>${V ? `<span class="vd">${attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Variant':'특성'} · </span>` : ''}${esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
   }
   // who stands behind a door: the foe's own picture, in 3D where 3D is on
-  function foePic(id) { const src = live3() && D3.pic ? D3.pic(id) : ''; return src ? '<img alt="" src=' + JSON.stringify(src) + '>' : (SPRITES[id] || SPRITES.slime)(); }
+  function foePic(id) { const src = live3() && D3.pic ? D3.pic(id, true) : ''; return src ? '<img alt="" src=' + JSON.stringify(src) + '>' : (SPRITES[id] || SPRITES.slime)(); }
   function goldHtml(n) { return `<span class="goldc">${UIC.gold}${n}</span>`; }
 
   // ---------- seasons (round 11): the date picks the season, no server; each one gives map runs a small rule ----------

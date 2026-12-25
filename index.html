@@ -4876,7 +4876,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   D3.act = function (id, cls) { var u = unit[id]; if (u && u.act !== 'dead') { u.act = cls; u.t = 0; } };
   D3.die = function (i, n, spin) { var d = dice[i] || (dice[i] = {}); d.v = n; if (spin) d.t = root.performance.now(); kick(spin ? 820 : 300); };
   D3.shown = function () { return Array.prototype.map.call(doc.querySelectorAll('#dice>.die'), function (_, i) { return dice[i] && dice[i].v; }); };
-  D3.pic = function (id) { if (!D3.on) return ''; if (!pics[id]) { var w = W[id] || W.hero, list = [{ geo: G.make(function (b) { w.f(b, w.o); if (w.a) b.at(SHOULDER[0], SHOULDER[1], SHOULDER[2], function () { w.a(b, w.o); }); }) }], im = S.icon(list, 160, { ry: .45, tilt: .1, half: .74, mid: 1.42, light: 1.5 }); list[0].geo.dispose(); pics[id] = im ? im.toDataURL() : ''; } return pics[id]; };
+  D3.pic = function (id, whole) { if (!D3.on) return ''; var key = id + (whole ? '+' : ''); if (!pics[key]) { var w = W[id] || W.hero, list = [{ geo: G.make(function (b) { w.f(b, w.o); if (w.a) b.at(SHOULDER[0], SHOULDER[1], SHOULDER[2], function () { w.a(b, w.o); }); }) }], im = S.icon(list, whole ? 240 : 160, whole ? { ry: .5, tilt: .14, pad: 1.05, light: 1.5 } : { ry: .45, tilt: .1, half: .74, mid: 1.42, light: 1.5 }); list[0].geo.dispose(); pics[key] = im ? im.toDataURL() : ''; } return pics[key]; };
   root.addEventListener && root.addEventListener('resize', function () { kick(400); });
   D3.unit = unit; root.DD3 = D3;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5811,7 +5811,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${V && attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Base':'기본'} · </span>` : ''}${esc(DD.cardDesc(S, C, c.lv))}</span>${V ? `<span class="vd">${attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Variant':'특성'} · </span>` : ''}${esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
   }
   // who stands behind a door: the foe's own picture, in 3D where 3D is on
-  function foePic(id) { const src = live3() && D3.pic ? D3.pic(id) : ''; return src ? '<img alt="" src=' + JSON.stringify(src) + '>' : (SPRITES[id] || SPRITES.slime)(); }
+  function foePic(id) { const src = live3() && D3.pic ? D3.pic(id, true) : ''; return src ? '<img alt="" src=' + JSON.stringify(src) + '>' : (SPRITES[id] || SPRITES.slime)(); }
   function goldHtml(n) { return `<span class="goldc">${UIC.gold}${n}</span>`; }
 
   // ---------- seasons (round 11): the date picks the season, no server; each one gives map runs a small rule ----------

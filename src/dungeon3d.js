@@ -191,7 +191,7 @@
   D3.act = function (id, cls) { var u = unit[id]; if (u && u.act !== 'dead') { u.act = cls; u.t = 0; } };
   D3.die = function (i, n, spin) { var d = dice[i] || (dice[i] = {}); d.v = n; if (spin) d.t = root.performance.now(); kick(spin ? 820 : 300); };
   D3.shown = function () { return Array.prototype.map.call(doc.querySelectorAll('#dice>.die'), function (_, i) { return dice[i] && dice[i].v; }); };
-  D3.pic = function (id) { if (!D3.on) return ''; if (!pics[id]) { var w = W[id] || W.hero, list = [{ geo: G.make(function (b) { w.f(b, w.o); if (w.a) b.at(SHOULDER[0], SHOULDER[1], SHOULDER[2], function () { w.a(b, w.o); }); }) }], im = S.icon(list, 160, { ry: .45, tilt: .1, half: .74, mid: 1.42, light: 1.5 }); list[0].geo.dispose(); pics[id] = im ? im.toDataURL() : ''; } return pics[id]; };
+  D3.pic = function (id, whole) { if (!D3.on) return ''; var key = id + (whole ? '+' : ''); if (!pics[key]) { var w = W[id] || W.hero, list = [{ geo: G.make(function (b) { w.f(b, w.o); if (w.a) b.at(SHOULDER[0], SHOULDER[1], SHOULDER[2], function () { w.a(b, w.o); }); }) }], im = S.icon(list, whole ? 240 : 160, whole ? { ry: .5, tilt: .14, pad: 1.05, light: 1.5 } : { ry: .45, tilt: .1, half: .74, mid: 1.42, light: 1.5 }); list[0].geo.dispose(); pics[key] = im ? im.toDataURL() : ''; } return pics[key]; };
   root.addEventListener && root.addEventListener('resize', function () { kick(400); });
   D3.unit = unit; root.DD3 = D3;
 })(typeof window !== 'undefined' ? window : globalThis);
