@@ -1,0 +1,6 @@
+console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+AUDIT title {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT start {"small":[],"tiny":{"11.5":["오늘 밤 알바","오늘 밤 알바","요리가 빨라져요","음식값이 올라요","미리 만들어 둬요","손님이 늘어요","더 빨리 내줘요","떡볶이 5"]},"cut":[],"wide":0}
+["요리사\n오늘 밤 알바\n12","서빙\n오늘 밤 알바\n12","화력 0\n요리가 빨라져요\n25","맛 0\n음식값이 올라요\n30","진열대 0\n미리 만들어 둬요\n20","간판 0\n손님이 늘어요\n35","발걸음 0\n더 빨리 내줘요\n150","떡볶이\n떡볶이 5\n40"]
+hire locator.click: Timeout 2000ms exceeded.
+out of time
