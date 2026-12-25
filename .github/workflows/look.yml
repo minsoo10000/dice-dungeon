@@ -1,0 +1,65 @@
+# Temporary: takes pictures of the games in a phone-sized browser for this branch only. Never merged.
+name: look
+on:
+  push:
+    branches: ['claude/fresh-eyes-round-1-7959b7']
+    paths: ['look/jobs.json']
+permissions:
+  contents: write
+concurrency:
+  group: look
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.j.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: j
+        run: echo "jobs=$(node -e "console.log(JSON.stringify(require('./look/jobs.json').jobs))")" >> "$GITHUB_OUTPUT"
+  shoot:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The other games
+        run: git clone -q https://github.com/minsoo10000/minsoo10000.github.io.git ../site && cd ../site && git checkout -q "$(node -p "require('$GITHUB_WORKSPACE/look/jobs.json').site")"
+      - name: Playwright
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps $(node -p "require('./look/jobs.json').browser || 'chromium'")
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null
+      - name: Pictures
+        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" timeout 600 node look/run.js ${{ matrix.job }} ../site || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-${{ matrix.job }}
+          path: look/out
+          if-no-files-found: ignore
+          retention-days: 1
+  keep:
+    needs: shoot
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/fresh-eyes-round-1-7959b7
+      - uses: actions/download-artifact@v4
+        with:
+          path: look/out
+          pattern: look-*
+          merge-multiple: true
+      - run: |
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -f look/out && git commit -qm "look: pictures" && git push -q origin HEAD:claude/fresh-eyes-round-1-7959b7

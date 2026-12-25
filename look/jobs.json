@@ -1,0 +1,1 @@
+{ "site": "main", "browser": "chromium", "jobs": ["hub", "td", "ia", "ab", "bb", "ns", "sk", "dd"] }
