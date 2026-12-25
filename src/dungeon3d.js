@@ -133,6 +133,7 @@
   function model(id) { if (!W[id]) id = 'slime'; if (!pools['c' + id]) { var w = W[id]; pool('c' + id, 2, function (b) { w.f(b, w.o); }); if (w.a) pool('a' + id, 2, function (b) { w.a(b, w.o); }); if (w.w) pool('w' + id, 4, w.w, { double: true }); } return id; }
   function fighter(key, el, id, t, dt, still) {
     var u = unit[key], w, d = u.d, h = el.offsetHeight, s = h / 2.5 / v.u, x = X(el.offsetLeft + el.offsetWidth / 2), Q = S.quads, o = {}, y = 0, z = key === 'foe' ? .05 : .15, lean = 0, tip = 0, sx = 1, sy = 1, swing = 0, act = u.act, k; id = model(id); w = W[id];
+    if (w.w && d < 0) x = Math.min(x, v.hw - 1.2 * s); // both wings stay inside the picture
     if (el.classList.contains('dead')) { if (act !== 'dead') { act = u.act = 'dead'; u.t = 0; } } else if (act === 'dead') act = u.act = '';
     u.t = (u.t || 0) + dt; var L = { lunge: .42, hurt: .4, cast: .5, enter: .7, dead: 1 }[act] || 1, p = clamp(u.t / L); if (p >= 1 && act !== 'dead') act = u.act = '';
     if (still && act !== 'dead') act = '';
@@ -173,7 +174,9 @@
     // the frame that was asked for is always drawn, even when it comes late: on a slow device the first frame after a kick can land
     // after `until`, and skipping it left the tray without its canvas (and the flat dice hidden under html.d3) until the next change
     var box = doc.getElementById('dice'), tr = box && box.closest('.tray'); if (!D3.on || !tr) { trayGoing = false; return; } if (now > until) trayGoing = false; else root.requestAnimationFrame(roll);
-    var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; var c = T.camera, D = H0 / 2 / Math.tan(8 * Math.PI / 180) / 50; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
+    var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0;
+      // the eye stands back in step with the wider side: beside a low, wide tray it was so near that the outer dice leaned over and into each other
+      var D = Math.max(H0 * 3.56, W0 * 2) / 50; T.camera.fov = 2 * Math.atan(H0 / 100 / D) * 180 / Math.PI; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
     T.begin(.016); var css = root.getComputedStyle(box), ink = css.getPropertyValue('--p2').trim() || '#2a2030', skin = css.getPropertyValue('--d2').trim() || '#fff4de', Q = T.quads, sx = (R.width || W0) / W0;
     if (!/^#[0-9a-f]{3,8}$/i.test(skin)) skin = '#fff4de'; if (!/^#[0-9a-f]{3,8}$/i.test(ink)) ink = '#2a2030';
     Array.prototype.forEach.call(box.children, function (el, i) {

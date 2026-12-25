@@ -20,6 +20,9 @@ const server = http.createServer((q, r) => { const f = path.join(root, new URL(q
     const skip = p.getByText('건너뛰기'); if (await skip.count()) await skip.first().click();
     for (let i = 0; i < 2; i++) { const d = p.locator('#dice .die:not(.used)').first(); await d.click(); A.equal(await cam(), first, name + ': the camera moved'); await p.locator('#cards [data-card="' + i + '"]').click(); await p.waitForTimeout(500); A.equal(await cam(), first, name + ': the camera moved on a hit'); }
     const s = await p.evaluate(() => ({ dice: DDUI.state().S.dice.map(d => d.v), shown: DD3.shown(), stats: DD3.stage.stats() })); A.deepEqual(s.shown, s.dice, name + ': dice values'); A.ok(s.stats.calls > 5 && s.stats.calls < 90 && s.stats.tris < 300000, JSON.stringify(s.stats));
+    // the dice as drawn: whole on the felt, and none leaning into the next one (a low, wide tray used to look at them from too near)
+    const drawn = await p.evaluate(() => { const c = DD3.tray.camera, k = 1 / Math.tan(c.fov * Math.PI / 360), f = document.querySelector('.tray').getBoundingClientRect(), W = f.width, H = f.height; return { W, dice: [...document.querySelectorAll('#dice>.die')].map(e => { const r = e.getBoundingClientRect(), x = (r.left + r.width / 2 - f.left - W / 2) / 50, h = Math.min(r.width, r.height) / 50 * .43, to = v => W / 2 + v * k / (c.position.z - .3 - h) * H / 2; return [to(x - h), to(x + h)].map(Math.round); }) }; });
+    drawn.dice.forEach(([l, r], i) => { A.ok(l >= 0 && r <= drawn.W, name + ': die ' + (i + 1) + ' is cut off ' + JSON.stringify(drawn)); if (i && drawn.dice[i - 1][0] < l) A.ok(l >= drawn.dice[i - 1][1] - 1, name + ': dice ' + i + ' and ' + (i + 1) + ' run into each other ' + JSON.stringify(drawn)); });
     if (await p.locator('#endBtn').isEnabled()) { await p.locator('#endBtn').click(); await p.waitForTimeout(900); A.equal(await cam(), first, name + ': the camera moved on the foe turn'); }
     await p.setViewportSize({ width: v.height, height: v.width }); await p.waitForTimeout(500); await p.setViewportSize(v); await p.waitForTimeout(600); A.deepEqual(p.errors, [], name);
     if(process.env.EVIDENCE_DIR){fs.mkdirSync(process.env.EVIDENCE_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.EVIDENCE_DIR,'webgl-'+name+'.png')});}
@@ -32,5 +35,5 @@ const server = http.createServer((q, r) => { const f = path.join(root, new URL(q
     await p.evaluate(() => { const busy = () => { const t = performance.now(); while (performance.now() - t < 140); requestAnimationFrame(busy); }; busy(); });
     await p.waitForFunction(() => !DD3.on && !document.querySelector('.g3d'), null, { timeout: 60000 }); A.deepEqual(p.errors, []); await p.context().close(); console.log('ok gives up when too slow');
   }
-  await Promise.all([run({ width: 390, height: 844 }, 'phone'), run({ width: 1280, height: 720 }, 'desktop'), flat()]); for(const height of [655,740,780])await run({width:390,height},'portrait-'+height); await slow(); await b.close(); server.close();
+  await Promise.all([run({ width: 390, height: 844 }, 'phone'), run({ width: 1280, height: 720 }, 'desktop'), flat()]); for(const height of [655,740,780])await run({width:390,height},'portrait-'+height); await run({ width: 844, height: 340 }, 'sideways'); await slow(); await b.close(); server.close();
 })().catch(e => { console.error(e); process.exit(1); });
