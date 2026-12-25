@@ -1208,7 +1208,7 @@
   function achHtml() {
     return `<div class="sheet"><h2>업적 ${achCount()} / ${achShown().length}</h2><p>판이 끝날 때 확인해요. 카드가 붙은 업적을 이루면 그 카드가 보상과 상점에 나오기 시작해요.</p>
       <div class="achs">${achShown().map(a => { const on = !!store.ach[a.id]; return `<div class="achr${on ? ' on' : ''}"><i>${on ? UIC.trophy : UIC.lock}</i><span><b>${esc(a.t)}</b><small>${esc(a.d)}${a.card ? ` · 보상: 카드 「${esc(DD.CARDS[a.card].name)}」` : ''}</small></span></div>`; }).join('')}</div>
-      <div class="row2"><button class="btn pri" id="closeAch">닫기</button></div></div>`;
+      <div class="row2 stay"><button class="btn pri" id="closeAch">닫기</button></div></div>`;
   }
   // ---------- combo codex ----------
   const codexCount = () => Object.keys(DD.SYN).filter(k => store.codex[k]).length;

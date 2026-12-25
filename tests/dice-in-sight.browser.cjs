@@ -9,6 +9,7 @@ for(const engine of (process.env.BROWSERS||'chromium,webkit').split(',')){const 
 for(const [w,h,locale] of [[844,340,'ko-KR'],[844,340,'en-US'],[740,360,'en-US'],[390,664,'ko-KR'],[390,664,'en-US'],[375,553,'ko-KR'],[1440,800,'ko-KR']]){const at=engine+' '+w+'x'+h+' '+locale,c=await b.newContext({viewport:{width:w,height:h},locale,reducedMotion:'reduce'});try{
 const p=await c.newPage();await p.goto('http://127.0.0.1:'+server.address().port+'/?flat');
 if(h<430){const s=await p.locator('.title .scene').boundingBox();A.ok(s.y>=0&&s.y+s.height<=h+1,at+': the title picture is whole '+JSON.stringify(s));}
+for(const [door,what,most] of [['#mapBtn','.chsel b',56],['#achBtn','#closeAch',90]]){await p.locator(door).click();const r=await p.locator(what).boundingBox();A.ok(r.height<=most&&r.y+r.height<=h+1,at+': '+what+' '+JSON.stringify(r));await p.reload();}
 await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S?.phase==='turn'&&!DDUI.state().busy);
 await p.waitForTimeout(1200);if(await p.locator('#coachSkip').isVisible())await p.locator('#coachSkip').click();
 for(const [what,relics,sel] of [['fresh',0,-1],['a die in hand',0,2],['five relics',5,-1],['five relics, a die in hand',5,2]]){
