@@ -1,4 +1,0 @@
-console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
-no #btnTutOk
-COST a {"BB3":{"calls":28,"tris":360532,"geo":14,"tex":13,"quads":12,"tier":0,"ms":190.3,"px":"674x894"}}
-done

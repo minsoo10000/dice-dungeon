@@ -1,3 +1,0 @@
-console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
-COST a {"EK3":{"calls":26,"tris":371871,"geo":20,"tex":13,"quads":71,"tier":0,"ms":205.2,"px":"780x1328"}}
-done

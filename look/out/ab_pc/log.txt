@@ -1,4 +1,0 @@
-console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
-AUDIT title {"small":[],"tiny":{},"cut":[],"wide":0}
-AUDIT start {"small":[],"tiny":{},"cut":[],"wide":0}
-out of time
