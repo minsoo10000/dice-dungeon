@@ -1394,8 +1394,8 @@
       <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>시작 보너스: ${bt ? esc(bt) + (grew ? ' · 늘었어요' : '') : '아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.heroPerk(null, DD.HEROES[id]))}</span></div>`).join('')}
       ${achUnlockHtml(R.ach)}
-      <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
+      <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
       ${R.n ? `<button class="btn wide" id="shareBtn">${SHARE_IC}기록 공유하기</button>${R.code && !CGM ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
       <div id="adRes"></div></div>`;
   }

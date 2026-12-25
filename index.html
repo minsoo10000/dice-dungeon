@@ -430,7 +430,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .title .row2.r3 .btn{font-size:13px;padding-left:6px;padding-right:6px;gap:4px}
 .title .row2.r3 .btn svg{width:16px;height:16px;flex:none}
 /* short phones: keep "한 번 더" on the first screen of the result */
-@media (max-height:700px){.over .over-ic{width:52px;height:52px;margin-bottom:2px}.over h2{margin:2px 0}.over .near{margin-top:5px;padding:5px 10px;font-size:12.5px}.over .goal{margin-top:5px;padding:6px 10px}.over .goal span{font-size:12.5px}}
+@media (max-height:700px){.over .over-ic{width:52px;height:52px;margin-bottom:2px}.sover .over-ic{display:none}.sover #againBtn{margin-top:8px}.sover .row2{margin-top:8px}.over h2{margin:2px 0}.over .near{margin-top:5px;padding:5px 10px;font-size:12.5px}.over .goal{margin-top:5px;padding:6px 10px}.over .goal span{font-size:12.5px}}
 /* ---------- stage map (round 7): a fixed map, nothing moves but a soft glow on the next stage ---------- */
 .mapbtn span:first-of-type{flex:1;text-align:left}.mapbtn .cnt{display:inline-flex;gap:3px;align-items:center;padding:0 7px}.mapbtn .cnt svg{width:13px;height:13px}
 .map.few{max-width:120px}
@@ -1294,7 +1294,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.battle-readout .turn-forecast{font-size:.6875rem}
   #app>.hint:not(.hot){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   #app>.hint.hot{position:absolute;inset:calc(env(safe-area-inset-top) + 51px) auto auto 7px;width:min(64%,220px);height:auto;padding:4px 6px;clip-path:none;overflow:visible;white-space:normal;z-index:10;pointer-events:none;border-radius:5px;background:#18111df5;border:1px solid #97794d}
-  #app>.cards{grid-row:5;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start;margin:0;padding:2px 2px 4px;gap:5px;scrollbar-width:thin;touch-action:pan-y pinch-zoom}
+  #app>.cards{grid-row:5;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:stretch;margin:0;padding:2px 2px 4px;gap:5px;scrollbar-width:thin;touch-action:pan-y pinch-zoom}
   #app>.cards:has(>.card:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
   #app>.cards>.card{min-height:60px;gap:5px;padding:5px}
   #app>.cards:has(>.card:nth-child(5)) .card .ci{display:none}
@@ -6743,8 +6743,8 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>시작 보너스: ${bt ? esc(bt) + (grew ? ' · 늘었어요' : '') : '아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.heroPerk(null, DD.HEROES[id]))}</span></div>`).join('')}
       ${achUnlockHtml(R.ach)}
-      <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
+      <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
       ${R.n ? `<button class="btn wide" id="shareBtn">${SHARE_IC}기록 공유하기</button>${R.code && !CGM ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
       <div id="adRes"></div></div>`;
   }
