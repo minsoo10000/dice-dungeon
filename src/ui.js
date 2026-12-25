@@ -464,7 +464,7 @@
       else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
     }
     const V = c.vt && DD.VARIANTS[c.vt]; if (V) cls += ' var';
-    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${V && attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Base':'기본'} · </span>` : ''}${attr === 'data-card' ? handDesc(DD.cardDesc(S, C, c.lv)) : esc(DD.cardDesc(S, C, c.lv))}</span>${V ? `<span class="vd">${attr === 'data-card' ? `<span class="vd-full"><span class="effect-kicker">${EN()?'Variant':'특성'} · </span>${esc(V.d)}</span><span class="vd-short" aria-hidden="true">${VAR_SHORT[c.vt] ? '+ ' + VAR_SHORT[c.vt][EN() ? 1 : 0] : esc(V.d)}</span>` : esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
+    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${V && attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Base':'기본'} · </span>` : ''}${attr === 'data-card' ? handDesc(DD.cardDesc(S, C, c.lv)) : esc(DD.cardDesc(S, C, c.lv))}</span>${V ? `<span class="vd">${attr === 'data-card' ? `<span class="vd-full"><span class="effect-kicker">${EN()?'Variant':'특성'} · </span>${esc(V.d)}</span><span class="vd-short" aria-hidden="true">${VAR_SHORT[c.vt] ? ('+ ' + VAR_SHORT[c.vt][EN() ? 1 : 0]).replace(/ /g, '\u00a0') : esc(V.d)}</span>` : esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
   }
   // who stands behind a door: the foe's own picture, in 3D where 3D is on
   function foePic(id) { const src = live3() && D3.pic ? D3.pic(id, true) : ''; return src ? '<img alt="" src=' + JSON.stringify(src) + '>' : (SPRITES[id] || SPRITES.slime)(); }
@@ -656,7 +656,7 @@
     }
     big = String(big).replace(/\d{5,}/g, m => fmt(+m));
     const tip = `${V.e.name}의 다음 행동: ${sm} ${big}${DD.isAttackIntent(it) ? ' 피해' : ''}`;
-    const tactic = it.tactic ? `<span class="boss-tactic">${it.tactic === 'shield' ? (EN() ? 'SHIELD · 12 block now. Next: opening' : '방패 · 지금 방어 12. 다음 턴 공격 기회') : (EN() ? 'OPENING · direct damage ×1.30. Next: shield' : '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패')}</span>` : '';
+    const tactic = it.tactic ? `<span class="boss-tactic">${it.tactic === 'shield' ? (EN() ? 'SHIELD up. Next turn: opening' : '방패를 올렸어요. 다음 턴이 공격 기회') : (EN() ? 'OPENING · direct damage ×1.30. Next: shield' : '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패')}</span>` : '';
     return `${tactic}<div class="intent ${cls}" id="intent" title="다음 행동" data-tip="${esc(tip)}"><span class="ii">${ic}</span><span class="il"><b>${big}</b><small>${sm}</small></span></div>`;
   }
   function chip(cls, icon, txt, title) { return `<span class="chip ${cls}"${title ? ` title="${esc(title)}" data-tip="${esc(title)}"` : ''}>${icon}${txt}</span>`; }
@@ -1217,8 +1217,8 @@
     const ids = Object.keys(DD.SYN);
     return `<div class="sheet"><h2>조합 도감 ${codexCount()} / ${ids.length}</h2><p>카드와 유물을 함께 모으면 작은 보너스가 켜져요. 처음 켜지면 여기에 적혀요. 못 찾은 조합은 재료 하나만 보여요.</p>
       <div class="achs">${ids.map(k => { const C = DD.SYN[k], on = !!store.codex[k], need = (C.cards || []).concat(C.relics || []);
-        return on ? `<div class="achr on"><i>${UIC.chain}</i><span><b>${esc(C.name)}</b><small>${need.map(x => '「' + esc(itemName(x)) + '」').join(' + ')} · ${esc(DD.itemDesc(S, C))}</small></span></div>`
-          : `<div class="achr"><i>${UIC.lock}</i><span><b>???</b><small>「${esc(itemName(need[0]))}」 + ?</small></span></div>`; }).join('')}</div>
+        return on ? `<div class="achr on"><i>${UIC.chain}</i><span><b>${esc(C.name)}</b><small>${need.map(x => EN() ? esc(I18N.t(itemName(x))) : '「' + esc(itemName(x)) + '」').join(' + ')} · ${esc(DD.itemDesc(S, C))}</small></span></div>`
+          : `<div class="achr"><i>${UIC.lock}</i><span><b>???</b><small>${EN() ? esc(I18N.t(itemName(need[0]))) : '「' + esc(itemName(need[0])) + '」'} + ?</small></span></div>`; }).join('')}</div>
       ${extraCodexHtml()}
       <div class="row2 stay"><button class="btn pri" id="closeCodex">닫기</button></div></div>`;
   }
@@ -1235,7 +1235,7 @@
       <h3>특별한 발견 ${vk.filter(k => store.vars[k]).length} / ${vk.length}</h3>
       <div class="achs">${vk.map(k => { const on = !!store.vars[k];
         return `<div class="achr${on ? ' on' : ''}"><i>${on ? UIC.upgrade : UIC.lock}</i><span><b>${on ? esc(vname(k)) : '???'}</b><small>${on ? parts(vdesc(k).concat(store.vars[k])) : '보상에서 가끔 나와요'}</small></span></div>`; }).join('')}</div>
-      <h3>계절 배지</h3><p class="saveinfo"><span>지금 계절</span> ${sName(sea.id)} · <span>${esc(DD.SEASONS[sea.key].d)}</span><br><span>계절마다 지도 한 판으로 가장 멀리 간 기록이 배지로 남아요.</span></p>
+      <h3 id="seasonHead">계절 배지</h3><p class="saveinfo"><span>지금 계절</span> ${sName(sea.id)} · <span>${esc(DD.SEASONS[sea.key].d)}</span><br><span>계절마다 지도 한 판으로 가장 멀리 간 기록이 배지로 남아요.</span></p>
       <div class="achs">${seas.length ? seas.map(id => `<div class="achr on"><i>${UIC.star || UIC.trophy}</i><span><b>${sName(id)}</b><small>깬 스테이지 ${fmt(store.seasons[id])}</small></span></div>`).join('') : `<div class="achr"><i>${UIC.lock}</i><span><b>아직 없어요</b><small>지도에서 스테이지를 깨면 생겨요</small></span></div>`}</div>`;
   }
   // combos: the first time one turns on it joins the codex. A note shows for new ones, and for known ones that turn on mid-run.
@@ -1335,7 +1335,7 @@
       : `<div class="srun"><p>${store.chainBest ? `최고 기록 <b>${bestId()}</b> ${store.chainBest > STG.length ? '· 지도를 다 깨고 끝없는 탑까지' : `· <span>스테이지 ${store.chainBest}/${STG.length}</span>`}` : '1-1부터 시작해 쓰러질 때까지 이어서 가요. 체력과 카드, 유물이 계속 이어져요.'}</p>
         <p class="bonus">${UIC.upgrade}<span>시작 보너스: ${bt ? '<b>' + esc(bt) + '</b>' : '아직 없어요'}${bonusHint() ? '<br><small>' + esc(bonusHint()) + '</small>' : ''}</span></p>
         ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button>${upgBtnHtml()}</div>`;
-    return `<div class="sheet smap"><div class="chsel"><button class="ib" id="chPrev" aria-label="앞 장"${ch > 1 ? '' : ' disabled'}>‹</button><span><b>${ch}장 · ${esc(C.name)}</b><small>${UIC.star}${chStars(ch)} / 24</small></span><button class="ib" id="chNext" aria-label="다음 장"${ch < NCH ? '' : ' disabled'}>›</button></div>
+    return `<div class="sheet smap"><div class="chsel"><button class="ib" id="chPrev" aria-label="앞 장"${ch > 1 ? '' : ' disabled'}>‹</button><span><b><span class="chn">${EN() ? 'Chapter ' + ch : ch + '장'}</span><span class="chs"> · </span><span>${esc(C.name)}</span></b><small>${UIC.star}${chStars(ch)} / 24</small></span><button class="ib" id="chNext" aria-label="다음 장"${ch < NCH ? '' : ' disabled'}>›</button></div>
       <div class="sfield z${C.zone}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path}</svg>${nodes}</div>
       ${detail}${run}
       <div class="row2"><button class="btn" id="mapClose">닫기</button></div></div>`;
@@ -1996,7 +1996,7 @@
     V = snap();
     buildPlay();
     enterCombat();
-    if (!store.tut && !S.daily && !S.weekly && !S.challenge) at(900, () => coachGo(0));
+    if (!store.tut && !S.daily && !S.weekly && !S.challenge) at(900, () => coachGo(S && S.dice.some(d => d.used) ? 2 : sel >= 0 ? 1 : 0));
   }
   function pickBoon(i) {
     if (mode !== 'boon' || !DD.chooseBoon(S, i)) return;
@@ -2374,7 +2374,7 @@
     if (id === 'giveUpBtn') { if (mode === 'revive') { cancelRevive(); endRun(); } return; }
     if (id === 'closeHelp') { help = false; return renderOverlay(); }
     if (id === 'achBtn') { achOpen = true; return renderOverlay(); }
-    if (id === 'codexBtn' || id === 'seaChip') { codexOpen = true; return renderOverlay(); }
+    if (id === 'codexBtn' || id === 'seaChip') { codexOpen = true; renderOverlay(); if (id === 'seaChip') { const h = $('seasonHead'), sh = h && h.closest('.sheet'); if (sh) sh.scrollTop += h.getBoundingClientRect().top - sh.getBoundingClientRect().top - 14; } return; }
     if (id === 'closeCodex') { codexOpen = false; return renderOverlay(); }
     if (id === 'weekBtn') { weekOpen = true; return renderOverlay(); }
     if (id === 'weekClose') { weekOpen = false; return renderOverlay(); }

@@ -26,7 +26,7 @@
     '첫 주사위를 놓기 전에 다시 굴려 족보를 바꿀 수 있어요.': 'Reroll before placing a die to change this hand.',
     '이번 턴 확정': 'LOCKED THIS TURN',
     '예상 족보': 'PREVIEW',
-    '방패 · 지금 방어 12. 다음 턴 공격 기회': 'SHIELD · 12 block now. Next: opening',
+    '방패를 올렸어요. 다음 턴이 공격 기회': 'SHIELD up. Next turn: opening',
     '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패': 'OPENING · direct damage ×1.30. Next: shield',
 
     '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.': 'No dice can be placed. Reroll or end your turn.',

@@ -1493,3 +1493,25 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 @media (min-width:1700px) and (min-height:900px){.title.t2 .menu{zoom:1.4}}
 /* the start button's edge never touches the present under it */
 .title .menu .gbgift{margin-top:10px}
+
+/* ---------- improvement round 6 ---------- */
+/* the rank on a name plate is dark on gold: the plate's own glow made a smudge of it */
+.pname .tier{text-shadow:none}
+/* a phone on its side: the dice keep the left of the felt and their buttons a column of their own, so no face is ever covered */
+@media (min-width:700px) and (max-height:430px) and (min-height:340px) and (orientation:landscape){
+  #app>.tray .dice{justify-content:flex-start;padding:0 98px 0 4px}
+  #app:has(>.stage)>.tray .die-controls{right:7px;top:auto;bottom:7px;width:92px;flex-direction:column;align-items:stretch;gap:3px}
+  #app:has(>.stage)>.tray .die-controls button{min-height:30px;padding:2px 5px;line-height:1.15;white-space:normal}
+  #app:has(>.stage)>.tray .die-controls #autoPlace{min-height:44px}
+}
+/* upright phones: a gap between the dice and the button under them */
+@media (max-width:600px) and (orientation:portrait){#app>.tray .die-controls{padding-top:6px}#app>.tray .die-controls button{min-height:40px}}
+/* title on a phone's side: the picture is as tall as the window, the menu beside it scrolls by itself */
+@media (min-width:700px) and (max-height:619px) and (min-height:340px) and (orientation:landscape){
+  .title.t2{grid-template-rows:minmax(0,1fr)}
+}
+@media (min-width:700px) and (max-height:430px) and (min-height:340px) and (orientation:landscape){
+  .title.t2 .menu{align-self:stretch}.title.t2 .tic .repeat-goal{display:none}.title.t2 .play{min-height:50px;padding-block:5px}
+  .title.t2 .tic{min-height:44px;gap:2px}.title.t2 .heroes{margin-block:2px}.title.t2 .tchips{margin-bottom:4px}
+}
+@media (max-width:480px){html.lang-en .chsel .chs{display:none}html.lang-en .chsel .chn{display:block}}
