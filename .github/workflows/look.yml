@@ -32,7 +32,9 @@ jobs:
         with:
           node-version: 22
       - name: The other games
-        run: git clone -q https://github.com/minsoo10000/minsoo10000.github.io.git ../site && cd ../site && git checkout -q "$(node -p "require('$GITHUB_WORKSPACE/look/jobs.json').site")"
+        run: |
+          git clone -q https://github.com/minsoo10000/minsoo10000.github.io.git ../site && cd ../site && git checkout -q "$(node -p "require('$GITHUB_WORKSPACE/look/jobs.json').site")"
+          case "${{ matrix.job }}" in base_*) git checkout -q 725a6a6;; esac
       - name: Playwright
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-save playwright@1.63.0
