@@ -2,5 +2,4 @@ console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not s
 AUDIT title {"small":[],"tiny":{},"cut":[],"wide":0}
 AUDIT start {"small":["#liveArrange \"배치\" 44x38","#pause \"잠깐 쉬기\" 95x38"],"tiny":{},"cut":[],"wide":0}
 ["요리사\n12","서빙\n12","화력 0\n25","맛 0\n30","진열대 0\n20","간판 0\n35","발걸음 0\n150","떡볶이\n40"]
-hire locator.click: Timeout 2000ms exceeded.
 out of time
