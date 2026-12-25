@@ -450,6 +450,10 @@
       '<span class="preview-compact">' + esc(compact) + (variant ? ' · ' + esc(variant) : '') + '</span></span>';
   }
 
+  // A hand of six on a phone has room for four short lines a card: there the trait says only what it adds, and the small print
+  // in brackets waits for the wider cards (rewards, codex, a computer).
+  const VAR_SHORT = { keen: ['다음 공격 3', 'next hit 3'], sturdy: ['방어 3', 'block 3'], fresh: ['회복 2', 'heal 2'], lucky: ['굴리기 1', '1 reroll'], bright: ['룬 15%', '15% runes'] };
+  function handDesc(d) { d = EN() ? I18N.t(d) : d; const m = /^(.*?)( \([^)]*\))(.*)$/.exec(d); return m ? esc(m[1]) + '<span class="fine">' + esc(m[2]) + '</span>' + esc(m[3]) : esc(d); }
   function cardHtml(c, i, attr, upgradeNote = '') {
     const C = DD.CARDS[c.id];
     let cls = 'card ' + C.kind;
@@ -459,7 +463,7 @@
       else if (sel >= 0) cls += DD.canPlace(S, sel, i) ? ' ok' : ' no';
     }
     const V = c.vt && DD.VARIANTS[c.vt]; if (V) cls += ' var';
-    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${V && attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Base':'기본'} · </span>` : ''}${esc(DD.cardDesc(S, C, c.lv))}</span>${V ? `<span class="vd">${attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Variant':'특성'} · </span>` : ''}${esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
+    return `<button class="${cls}" ${attr}="${i}" aria-label="${esc(C.name)} 카드"${preview ? ` aria-describedby="placement-preview-${i}"` : ''}><span class="card-engraving" aria-hidden="true">${ICONS[c.id] || ''}</span><span class="ci">${ICONS[c.id] || ''}</span><span class="cb"><span class="nm">${V ? `<span class="vp">${esc(V.name)}</span>` : ''}${esc(C.name)}${lvHtml(c.lv)}</span><span class="cd">${condHtml(C.cond)}</span><span class="ds">${V && attr === 'data-card' ? `<span class="effect-kicker">${EN()?'Base':'기본'} · </span>` : ''}${attr === 'data-card' ? handDesc(DD.cardDesc(S, C, c.lv)) : esc(DD.cardDesc(S, C, c.lv))}</span>${V ? `<span class="vd">${attr === 'data-card' ? `<span class="vd-full"><span class="effect-kicker">${EN()?'Variant':'특성'} · </span>${esc(V.d)}</span><span class="vd-short" aria-hidden="true">${VAR_SHORT[c.vt] ? '+ ' + VAR_SHORT[c.vt][EN() ? 1 : 0] : esc(V.d)}</span>` : esc(V.d)}</span>` : ''}${upgradeNote ? `<span class="vd">${esc(upgradeNote)}</span>` : ''}${preview}</span></button>`;
   }
   // who stands behind a door: the foe's own picture, in 3D where 3D is on
   function foePic(id) { const src = live3() && D3.pic ? D3.pic(id, true) : ''; return src ? '<img alt="" src=' + JSON.stringify(src) + '>' : (SPRITES[id] || SPRITES.slime)(); }
@@ -705,7 +709,7 @@
     const el = $('relics'); if (!el) return;
     const syn = S.syn || [];
     const paired = {}; syn.forEach(k => (DD.SYN[k].relics || []).forEach(r => { paired[r] = paired[r] || k; }));
-    const free = S.stage ? Math.max(0, Math.min(8, DD.relicSlots(S) - S.relics.length)) : 0; // empty relic slots (only a few are drawn)
+    const free = S.stage ? Math.max(0, Math.min(8, DD.relicSlots(S) - S.relics.length, Math.max(1, 12 - S.relics.length - syn.length * 4))) : 0; // empty relic slots (only a few are drawn)
     el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}${paired[r] ? ' paired' : ''}${shiny(r) ? ' shine' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('')
       + '<i class="rslot"></i>'.repeat(free)
       + syn.map(k => `<button class="syn" data-syn="${k}">${UIC.chain}${esc(DD.SYN[k].name)}</button>`).join('');
@@ -912,7 +916,8 @@
     ov.setAttribute('aria-label', heading ? heading.textContent.trim() : (EN() ? 'Game choices' : '게임 선택'));
     if (sh) sh.scrollTop = 0;
     const target = (prior && $(prior)) || ov.querySelector('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href]');
-    if (target && target.focus) { target.focus({ preventScroll: true }); if (target.scrollIntoView) target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    // a fresh sheet opens at its first line; only a redrawn one goes back to the button that was just pressed
+    if (target && target.focus) { target.focus({ preventScroll: true }); if (prior && target.id === prior && target.scrollIntoView) target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     const ar = $('adRes'); if (ar && window.GameAds) GameAds.slot(ar);
   }
   function hideOv() {
@@ -1385,7 +1390,7 @@
     const advice = !cheap ? '' : store.runes >= cheap[2] ? '강화할 수 있어요' : `강화까지 룬 ${fmt(cheap[2] - store.runes)}개 더 필요해요`;
     return `<div class="sheet over sover dossier" style="text-align:center"><small class="plaque">전투 결과</small><div class="over-ic lost">${UIC.skull}</div>
       <h2>${DD.stageName(D.id)}에서 쓰러졌어요</h2>
-      <p>${esc(DD.HEROES[S.hero].name)} · ${esc(C.name)}에서 ${esc(S.e.name)}에게 졌어요. 다음 도전은 1-1부터예요.</p>
+      <p>${esc(DD.HEROES[S.hero].name)} · ${esc(C.name)}에서 ${esc(S.e.name)}에게 졌어요. ${EN() ? '다음 도전은 1-1부터예요.' : '다음 도전은 <span class="nb">1-1부터예요.</span>'}</p>
       <div class="stats"><div><b>${R.n || 0}</b><span>깬 스테이지</span></div><div><b>${fmt(R.runes || 0)}</b><span>얻은 룬</span></div><div><b>${bestId() || '-'}</b><span>최고 기록</span></div></div>
       <div class="mscore"><b>${fmt(R.score || 0)}</b><span>점 · 최고 ${fmt(Math.max(store.mapBest || 0, R.score || 0))}점</span></div>
       ${R.newBest && R.n ? `<div class="near hot">최고 기록이에요!</div>` : R.score > (R.mapBest0 || 0) && R.mapBest0 ? `<div class="near hot">지도 최고 점수예요!</div>` : ''}
