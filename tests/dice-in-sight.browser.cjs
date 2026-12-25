@@ -7,7 +7,11 @@ const server=http.createServer((q,r)=>{if(!/^\/(\?|$)/.test(q.url))return r.writ
 (async()=>{try{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 for(const engine of (process.env.BROWSERS||'chromium,webkit').split(',')){const b=await PW[engine].launch({headless:true});try{
 for(const [w,h,locale] of [[844,340,'ko-KR'],[844,340,'en-US'],[740,360,'en-US'],[390,664,'ko-KR'],[390,664,'en-US'],[375,553,'ko-KR'],[1440,800,'ko-KR']]){const at=engine+' '+w+'x'+h+' '+locale,c=await b.newContext({viewport:{width:w,height:h},locale,reducedMotion:'reduce'});try{
-const p=await c.newPage();await p.goto('http://127.0.0.1:'+server.address().port+'/?flat');
+const p=await c.newPage();// on the site itself the title also carries the way back to the game box: same page, asked for under the site's own name
+if(h<430){const q=await c.newPage();await q.route('**/*',r=>r.request().url().includes('/dice-dungeon/?')?r.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(path.join(__dirname,'../index.html'),'utf8')}):r.abort());await q.goto('http://minsoo10000.github.io/dice-dungeon/?flat');
+const m=await q.evaluate(()=>{const R=(e,text)=>{let o=document.querySelector(e);if(text){const g=document.createRange();g.selectNodeContents(o);o=g;}const r=o.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round);};return {back:R('.gamebox-back'),scene:R('.title .scene'),words:R('.title .logo h1',true),tag:R('.title .logo>*'),last:R('#setBtn'),play:R('#playBtn'),page:document.documentElement.scrollHeight};}),at2=at+' on the site '+JSON.stringify(m),apart=(a,b)=>a[2]<=b[0]||b[2]<=a[0]||a[3]<=b[1]||b[3]<=a[1];
+A.ok(m.back[2]-m.back[0]>=43&&m.back[3]-m.back[1]>=43,at2);A.ok(m.scene[1]>=0&&m.scene[3]<=h+1,at2);A.ok(m.last[3]<=h+1,at2);A.ok(m.page<=h+1,at2+' the page itself does not scroll');for(const k of ['words','tag','play'])A.ok(apart(m.back,m[k]),at2+' '+k);await q.close();}
+await p.goto('http://127.0.0.1:'+server.address().port+'/?flat');
 if(h<430){const s=await p.locator('.title .scene').boundingBox();A.ok(s.y>=0&&s.y+s.height<=h+1,at+': the title picture is whole '+JSON.stringify(s));}
 for(const [door,what,most] of [['#mapBtn','.chsel b',56],['#achBtn','#closeAch',90]]){await p.locator(door).click();const r=await p.locator(what).boundingBox();A.ok(r.height<=most&&r.y+r.height<=h+1,at+': '+what+' '+JSON.stringify(r));await p.reload();}
 await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S?.phase==='turn'&&!DDUI.state().busy);
