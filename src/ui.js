@@ -971,7 +971,8 @@
   }
   function unchangedUpgradeNote(c) {
     if (c.lv >= DD.capLv(S)) return EN() ? 'Maximum level for this mode. No upgrade cost is spent.' : '이 모드의 최대 강화예요. 강화 비용을 쓰지 않아요.';
-    return c.id === 'leech' && c.lv >= 2
+    // only the older rules stop here: leech grows by 1 a level on today's map, and so does Bulwark Charge by 2
+    return c.id === 'leech' && c.lv >= 2 && !DD.b3(S) || c.id === 'bastion' && c.lv >= 3 && !(S.stage && S.stage.wall === 1)
       ? (EN() ? 'Next level: base effect unchanged' : '다음 레벨: 카드 자체 효과 그대로') : '';
   }
   function pickerSheet() {
@@ -1962,7 +1963,7 @@
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 3, tactics: 1, routes: 1, vigor: 1 });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 3, tactics: 1, routes: 1, vigor: 1, wall: 1 });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });

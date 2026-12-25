@@ -42,7 +42,7 @@ function sameKeys(where, ko, en) {
 const call = (where, f, ...a) => { try { return typeof f === 'function' ? f(...a) : bad(`${where}: not a function`); } catch (e) { bad(`${where}: threw ${e.message}`); } };
 
 // tables
-const TOP = ['cond', 'cards', 'heroes', 'relics', 'enemies', 'traits', 'zones', 'rooms', 'syn', 'hands', 'muts', 'events', 'boons', 'chapters', 'goals', 'tower', 'upg', 'misc', 'vars', 'shine', 'seasons', 'cards3', 'relics3', 'syn3', 'perks3'];
+const TOP = ['cond', 'cards', 'cardsw', 'heroes', 'relics', 'enemies', 'traits', 'zones', 'rooms', 'syn', 'hands', 'muts', 'events', 'boons', 'chapters', 'goals', 'tower', 'upg', 'misc', 'vars', 'shine', 'seasons', 'cards3', 'relics3', 'syn3', 'perks3'];
 Object.keys(EN).filter(k => !TOP.includes(k)).forEach(k => bad(`DD_EN.${k}: unknown table`));
 TOP.filter(k => !(k in EN)).forEach(k => bad(`DD_EN.${k}: missing table`));
 
@@ -69,6 +69,7 @@ sameKeys('heroes', DD.HEROES, EN.heroes).forEach(id => {
 
 // the map's balance 3 words
 const only = (o, k) => Object.fromEntries(Object.keys(o).filter(id => o[id][k]).map(id => [id, 1]));
+sameKeys('cardsw', only(DD.CARDS, 'dw'), EN.cardsw).forEach(id => { for (const lv of [1, 2, 3, 9]) text(`cardsw.${id}(${lv})`, EN.cardsw[id](lv), DD.CARDS[id].dw(lv)); });
 sameKeys('cards3', only(DD.CARDS, 'd3'), EN.cards3).forEach(id => { for (const lv of [1, 2, 3, 9]) text(`cards3.${id}(${lv})`, EN.cards3[id](lv), DD.CARDS[id].d3(lv)); });
 sameKeys('relics3', only(DD.RELICS, 'd3'), EN.relics3).forEach(id => text(`relics3.${id}`, EN.relics3[id], DD.RELICS[id].d3));
 sameKeys('syn3', only(DD.SYN, 'd3'), EN.syn3).forEach(id => text(`syn3.${id}`, EN.syn3[id], DD.SYN[id].d3));

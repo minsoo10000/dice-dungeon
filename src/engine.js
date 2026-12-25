@@ -42,8 +42,8 @@
     frost:   { name: '서리', kind: 'util', cond: 'even', desc: lv => `적 약화 ${lv}턴 (적 공격 −40%)`, fx: (s, v, lv) => { const n = b3(s) ? 1 : lv; s.e.weak += n; ev(s, 'weak', n); if (b3(s) && lv > 1) guard(s, (lv - 1) * 3); } },
     bolt:    { name: '번개', kind: 'atk', cond: 'odd', desc: lv => `방어 무시 눈+${lv * 2} 피해`, fx: (s, v, lv) => hit(s, v + lv * 2 + (s.chain > 0 && sy(s, 'thunder') ? 4 : 0), true) },
     rewind:  { name: '되감기', kind: 'util', cond: 'low', desc: lv => `다시 굴리기 +${lv}, 방어 ${lv * 2}`, fx: (s, v, lv) => { s.rerolls += lv; guard(s, b3(s) ? 2 + lv * 3 : lv * 2); ev(s, 'reroll+', lv); } },
-    aegis:   { name: '수호 문장', kind: 'def', cond: 'any', desc: lv => `눈만큼 방어, 6이면 ${12 + lv * 3}`, fx: (s, v, lv, raw) => guard(s, raw === 6 ? 12 + lv * 3 : v + (lv - 1)) },
-    hammer:  { name: '망치질', kind: 'atk', cond: 'high', desc: lv => `눈 피해 + 적 방어 모두 부숨`, fx: (s, v, lv) => { if (s.e.block) ev(s, 'break', s.e.block); s.e.block = 0; hit(s, v + (lv - 1) * 2); } },
+    aegis:   { name: '수호 문장', kind: 'def', cond: 'any', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) : ''}만큼 방어, 6이면 ${12 + lv * 3}`, fx: (s, v, lv, raw) => guard(s, raw === 6 ? 12 + lv * 3 : v + (lv - 1)) },
+    hammer:  { name: '망치질', kind: 'atk', cond: 'high', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) * 2 : ''} 피해, 적 방어 모두 부숨`, fx: (s, v, lv) => { if (s.e.block) ev(s, 'break', s.e.block); s.e.block = 0; hit(s, v + (lv - 1) * 2); } },
     mirror:  { name: '거울 방패', kind: 'def', cond: 'even', desc: lv => `눈만큼 방어, 적 공격 의도면 ${lv + 1}배`, fx: (s, v, lv) => guard(s, b3(s) ? (isAttackIntent(s.e.intent) ? v * 2 : v) + (lv - 1) * 3 : isAttackIntent(s.e.intent) ? v * (lv + 1) : v) },
     gamble:  { name: '도박꾼', kind: 'atk', cond: 'any', desc: lv => `5~6이면 눈×3${lv > 1 ? ' +' + (lv - 1) * 3 : ''}, 아니면 눈÷2 피해`, fx: (s, v, lv, raw) => hit(s, raw >= 5 ? v * 3 + (lv - 1) * 3 : Math.ceil(v / 2)) },
     tonic:   { name: '강장제', kind: 'heal', cond: 'odd', desc: lv => `체력 ${lv + 1} 회복, 방어 ${lv + 1}`, fx: (s, v, lv) => { heal(s, hp3(s, lv + 1)); guard(s, b3(s) ? 3 + lv * 2 : lv + 1); } },
@@ -53,7 +53,7 @@
     order:   { name: '순서의 검', kind: 'atk', cond: 'any', desc: lv => `눈 피해, 연계마다 +${2 + lv}`, fx: (s, v, lv) => hit(s, v + s.chain * (2 + lv)) },
     flurry:  { name: '연타', kind: 'atk', cond: 'low', desc: lv => `눈+${lv} 피해, 연계 중이면 한 번 더`, fx: (s, v, lv) => { const n = b3(s) ? v + 1 + lv * 2 : v + lv; hit(s, n); if (s.chain > 0 && s.e.hp > 0) hit(s, n); } },
     midas:   { name: '황금 손', kind: 'util', cond: 'six', desc: lv => `골드 +${10 + lv * 5}, ${3 + lv * 3} 피해`, fx: (s, v, lv) => { if (b3(s)) { hit(s, 8 + lv * 5); s.rerolls += 1; ev(s, 'reroll+', 1); return; } gainGold(s, 10 + lv * 5 + (sy(s, 'goldrush') ? 10 : 0)); hit(s, 3 + lv * 3); } },
-    bastion: { name: '방벽 돌격', kind: 'atk', cond: 'high', desc: lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv === 2 ? ' +2' : ''}`, fx: (s, v, lv) => hit(s, v + (lv >= 3 || sy(s, 'phalanx') ? s.p.block : Math.floor(s.p.block / 2)) + (lv === 2 ? 2 : 0)) },
+    bastion: { name: '방벽 돌격', kind: 'atk', cond: 'high', desc: lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv === 2 ? ' +2' : ''}`, fx: (s, v, lv) => hit(s, v + (lv >= 3 || sy(s, 'phalanx') ? s.p.block : Math.floor(s.p.block / 2)) + (wallUp(s) ? (lv - 1) * 2 : lv === 2 ? 2 : 0)) },
     // new in v4: earned through achievements (see LOCKED_CARDS)
     quake:   { name: '지진', kind: 'atk', cond: 'high', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) * 2 : ''} 피해, 적 약화 1턴`, fx: (s, v, lv) => { hit(s, v + (lv - 1) * 2); if (s.e.hp <= 0) return; if (b3(s)) { const it = s.e.intent; if (isAttackIntent(it)) { it.v = Math.max(1, Math.floor(it.v * 0.8)); ev(s, 'dull', 20); } } else { s.e.weak += 1; ev(s, 'weak', 1); } } },
     venom:   { name: '맹독', kind: 'atk', cond: 'even', desc: lv => `적에게 걸린 독만큼 독 추가${lv > 1 ? ' +' + (lv - 1) * 2 : ''} (최소 ${2 + lv})`, fx: (s, v, lv) => poisonE(s, Math.max(2 + lv, s.e.poison + (lv - 1) * 2), s.e.poison <= 0) },
@@ -201,7 +201,10 @@
   HEROES.guardian.p3 = '전투를 시작할 때 최대 체력의 8%만큼 방어'; HEROES.gambler.p3 = '턴마다 다시 굴리기 +1, 공격 피해 +12%'; HEROES.alchemist.p3 = '독을 걸 때마다 +2';
   // the words for the rules in play: the map (and the menus around it) uses balance 3; the 10-floor run and older map saves keep theirs
   const words3 = s => !s || b3(s);
-  const cardDesc = (s, C, lv) => (C.d3 && words3(s) ? C.d3 : C.desc)(lv);
+  // Bulwark Charge used to stop growing at level 3, where the 10-floor run ends. Map runs started with `wall` keep growing it (+2 a level);
+  // older saves and shared codes do not have the flag and play exactly as before.
+  CARDS.bastion.dw = lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`;
+  const cardDesc = (s, C, lv) => (C.dw && (!s || wallUp(s)) ? C.dw : C.d3 && words3(s) ? C.d3 : C.desc)(lv);
   const itemDesc = (s, R) => (R.d3 && words3(s) ? R.d3 : R.desc);
   const heroPerk = (s, H) => (H.p3 && words3(s) ? H.p3 : H.perk);
   // the number an enemy trait really has in this fight
@@ -311,6 +314,7 @@
   // outgrew the rest are held back, the weak ones do more, and enemy strength follows one smooth line (see MAP3).
   // Balance 1 and 2 (older saves and share codes) keep every old number.
   function b3(s) { return !!(s.stage && s.stage.balance === 3); }
+  function wallUp(s) { return !!(s.stage && s.stage.wall === 1); }
   function hp3(s, v) { return b3(s) ? Math.max(1, Math.round(v * s.p.maxHp / 50)) : v; }
   function dead(s) {
     if (s.p.hp > 0) return false;
@@ -872,6 +876,7 @@
       if (s.stage && s.stage.routes !== undefined && (s.stage.routes !== 1 || (s.stage.route != null && s.stage.route !== 0 && s.stage.route !== 1))) return null;
       if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;
       if (s.stage && s.stage.vigor !== undefined && s.stage.vigor !== 1) return null;
+      if (s.stage && s.stage.wall !== undefined && s.stage.wall !== 1) return null;
       if (s.stage && s.stage.balance !== undefined && !mapBalanced(s.stage.balance)) return null;
       if (s.stage) { s.stage.hl = s.stage.hl || {}; s.stage.hc = s.stage.hc || {}; } // runs saved before round 10
       s.events = []; s.rng = rng(s.seed); s.rng.setState(o.rngState);
@@ -1193,6 +1198,7 @@
     if (opts.tactics === 1) s.stage.tactics = 1;
     if (opts.routes === 1) s.stage.routes = 1;
     if (opts.vigor === 1) s.stage.vigor = 1;
+    if (opts.wall === 1) s.stage.wall = 1;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
     if (bonus.ups > 64) s.cards.forEach((c, j) => { c.lv = fin(c.lv + Math.floor((bonus.ups - 64) / s.cards.length) + (j < (bonus.ups - 64) % s.cards.length ? 1 : 0)); });
@@ -1214,18 +1220,19 @@
     if (st.routes !== undefined && st.routes !== 1) return null;
     if (st.tactics !== undefined && st.tactics !== 1) return null;
     if (st.vigor !== undefined && st.vigor !== 1) return null;
+    if (st.wall !== undefined && st.wall !== 1) return null;
     if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0 || (st.balance !== undefined && !mapBalanced(st.balance))) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '') + (st.routes === 1 ? '.r1' : '') + (st.vigor === 1 ? '.v1' : '');
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '') + (st.routes === 1 ? '.r1' : '') + (st.vigor === 1 ? '.v1' : '') + (st.wall === 1 ? '.w1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([123]))?(\.t1)?(\.r1)?(\.v1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([123]))?(\.t1)?(\.r1)?(\.v1)?(\.w1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined, routes: p[6] ? 1 : undefined, vigor: p[7] ? 1 : undefined });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined, routes: p[6] ? 1 : undefined, vigor: p[7] ? 1 : undefined, wall: p[8] ? 1 : undefined });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {
