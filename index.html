@@ -1525,12 +1525,13 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 .pname .tier{text-shadow:none}
 /* a phone on its side: the dice keep the left of the felt and their buttons a column of their own, so no face is ever covered */
 @media (min-width:700px) and (max-height:430px) and (min-height:340px) and (orientation:landscape){
-  #app>.tray .dice{justify-content:flex-start;padding:0 98px 0 4px}
+  #app>.tray .dice{padding:0 98px 0 4px}
   #app:has(>.stage)>.tray .die-controls{right:7px;top:auto;bottom:7px;width:92px;flex-direction:column;align-items:stretch;gap:3px}
   #app:has(>.stage)>.tray .die-controls button{min-height:30px;padding:2px 5px;line-height:1.15;white-space:normal}
   #app:has(>.stage)>.tray .die-controls #autoPlace{min-height:44px}
 }
 /* upright phones: a gap between the dice and the button under them */
+@media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card .cd:has(.mini){margin-bottom:2px}}
 @media (max-width:600px) and (orientation:portrait){#app>.tray .die-controls{padding-top:6px}#app>.tray .die-controls button{min-height:40px}}
 /* title on a phone's side: the picture is as tall as the window, the menu beside it scrolls by itself */
 @media (min-width:700px) and (max-height:619px) and (min-height:340px) and (orientation:landscape){
@@ -4963,7 +4964,9 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     // the frame that was asked for is always drawn, even when it comes late: on a slow device the first frame after a kick can land
     // after `until`, and skipping it left the tray without its canvas (and the flat dice hidden under html.d3) until the next change
     var box = doc.getElementById('dice'), tr = box && box.closest('.tray'); if (!D3.on || !tr) { trayGoing = false; return; } if (now > until) trayGoing = false; else root.requestAnimationFrame(roll);
-    var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; var c = T.camera, D = H0 / 2 / Math.tan(8 * Math.PI / 180) / 50; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
+    var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0;
+      // the eye stands back in step with the wider side: beside a low, wide tray it was so near that the outer dice leaned over and into each other
+      var D = Math.max(H0 * 3.56, W0 * 2) / 50; T.camera.fov = 2 * Math.atan(H0 / 100 / D) * 180 / Math.PI; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
     T.begin(.016); var css = root.getComputedStyle(box), ink = css.getPropertyValue('--p2').trim() || '#2a2030', skin = css.getPropertyValue('--d2').trim() || '#fff4de', Q = T.quads, sx = (R.width || W0) / W0;
     if (!/^#[0-9a-f]{3,8}$/i.test(skin)) skin = '#fff4de'; if (!/^#[0-9a-f]{3,8}$/i.test(ink)) ink = '#2a2030';
     Array.prototype.forEach.call(box.children, function (el, i) {
