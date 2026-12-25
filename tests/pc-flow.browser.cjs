@@ -34,7 +34,8 @@ async function check(browser, width, height, locale) {
     await page.goto(home);
     if (width >= 1000) {
       const back = await box('#hubLink'), play = await box('#playBtn'), settings = await box('#setBtn');
-      assert.ok(back.height >= 40 && back.height <= 56);
+      const grown = await page.evaluate(() => { const e = document.querySelector('#hubLink'); return e.getBoundingClientRect().height / e.offsetHeight; }); // a big monitor shows the whole page larger
+      assert.ok(back.height >= 40 && back.height <= 56 * grown && grown < 1.4, JSON.stringify({ back, grown }));
       assert.ok(play.y > back.y + back.height && settings.y + settings.height <= height);
       assert.ok((await box('.scene')).x < play.x);
     }
