@@ -2651,12 +2651,12 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       opts: s => [{ t: '굴린다 · 1~2 체력 −8, 3~4 골드 +40, 5~6 유물', ok: true }, { t: '지나간다', ok: true }],
       pick: (s, i) => {
         if (i !== 0) return '주사위를 두고 지나갔어요.';
-        const r = 1 + s.rng.int(6); s.event.roll = r;
-        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}이 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
-        if (r <= 4) { gainGold(s, 40); return `${r}이 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
+        const r = 1 + s.rng.int(6), IGA = ['', '이', '가', '이', '가', '가', '이']; s.event.roll = r;   // 1이, 2가, 3이 …
+        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}${IGA[r]} 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
+        if (r <= 4) { gainGold(s, 40); return `${r}${IGA[r]} 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
         const rp = Object.keys(RELICS).filter(x => !s.relics.includes(x));
-        if (!rp.length) { gainGold(s, 60); return `${r}이 나왔어요. 골드 60을 얻었어요.`; }
-        const id = s.rng.pick(rp); addRelic(s, id); return `${r}이 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
+        if (!rp.length) { gainGold(s, 60); return `${r}${IGA[r]} 나왔어요. 골드 60을 얻었어요.`; }
+        const id = s.rng.pick(rp); addRelic(s, id); return `${r}${IGA[r]} 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
       } },
     altar: { name: '피의 제단', text: '붉은 제단이 조용히 맥박처럼 빛나요.',
       opts: s => [{ t: '체력 7을 바쳐 카드 둘을 강화', ok: s.p.hp > 7 && altarHasTwoUpgrades(s) }, { t: '지나간다', ok: true }],
@@ -3617,10 +3617,10 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   const RESULT_RX = {
     fate: [
       [/^주사위를 두고 지나갔어요\.$/, () => R('fate').skip],
-      [new RegExp('^' + N + '이 나왔어요\\. 주사위가 굴러와 체력 8을 잃었어요\\.$'), m => R('fate').hurt(+m[1])],
-      [new RegExp('^' + N + '이 나왔어요\\. 바닥에서 골드 40을 찾았어요\\.$'), m => R('fate').gold(+m[1])],
-      [new RegExp('^' + N + '이 나왔어요\\. 골드 60을 얻었어요\\.$'), m => R('fate').gold60(+m[1])],
-      [new RegExp('^' + N + '이 나왔어요! 유물 「(.+)」을 얻었어요\\.$'), m => R('fate').relic(+m[1], relic(m[2]))],
+      [new RegExp('^' + N + '(?:이|가) 나왔어요\\. 주사위가 굴러와 체력 8을 잃었어요\\.$'), m => R('fate').hurt(+m[1])],
+      [new RegExp('^' + N + '(?:이|가) 나왔어요\\. 바닥에서 골드 40을 찾았어요\\.$'), m => R('fate').gold(+m[1])],
+      [new RegExp('^' + N + '(?:이|가) 나왔어요\\. 골드 60을 얻었어요\\.$'), m => R('fate').gold60(+m[1])],
+      [new RegExp('^' + N + '(?:이|가) 나왔어요! 유물 「(.+)」을 얻었어요\\.$'), m => R('fate').relic(+m[1], relic(m[2]))],
     ],
     altar: [
       [/^제단을 지나쳤어요\.$/, () => R('altar').skip],
@@ -3927,7 +3927,8 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     '{0} 카드에 놓을 수 있어요.': 'You can drop it on a glowing card.',
     '같은 주사위를 한 번 더 누르면 잠가요.': 'Tap the same die again to lock it.',
     '{0} 카드에 놓거나, 한 번 더 눌러 잠그세요': 'Drop it on a glowing card, or tap it again to lock it',
-    '방금 {0}을 놓았어요. {1}이나 {2}을 이어 놓으면 연계로 효과가 커져요.': 'You just played a {0}. Play a {1} or {2} next to build a chain and boost the effect.',
+    '방금 놓은 눈: {0}. 이어서 {1} 또는 {2} 주사위를 놓으면 연계로 효과가 커져요.': 'You just played a {0}. Play a {1} or {2} next to build a chain and boost the effect.',
+    '방금 놓은 눈: {0}. 같은 눈을 이어 놓으면 연계로 효과가 커져요.': 'You just played a {0}. Play another one next to build a chain and boost the effect.',
     '건너뛰기': 'Skip',
     '공격': 'Attack',
     '보조': 'Utility',
@@ -6365,7 +6366,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       if (S.lastV != null && S.dice.some((d, di) => DD.chainFor(S, d.v) && S.cards.some((c, ci) => DD.canPlace(S, di, ci)))) t = '같은 눈이나 다음 눈을 이어 놓으면 연계 효과가 커져요.';
       else if (S.floor === 1 && S.turn <= 2) t = sel < 0 ? '주사위를 눌러 고른 뒤 카드를 누르세요. 끌어다 놓아도 돼요.' : '빛나는 카드에 놓을 수 있어요. 같은 주사위를 한 번 더 누르면 잠가요.';
       else if (sel >= 0) t = '빛나는 카드에 놓거나, 한 번 더 눌러 잠그세요';
-      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = `방금 ${S.lastV}을 놓았어요. ${S.lastV}이나 ${Math.min(6, S.lastV + 1)}을 이어 놓으면 연계로 효과가 커져요.`;
+      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = S.lastV < 6 ? `방금 놓은 눈: ${S.lastV}. 이어서 ${S.lastV} 또는 ${S.lastV + 1} 주사위를 놓으면 연계로 효과가 커져요.` : `방금 놓은 눈: ${S.lastV}. 같은 눈을 이어 놓으면 연계로 효과가 커져요.`;
       const playable = S.dice.some((d, di) => S.cards.some((c, ci) => DD.canPlace(S, di, ci)));
       const canRoll = S.cards.some(c => !c.used) && S.rerolls > 0 && S.dice.some(d => !d.used && !d.lock && !d.seal);
       if (!playable) t = canRoll ? '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.' : '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.';
