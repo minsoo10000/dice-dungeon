@@ -3,7 +3,7 @@ AUDIT shop0 {"small":["button.buy \"빛 조각 8 필요\" 107x36","button.buy \"
 AUDIT guide {"small":[],"tiny":{},"cut":[],"wide":0}
 AUDIT map {"small":[],"tiny":{"11.0":["☆☆☆","☆☆☆","☆☆☆","☆☆☆","☆☆☆","☆☆☆","☆☆☆","☆☆☆","☆☆☆","☆☆☆"]},"cut":[],"wide":0}
 AUDIT settings {"small":["button.on \"한국어\" 60x36","button \"English\" 67x36","#sSound \"소리\" 50x28","#sMusic \"음악\" 50x28","#sDmg \"피해 숫자 보기\" 50x28","#sShake \"화면 흔들림\" 50x28","#sAuto \"웨이브 자동 시작\" 50x28"],"tiny":{},"cut":[],"wide":0}
-AUDIT late {"small":["button.foe.twist.boss \"보스\" 42x23","button.foe \"×8\" 51x30","button.foe.new \"×1\" 51x30","button.foe.more \"+1\" 25x21","summary \"안내\" 44x34"],"tiny":{"11.0":["★2","9번 뒤 ★2 보장","12초 뒤 자동"]},"cut":[],"wide":0}
+AUDIT late {"small":["button.foe.twist \"떼 지어\" 57x23","button.foe \"×21\" 58x30","button.foe \"×6\" 51x30"],"tiny":{"11.0":["★2","이번엔 ★2 보장!"]},"cut":[],"wide":0}
 AUDIT kup {"small":[],"tiny":{"11.0":["강화","강화","별똥비 · 여왕벌 · 얼음 감옥"]},"cut":[],"wide":0}
 AUDIT end {"small":[],"tiny":{"11.0":["원정 기록"]},"cut":[],"wide":0}
 AUDIT shop {"small":["button.buy \"강화 · 8\" 69x36","button.buy \"강화 · 8\" 69x36","button.buy \"강화 · 8\" 69x36","button.buy \"강화 · 8\" 69x36","button.buy \"강화 · 8\" 69x36","button.buy \"강화 · 8\" 69x36"],"tiny":{},"cut":[],"wide":0}
