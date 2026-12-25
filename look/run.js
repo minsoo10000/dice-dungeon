@@ -27,10 +27,13 @@ const lines = [], log = (...a) => { const s = a.map(x => typeof x === 'string' ?
       const w = document.createTreeWalker(document.body, 4); let t; while (t = w.nextNode()) { const s = t.nodeValue.trim(), e = t.parentElement; if (!s || !e || /SCRIPT|STYLE/.test(e.tagName) || !vis(e)) continue; const f = parseFloat(getComputedStyle(e).fontSize); if (f < 12) (tiny[f.toFixed(1)] = tiny[f.toFixed(1)] || []).push(s.slice(0, 24)); if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible' && e.clientWidth) cut.push(nm(e)); }
       return { small, tiny, cut, wide: document.documentElement.scrollWidth > innerWidth ? document.documentElement.scrollWidth : 0 };
     }).then(r => log('AUDIT', name, r)).catch(e => log('audit failed', name, e.message.slice(0, 200))),
-    tap: async (p, sel, o = {}) => { try { await p.tap(sel, { timeout: o.timeout || 5000 }); return true; } catch (e) { log('tap failed', sel, e.message.split('\n')[0].slice(0, 160)); return false; } },
+    // a finger at the middle of the thing; false when it is not there to press
+    tap: async (p, sel) => { const b = await p.evaluate(s => { const e = [...document.querySelectorAll(s)].find(e => { const r = e.getBoundingClientRect(); return r.width && r.height && getComputedStyle(e).visibility !== 'hidden'; }); if (!e) return null; let r = e.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) { e.scrollIntoView({ block: 'center' }); r = e.getBoundingClientRect(); } const x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return { x, y, off: !!e.disabled, hit: !!t && (e.contains(t) || t.contains(e)), on: t ? (t.id || t.className || t.tagName) + '' : '' }; }, sel); if (!b) { log('no', sel); return false; } if (!b.hit) log('covered', sel, 'by', b.on); if (b.off) log('disabled', sel); await p.mouse.click(b.x, b.y); return b.hit && !b.off; },
+    left: () => 330 - process.uptime(),
     webkit
   };
   const base2 = job.replace(/_.*/, ''), arg = job.includes('_') ? job.replace(/^[^_]*_/, '') : '';
   try { await require('./s/' + base2 + '.js')(K, arg); log('done'); } catch (e) { log('FAILED', e.stack); }
   if (browser) await browser.close(); srv.close(); process.exit(0);
 })();
+setTimeout(() => { log('out of time'); process.exit(0); }, 420000);
