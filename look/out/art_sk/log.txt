@@ -1,0 +1,3 @@
+console.warning Service Worker registration blocked by Playwright
+console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+out of time

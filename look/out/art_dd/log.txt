@@ -1,0 +1,4 @@
+console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+console.warning Service Worker registration blocked by Playwright
+COST a {"DD3":{"calls":37,"tris":121775,"geo":21,"tex":15,"quads":76,"tier":0,"ms":179.1,"px":"748x448"}}
+done
