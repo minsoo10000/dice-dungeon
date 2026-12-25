@@ -1,0 +1,11 @@
+console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+AUDIT title {"small":["summary \"임무 · 3\" 332x21"],"tiny":{},"cut":[],"wide":0}
+tap failed #btnPlay page.tap: Timeout 3000ms exceeded.
+AUDIT start {"small":[],"tiny":{"11.5":["🎯 6발 안에 판 깨기 · 🍬23"],"10.0":["모두 깨야 통과 · 바닥에 남은 벽돌도 노리"],"11.0":["손가락을 끌어 조준하고 놓으면 발사해요"]},"cut":[],"wide":0}
+AUDIT later {"small":[],"tiny":{"11.5":["🎯 6발 안에 판 깨기 · 🍬23"],"10.0":["3번 맞힘 · 피해 3"],"11.0":["손가락을 끌어 조준하고 놓으면 발사해요"]},"cut":[],"wide":0}
+tap failed #btnPause page.tap: Timeout 3000ms exceeded.
+tap failed #btnGiveUp page.tap: Timeout 3000ms exceeded.
+AUDIT result {"small":[],"tiny":{},"cut":[],"wide":0}
+tap failed #btnResShop page.tap: Timeout 3000ms exceeded.
+AUDIT shop {"small":[],"tiny":{},"cut":[],"wide":0}
+done

@@ -1,0 +1,23 @@
+console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+console.warning Service Worker registration blocked by Playwright
+AUDIT title {"small":["#seaChip \"겨울\" 67x30"],"tiny":{"11.0":["던전 원정 기록"],"11.5":["지도","오늘의 판","이번 주","업적","도감","하는 법","설정"],"10.0":["모두 같은 주사위","유리 대포"],"10.5":["0/18","0/18"]},"cut":[],"wide":0}
+title ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정"]
+x /모험|시작|Start|Play|출발/locator.tap: Timeout 3000ms exceeded.
+step1 ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정","#closeCodex:닫기"]
+AUDIT step1 {"small":[],"tiny":{},"cut":[],"wide":0}
+x /시작|출발|확인|계속|전투|고르기|다음|굴리|턴 끝|Start|Next|Continue|Roll|End/locator.tap: Timeout 3000ms exceeded.
+step2 ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정","#closeCodex:닫기"]
+x /시작|출발|확인|계속|전투|고르기|다음|굴리|턴 끝|Start|Next|Continue|Roll|End/locator.tap: Timeout 3000ms exceeded.
+step3 ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정","#closeCodex:닫기"]
+x /시작|출발|확인|계속|전투|고르기|다음|굴리|턴 끝|Start|Next|Continue|Roll|End/locator.tap: Timeout 3000ms exceeded.
+step4 ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정","#closeCodex:닫기"]
+x /시작|출발|확인|계속|전투|고르기|다음|굴리|턴 끝|Start|Next|Continue|Roll|End/locator.tap: Timeout 3000ms exceeded.
+step5 ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정","#closeCodex:닫기"]
+x /시작|출발|확인|계속|전투|고르기|다음|굴리|턴 끝|Start|Next|Continue|Roll|End/locator.tap: Timeout 3000ms exceeded.
+step6 ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정","#closeCodex:닫기"]
+x /시작|출발|확인|계속|전투|고르기|다음|굴리|턴 끝|Start|Next|Continue|Roll|End/locator.tap: Timeout 3000ms exceeded.
+step7 ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정","#closeCodex:닫기"]
+x /시작|출발|확인|계속|전투|고르기|다음|굴리|턴 끝|Start|Next|Continue|Roll|End/locator.tap: Timeout 3000ms exceeded.
+step8 ["#seaChip:겨울","#playBtn:시작하기 주사위를 카드에 놓고 연계로 강하게","hpick on:모험가","hpick locked:","hpick locked:","hpick locked:","#mapBtn:지도","#dailyBtn:오늘의 판 모두 같은 주사위","#weekBtn:이번 주 유리 대포","#achBtn:0/18 업적","#codexBtn:0/18 도감","#helpBtn:하는 법","#setBtn:설정","#closeCodex:닫기"]
+AUDIT last {"small":[],"tiny":{},"cut":[],"wide":0}
+done
