@@ -188,7 +188,7 @@
     '별 {0}개 더 모으면 최대 체력 +{1}': '{0} more stars for +{1} max HP',
     '{0}장 보스를 처음 쓰러뜨리면 카드 강화 하나 더': 'Beat the Chapter {0} boss for the first time for one more card upgrade',
     '{0}장 보스를 처음 쓰러뜨리면 유물 하나 더': 'Beat the Chapter {0} boss for the first time for one more relic',
-    '도전 시작': 'Start the run',
+    '도전 시작': 'Start',
     '강화 ·': 'Upgrades ·',
     '강화': 'Upgrades',
     '보스': 'Boss',
