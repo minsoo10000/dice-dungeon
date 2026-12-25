@@ -1488,5 +1488,8 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 .chsel b{text-wrap:balance}
 @media (max-width:480px){html.lang-en .chsel b{font-size:18px;line-height:1.15}}
 /* a wide screen: the way in is as big as the scene beside it */
-@media (min-width:1280px) and (min-height:700px){.title.t2 .menu{zoom:1.22}}
+@media (min-width:1280px) and (min-height:700px){.title.t2 .menu{zoom:1.1}}
+@media (min-width:1280px) and (min-height:860px){.title.t2 .menu{zoom:1.22}}
 @media (min-width:1700px) and (min-height:900px){.title.t2 .menu{zoom:1.4}}
+/* the start button's edge never touches the present under it */
+.title .menu .gbgift{margin-top:10px}
