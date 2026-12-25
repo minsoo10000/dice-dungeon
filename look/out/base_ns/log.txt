@@ -1,0 +1,3 @@
+console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+COST a {"NST3":{"calls":54,"tris":182781,"geo":36,"tex":19,"quads":69,"tier":0,"ms":233.7,"px":"744x668"}}
+done
