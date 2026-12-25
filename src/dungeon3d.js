@@ -151,6 +151,8 @@
     if (el.classList.contains('warded') && act !== 'dead') { u.ward = Math.min(1, (u.ward || 0) + dt * 4); k = u.ward; Q.face(1, x, 1.12 * s, z + .6, 1.25 * s * k, '#7accff', .75 * k, .05, 1, 1.2 * s * k); Q.face(0, x, 1.05 * s, z + .5, 1.5 * s * k, '#4aa8ff', .2 * k); Q.flat(1, x, .07, z, 1.2 * s * k, '#9adcff', .7, .07, 1, .55 * s * k); } else u.ward = 0;
     if (el.classList.contains('boss')) Q.flat(1, x, .07, z, 1.45 * s, '#ff6a4a', .5, .05, 1, .66 * s); if (id === 'wisp') Q.glow(x, .95 * s + y, z - .3, 1.5 * s, '#5ac0ff', .45);
   }
+  // where the page is enlarged for a tablet or a big monitor, the picture is drawn that much finer, so it stays sharp
+  function dense(sc, el) { var w = el.offsetWidth, z = w ? el.getBoundingClientRect().width / w : 1; if (sc.dpr0 == null) sc.dpr0 = sc.dprMax; if (sc.dpr0) sc.dprMax = Math.min(2, sc.dpr0 * (z > 1.1 && z < 2 ? z : 1)); }
   function presentScene(bg) {
     // Present the completed GPU frame in the same DOM layer as the room; separate WebGL layers can be lost below the battle HUD.
     if (!scenePicture) { scenePicture = doc.createElement("canvas"); scenePicture.className = "d3-scene-picture"; scenePicture.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; scenePicture.setAttribute("aria-hidden", "true"); sceneContext = scenePicture.getContext("2d"); }
@@ -160,7 +162,7 @@
   }
   function step(now) {
     if (!D3.on || !host || !host.isConnected) { going = false; return; } root.requestAnimationFrame(step); if (doc.hidden) return; var bg = host.querySelector('.bg'), title = !host.id, he = host.querySelector(title ? '.heroT' : '#hero'), fe = host.querySelector(title ? '.foeT' : '#foe'); if (!bg || !he || !host.clientHeight || !he.offsetHeight) return;
-    var dt = Math.min(.1, (now - then) / 1000 || 0), still = P.still(), W0 = bg.clientWidth, H0 = bg.clientHeight; then = now; if (host.classList.contains('hitstop')) dt = 0; P.under(S, bg); var h = he.offsetHeight, k = [W0, H0, he.offsetTop, h].join(); if (k !== sizes) { sizes = k; fit(W0, H0, he.offsetTop + h * .93, h / 2.5); }
+    var dt = Math.min(.1, (now - then) / 1000 || 0), still = P.still(), W0 = bg.clientWidth, H0 = bg.clientHeight; then = now; if (host.classList.contains('hitstop')) dt = 0; P.under(S, bg); var h = he.offsetHeight, k = [W0, H0, he.offsetTop, h].join(); if (k !== sizes) { sizes = k; dense(S, bg); fit(W0, H0, he.offsetTop + h * .93, h / 2.5); }
     var a = doc.getElementById('app').className.match(/z(\d)/), z = a ? Math.min(4, Math.max(1, +a[1])) : 1; mood(z); S.begin(dt); var t = S.time; hall(z, title ? 1 : D3.form || 0, t, still); fighter('hero', he, D3.hero, t, dt, still); if (fe && fe.style.visibility !== 'hidden') fighter('foe', fe, title ? 'slime' : fe.dataset.id, t, dt, still);
     var big = title && host.querySelector('.bigdie'); if (big) { var s = big.offsetHeight / v.u * .78, x = X(big.offsetLeft + big.offsetWidth / 2), y = Y(big.offsetTop + big.offsetHeight / 2) + (still ? 0 : Math.sin(t * 2.2) * .12), q = { rx: still ? .5 : t * .8, rz: still ? .2 : t * .33 }; put('die', x, y, .8, still ? .6 : t * .6, s, q); put('pip', x, y, .8, still ? .6 : t * .6, s, Object.assign({ color: '#4a3a5a' }, q)); S.quads.glow(x, y, .1, s * 1.5, '#ffd36b', .35); }
     S.end(dt);
@@ -174,7 +176,7 @@
     // the frame that was asked for is always drawn, even when it comes late: on a slow device the first frame after a kick can land
     // after `until`, and skipping it left the tray without its canvas (and the flat dice hidden under html.d3) until the next change
     var box = doc.getElementById('dice'), tr = box && box.closest('.tray'); if (!D3.on || !tr) { trayGoing = false; return; } if (now > until) trayGoing = false; else root.requestAnimationFrame(roll);
-    var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0;
+    var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0; dense(T, tr);
       // the eye stands back in step with the wider side: beside a low, wide tray it was so near that the outer dice leaned over and into each other
       var D = Math.max(H0 * 3.56, W0 * 2) / 50; T.camera.fov = 2 * Math.atan(H0 / 100 / D) * 180 / Math.PI; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
     T.begin(.016); var css = root.getComputedStyle(box), ink = css.getPropertyValue('--p2').trim() || '#2a2030', skin = css.getPropertyValue('--d2').trim() || '#fff4de', Q = T.quads, sx = (R.width || W0) / W0;

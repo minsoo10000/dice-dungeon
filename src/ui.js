@@ -1688,7 +1688,8 @@
   function unitPt(id, fy) {
     const st = $('stage'), u = $(id); if (!st || !u) return { x: 0, y: 0 };
     const a = st.getBoundingClientRect(), b = u.getBoundingClientRect();
-    return { x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height * (fy == null ? 0.45 : fy) };
+    const z = a.width / st.offsetWidth || 1; // the page can be enlarged (tablets, big monitors): rects are, the stage's own lengths are not
+    return { x: (b.left - a.left + b.width / 2) / z, y: (b.top - a.top + b.height * (fy == null ? 0.45 : fy)) / z };
   }
   function float(id, text, color, size) {
     const box = $('floats'); if (!box) return;
