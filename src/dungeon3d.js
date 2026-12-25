@@ -133,6 +133,7 @@
   function model(id) { if (!W[id]) id = 'slime'; if (!pools['c' + id]) { var w = W[id]; pool('c' + id, 2, function (b) { w.f(b, w.o); }); if (w.a) pool('a' + id, 2, function (b) { w.a(b, w.o); }); if (w.w) pool('w' + id, 4, w.w, { double: true }); } return id; }
   function fighter(key, el, id, t, dt, still) {
     var u = unit[key], w, d = u.d, h = el.offsetHeight, s = h / 2.5 / v.u, x = X(el.offsetLeft + el.offsetWidth / 2), Q = S.quads, o = {}, y = 0, z = key === 'foe' ? .05 : .15, lean = 0, tip = 0, sx = 1, sy = 1, swing = 0, act = u.act, k; id = model(id); w = W[id];
+    if (w.w && d < 0) x = Math.min(x, v.hw - 1.2 * s); // both wings stay inside the picture
     if (el.classList.contains('dead')) { if (act !== 'dead') { act = u.act = 'dead'; u.t = 0; } } else if (act === 'dead') act = u.act = '';
     u.t = (u.t || 0) + dt; var L = { lunge: .42, hurt: .4, cast: .5, enter: .7, dead: 1 }[act] || 1, p = clamp(u.t / L); if (p >= 1 && act !== 'dead') act = u.act = '';
     if (still && act !== 'dead') act = '';
