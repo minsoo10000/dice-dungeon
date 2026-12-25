@@ -26,5 +26,12 @@ const say=await p.evaluate(()=>{const s=DDUI.state().S;s.e.intent={t:'block',v:3
 if(say!=null)A.doesNotMatch(say,/\d/,at+': the banner leaves the number to the badge');
 console.log('PASS '+at);
 }finally{await c.close();}}
+// the windows between a phone and a desk: the way in, the whole first hand and the way on stand in one window without scrolling
+for(const [w,h,locale] of [[640,300,'ko-KR'],[640,300,'en-US'],[690,760,'ko-KR'],[690,760,'en-US'],[820,1106,'ko-KR'],[1180,746,'en-US'],[1920,1080,'en-US']]){const at=engine+' '+w+'x'+h+' '+locale,c=await b.newContext({viewport:{width:w,height:h},locale,reducedMotion:'reduce'});try{
+const p=await c.newPage();await p.goto('http://127.0.0.1:'+server.address().port+'/?flat');const whole=async(...q)=>p.evaluate(q=>q.flatMap(s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length).map(e=>[s,e.getBoundingClientRect()])).filter(([,r])=>r.top<-1||r.left<-1||r.right>innerWidth+1||r.bottom>innerHeight+1).map(([s,r])=>s+' '+[r.left,r.top,r.right,r.bottom].map(Math.round)),q);
+A.deepEqual(await whole('#playBtn','.title .scene'),[],at+' title');const sc=await p.locator('.title .scene').boundingBox();A.ok(sc.height>=Math.min(200,h*.6)&&sc.width>=200,at+' the title picture is a picture '+JSON.stringify(sc));await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S?.phase==='turn'&&!DDUI.state().busy);await p.waitForTimeout(1200);if(await p.locator('#coachSkip').isVisible())await p.locator('#coachSkip').click();await p.waitForTimeout(300);
+A.deepEqual(await whole('#dice .die','#app>.cards>.card','#app>.actions button'),[],at+' first hand');
+const d=await p.evaluate(()=>{const s=document.getElementById('stage').getBoundingClientRect(),f=document.getElementById('foe').getBoundingClientRect();return {stage:[s.left,s.right,s.top,s.bottom],foe:[f.left,f.right,f.top,f.bottom]};});A.ok(d.foe[0]>=d.stage[0]-1&&d.foe[1]<=d.stage[1]+1&&d.foe[3]<=d.stage[3]+1,at+' the foe stands in the room '+JSON.stringify(d));console.log('PASS '+at);
+}finally{await c.close();}}
 }finally{await b.close();}}
 }finally{server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
