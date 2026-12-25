@@ -1,0 +1,5 @@
+console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+console.warning Service Worker registration blocked by Playwright
+AUDIT start {"small":["#coachSkip \"건너뛰기\" 64x32","#lockSelected \"재굴림 잠금\" 74x28","#clearSelected \"선택 해제\" 63x28"],"tiny":{"11.5":["이끼 동굴","턴 1/2"],"11.0":["50 / 50","27 / 27","재굴림 잠금","선택 해제","턴 1","내 턴","남은 주사위 5"],"10.0":["예상 족보","지금 턴을 마치면 · HP 50 → 38 /","아무 눈","눈만큼 피해","아무 눈","눈만큼 피해","아무 눈","눈만큼 방어","체력 눈÷2+3 회복"]},"cut":[],"wide":0}
+AUDIT turn2 {"small":["#coachSkip \"건너뛰기\" 64x32","#coachNext \"다음\" 40x32","#lockSelected \"재굴림 잠금\" 74x28","#clearSelected \"선택 해제\" 63x28"],"tiny":{"11.5":["이끼 동굴","턴 2/2"],"11.0":["38 / 50","20 / 27","재굴림 잠금","선택 해제","턴 2","내 턴","받은 피해 12"],"10.0":["예상 족보","지금 턴을 마치면 · HP 38 → 29 /","아무 눈","눈만큼 피해","아무 눈","눈만큼 피해","아무 눈","눈만큼 방어","체력 눈÷2+3 회복"]},"cut":[],"wide":0}
+done

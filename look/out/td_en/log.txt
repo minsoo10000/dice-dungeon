@@ -1,0 +1,14 @@
+console.warning Service Worker registration blocked by Playwright
+console.warning THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+AUDIT title {"small":[],"tiny":{"11.0":["A moonlit defense advent","Every chapter you clear ","Opens after stage 1-1","Opens after stage 1-1","0","0/48"]},"cut":[],"wide":0}
+AUDIT start {"small":["button.foe \"×6\" 51x30"],"tiny":{"11.0":["This run","Sure ★2 in 10"]},"cut":[],"wide":0}
+["LG","LGPlan","LGI","LGS","LGA","LGView","LGArt","LG3M","LG3","LGR","LGUI"]
+no #bSummon
+no #callBtn
+no #bSummon
+no #bSummon
+no #bKup
+AUDIT kup {"small":[],"tiny":{},"cut":[],"wide":0}
+no #kupClose
+AUDIT later {"small":[],"tiny":{},"cut":[],"wide":0}
+done

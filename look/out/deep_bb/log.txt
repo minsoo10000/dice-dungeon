@@ -1,0 +1,53 @@
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 21 105 349 463
+arena 21 105 349 463
+arena 21 105 349 463
+arena 21 105 349 463
+arena 21 105 349 463
+arena 21 105 349 463
+arena 21 105 349 463
+arena 21 105 349 463
+AUDIT pick {"small":[],"tiny":{"9.0":["새로","새로","새로"]},"cut":[],"wide":0}
+arena 26 119 338 449
+arena 26 119 338 449
+disabled #btnAdvance
+arena 18 119 355 471
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 18 119 355 471
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+arena 26 119 338 449
+AUDIT map {"small":[],"tiny":{"11.0":["★★★","★★","두목","두목"]},"cut":[],"wide":0}
+no #btnShop
+no #btnDaily
+no #btnCodex
+no #btnSettings
+done

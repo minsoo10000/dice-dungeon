@@ -1,0 +1,11 @@
+AUDIT join {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT join {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT party {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT bag {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT map {"small":["summary \"일일 도전·이번 주·계절 원정\" 332x24","summary \"1000단계 대원정\" 358x21"],"tiny":{},"cut":["button.ghost.autoGlow.on \"자동 전진 켜짐\""],"wide":0}
+AUDIT camp {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT home {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT codex {"small":[],"tiny":{},"cut":[],"wide":0}
+no #titleGo
+AUDIT away {"small":[],"tiny":{},"cut":[],"wide":0}
+done

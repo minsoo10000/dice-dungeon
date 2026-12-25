@@ -1,0 +1,110 @@
+console.warning Service Worker registration blocked by Playwright
+AUDIT start {"small":["#coachSkip \"건너뛰기\" 64x32"],"tiny":{"11.5":["이끼 동굴","턴 1/2","눈만큼 피해","눈만큼 피해","눈만큼 방어","체력 눈÷2+3 회복"],"11.0":["공격","50 / 50","27 / 27","주사위를 골라요","재굴림 잠금","선택 해제","지금 턴을 마치면 · HP 50 → 41 /","아무 눈","아무 눈","아무 눈"],"10.0":["예상 족보"]},"cut":[],"wide":0}
+mode play
+AUDIT play {"small":["#coachSkip \"건너뛰기\" 64x32"],"tiny":{"11.5":["이끼 동굴","턴 1/2","눈만큼 피해","눈만큼 피해","눈만큼 방어","체력 눈÷2+3 회복"],"11.0":["공격","50 / 50","27 / 27","주사위를 골라요","재굴림 잠금","선택 해제","지금 턴을 마치면 · HP 50 → 41 /","아무 눈","아무 눈","아무 눈"],"10.0":["예상 족보"]},"cut":[],"wide":0}
+mode reward
+AUDIT reward {"small":["summary \"내 구성·눈별 활용·클리어 상세\" 340x36"],"tiny":{"11.0":["전투 보상","새 카드 · 보조","족보 책","카드 강화"]},"cut":[],"wide":0}
+press 새 카드 · 보조
+집중
+[아무 눈] 다음 공격 피해 +
+mode map
+AUDIT map {"small":["summary \"내 구성\" 324x36"],"tiny":{},"cut":[],"wide":0}
+press 연격 통로
+이끼 쥐
+작은 공격이 여러 번 와요. 매 턴
+mode play
+AUDIT play {"small":[],"tiny":{"11.5":["이끼 동굴","무결점 0/1","눈만큼 피해","눈만큼 피해","눈만큼 방어","체력 눈÷2+3 회복"],"11.0":["연속 공격","50 / 50","33 / 33","남은 주사위 알아서 놓기","지금 턴을 마치면 · HP 50 → 38 /","아무 눈","아무 눈","아무 눈","아무 눈"],"10.0":["예상 족보"]},"cut":[],"wide":0}
+mode reward
+AUDIT reward {"small":["summary \"내 구성·눈별 활용·클리어 상세\" 340x36"],"tiny":{"11.0":["전투 보상","새 카드 · 공격","족보 책","휴식"]},"cut":[],"wide":0}
+press 새 카드 · 공격
+흡혈 송곳
+[아무 눈] 눈 피해, 준
+mode play
+AUDIT play {"small":[],"tiny":{"11.5":["이끼 동굴 · 전투 1/2","한 방 0/16","눈만큼 피해","눈만큼 피해","눈만큼 방어","체력 눈÷2+3 회복","눈 피해, 준 피해의 3분의 1 회복 (최대"],"11.0":["공격","49 / 50","36 / 36","남은 주사위 알아서 놓기","지금 턴을 마치면 · HP 49 → 39 /","아무 눈","아무 눈","아무 눈","아무 눈","아무 눈"],"10.0":["예상 족보"]},"cut":[],"wide":0}
+mode reward
+AUDIT reward {"small":["summary \"내 구성·눈별 활용·클리어 상세\" 340x36"],"tiny":{"11.0":["전투 보상","새 카드 · 공격","족보 책","카드 강화"]},"cut":[],"wide":0}
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+press 새 카드 · 공격
+대검
+[4 이상] 눈×2 피해
+press cancelRep뒤로
+done

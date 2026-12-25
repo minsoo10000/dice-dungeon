@@ -1,0 +1,11 @@
+AUDIT panel0 {"small":[],"tiny":{"11.0":["번 돈","목표","받은 손님","직접 챙긴 손님","놓친 손님"]},"cut":[],"wide":0}
+disabled #main
+AUDIT panel1 {"small":[],"tiny":{"11.0":["번 돈","목표","받은 손님","직접 챙긴 손님","놓친 손님"]},"cut":[],"wide":0}
+disabled #main
+AUDIT panel2 {"small":[],"tiny":{"11.0":["번 돈","목표","받은 손님","직접 챙긴 손님","놓친 손님"]},"cut":[],"wide":0}
+disabled #main
+AUDIT panel3 {"small":[],"tiny":{"11.0":["번 돈","목표","받은 손님","직접 챙긴 손님","놓친 손님"]},"cut":[],"wide":0}
+disabled #main
+covered #pause by panelTitle
+AUDIT pause {"small":[],"tiny":{"11.0":["번 돈","목표","받은 손님","직접 챙긴 손님","놓친 손님"]},"cut":[],"wide":0}
+done

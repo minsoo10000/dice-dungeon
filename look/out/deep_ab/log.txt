@@ -1,0 +1,6 @@
+AUDIT result {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT camp {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT codex {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT daily {"small":[],"tiny":{},"cut":[],"wide":0}
+AUDIT settings {"small":["#optSound \"\" 48x28","#optMusic \"\" 48x28","#optVib \"\" 48x28","#optPraise \"\" 48x28","#optNums \"\" 48x28","#optAuto \"\" 48x28"],"tiny":{},"cut":[],"wide":0}
+done
