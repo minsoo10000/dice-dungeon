@@ -43,8 +43,8 @@
       frost:   { name: 'Frost', desc: lv => `Weak ${lv} ${plural(lv, 'turn', 'turns')} (enemy hits −40%)` },
       bolt:    { name: 'Lightning', desc: lv => `Damage = die+${lv * 2}, ignores block` },
       rewind:  { name: 'Rewind', desc: lv => `+${lv} ${plural(lv, 'reroll', 'rerolls')}, gain ${lv * 2} block` },
-      aegis:   { name: 'Aegis Crest', desc: lv => `Block = die; on a 6, ${12 + lv * 3}` },
-      hammer:  { name: 'Hammer Down', desc: lv => 'Damage = die, smash enemy block' },
+      aegis:   { name: 'Aegis Crest', desc: lv => `Block = die${lv > 1 ? '+' + (lv - 1) : ''}; on a 6, ${12 + lv * 3}` },
+      hammer:  { name: 'Hammer Down', desc: lv => `Damage = die${lv > 1 ? '+' + (lv - 1) * 2 : ''}, smash enemy block` },
       mirror:  { name: 'Mirror Shield', desc: lv => `Block = die, ×${lv + 1} vs attacks` },
       gamble:  { name: 'High Roller', desc: lv => `5–6: damage = die×3${lv > 1 ? ' +' + (lv - 1) * 3 : ''}, else die÷2` },
       tonic:   { name: 'Tonic', desc: lv => `Heal ${lv + 1} HP, gain ${lv + 1} block` },
@@ -61,6 +61,9 @@
       blood:   { name: 'Blood Blade', desc: lv => `Lose 3 HP, damage = die×2${lv > 1 ? '+' + (lv - 1) * 3 : ''}` },
       cleanse: { name: 'Cleanse', desc: lv => `Remove your poison, heal ${lv + 2} HP` },
     },
+
+    // engine CARDS[id].dw: the words of a map run that keeps growing the card past level 3
+    cardsw: { bastion: lv => `Damage = die + ${lv >= 3 ? 'all' : 'half'} your block${lv > 1 ? ' +' + (lv - 1) * 2 : ''}` },
 
     // engine CARDS[id].d3 / RELICS[id].d3 / SYN[id].d3 / HEROES[id].p3: the map's balance 3 words
     cards3: {
