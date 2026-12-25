@@ -1496,6 +1496,27 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   #app>.battle-readout{font-size:13.5px}#app>.battle-readout .turn-forecast{font-size:13px}
 }
 
+/* ---------- improvement round 5 ---------- */
+/* long sheets keep their way out in sight */
+.sheet>.row2.stay{position:sticky;bottom:-18px;z-index:3;margin:14px -18px -18px;padding:10px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 14px)}
+/* keys and pads only for people who have them */
+@media (hover:none) and (pointer:coarse){.help .keys{display:none}}
+/* the carved corner of the arena never covers what the foe is wearing */
+@media (max-width:600px) and (orientation:portrait),(max-height:619px) and (orientation:landscape){
+  #app>.stage .plates .plate.r .chips{padding-right:13px}#app>.stage .plates .plate:not(.r) .chips{padding-left:13px}
+}
+/* a phone on its side: a long name and three dice still share one line */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){
+  #app>.cards .card.tight .nm{font-size:10.5px;letter-spacing:-.45px}#app>.cards .card.tight .nm .lv{gap:1px;margin-left:1px}#app>.cards .card.tight .nm .lv i{width:4px;height:4px}
+  #app>.cards .card.tight .cd{gap:0}#app>.cards .card.tight .cd .mini{width:11px;height:11px}
+  #app>.cards .card.tighter .nm .lv{display:none}
+}
+.chsel b{text-wrap:balance}
+@media (max-width:480px){html.lang-en .chsel b{font-size:18px;line-height:1.15}}
+/* a wide screen: the way in is as big as the scene beside it */
+@media (min-width:1280px) and (min-height:700px){.title.t2 .menu{zoom:1.22}}
+@media (min-width:1700px) and (min-height:900px){.title.t2 .menu{zoom:1.4}}
+
 </style>
 </head>
 <body>
@@ -5865,6 +5886,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   function cardHtml(c, i, attr, upgradeNote = '') {
     const C = DD.CARDS[c.id];
     let cls = 'card ' + C.kind;
+    const wide = (EN() ? I18N.t(C.name) : C.name).length; if (C.cond !== 'any' && DD.COND[C.cond].faces.length > 2 && wide > (EN() ? 9 : 5)) cls += wide > 12 ? ' tight tighter' : ' tight';
     const preview = attr === 'data-card' && mode === 'play' ? placementHtml(i) : '';
     if (attr === 'data-card' && mode === 'play') {
       if (c.used) cls += ' used';
@@ -6075,6 +6097,8 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     if (bg.dataset.room === key) return;
     bg.innerHTML = bgSvg(); bg.dataset.room = key;
   }
+  // the last foe of a chapter is its boss, also when an elite holds the gate
+  function stageBoss() { const D = S.stage && DD.stageAt(S.stage.id); return !!D && D.n === 8 && S.stage.i === D.fights.length - 1; }
   function updateStage(anim) {
     if (!$('stage') || !V) return;
     updateRoomArt();
@@ -6092,7 +6116,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       foe.className = 'unit foe' + (e.boss ? ' boss' : e.elite ? ' elite' : '');
       if (anim === 'enter') { restart(foe, 'enter'); if (D3) D3.act('foe', 'enter'); }
     }
-    $('ename').innerHTML = `${e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
+    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
     setBar($('ehp'), e.hp, e.maxHp, e.poison > 0);
     const d = DD.ENEMIES[e.id];
     const traits = Object.keys(DD.TRAITS).filter(k => d[k]).filter(k => !(k === 'enrage' && e.enraged)).map(k => chip('trait', UIC[k] || '', '', DD.TRAITS[k](DD.traitN(S, k)))).join('');
@@ -6625,7 +6649,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
         return on ? `<div class="achr on"><i>${UIC.chain}</i><span><b>${esc(C.name)}</b><small>${need.map(x => '「' + esc(itemName(x)) + '」').join(' + ')} · ${esc(DD.itemDesc(S, C))}</small></span></div>`
           : `<div class="achr"><i>${UIC.lock}</i><span><b>???</b><small>「${esc(itemName(need[0]))}」 + ?</small></span></div>`; }).join('')}</div>
       ${extraCodexHtml()}
-      <div class="row2"><button class="btn pri" id="closeCodex">닫기</button></div></div>`;
+      <div class="row2 stay"><button class="btn pri" id="closeCodex">닫기</button></div></div>`;
   }
   // round 11: the hand codex, the variants found and the season badges (all from the adventure map)
   function extraCodexHtml() {
@@ -6737,7 +6761,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const sk = sm ? sm.stage.ss : DD.seasonOf().key, seaLine = sk && DD.SEASONS[sk] ? `<p class="bonus sea">${SEA_IC[sk]}<span><b>${esc(DD.SEASONS[sk].name)}</b> · <span>${esc(DD.SEASONS[sk].d)}</span>${store.mapBest ? ` · <span>최고 ${fmt(store.mapBest)}점</span>` : ''}</span></p>` : '';
     const run = sm ? `<div class="srun"><p>진행 중 · <b>${DD.stageName(sm.stage.id)}</b> · ${esc(DD.HEROES[sm.hero].name)} · 체력 ${fmt(sm.p.hp)}/${fmt(sm.p.maxHp)} · 깬 스테이지 ${sm.stage.done.length}</p>
         ${seaLine}<button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button>${upgBtnHtml()}</div>`
-      : `<div class="srun"><p>${store.chainBest ? `최고 기록 <b>${bestId()}</b> · ${store.chainBest > STG.length ? '지도를 다 깨고 끝없는 탑까지' : '스테이지 ' + store.chainBest + '/' + STG.length}` : '1-1부터 시작해 쓰러질 때까지 이어서 가요. 체력과 카드, 유물이 계속 이어져요.'}</p>
+      : `<div class="srun"><p>${store.chainBest ? `최고 기록 <b>${bestId()}</b> ${store.chainBest > STG.length ? '· 지도를 다 깨고 끝없는 탑까지' : `· <span>스테이지 ${store.chainBest}/${STG.length}</span>`}` : '1-1부터 시작해 쓰러질 때까지 이어서 가요. 체력과 카드, 유물이 계속 이어져요.'}</p>
         <p class="bonus">${UIC.upgrade}<span>시작 보너스: ${bt ? '<b>' + esc(bt) + '</b>' : '아직 없어요'}${bonusHint() ? '<br><small>' + esc(bonusHint()) + '</small>' : ''}</span></p>
         ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button>${upgBtnHtml()}</div>`;
     return `<div class="sheet smap"><div class="chsel"><button class="ib" id="chPrev" aria-label="앞 장"${ch > 1 ? '' : ' disabled'}>‹</button><span><b>${ch}장 · ${esc(C.name)}</b><small>${UIC.star}${chStars(ch)} / 24</small></span><button class="ib" id="chNext" aria-label="다음 장"${ch < NCH ? '' : ' disabled'}>›</button></div>
@@ -7051,7 +7075,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 
   function helpHtml() {
     if (EN()) return helpHtmlEn();
-    return `<div class="sheet help"><h2>하는 법</h2><p>표준 게임패드: 이동 키로 선택, A로 누르기, B로 뒤로, Start로 일시정지, X로 다시 굴리기, Y로 턴 끝. 위아래는 주사위·카드·행동 줄을 이동해요.</p>
+    return `<div class="sheet help"><h2>하는 법</h2>
       <p>매 턴 주사위 5개가 굴러가요. 주사위를 골라 카드에 놓으면 바로 효과가 나요. 카드마다 받을 수 있는 눈이 그려져 있고, 한 턴에 한 번씩 써요.</p>
       <h3>다시 굴리기와 잠금</h3><p>턴마다 두 번 다시 굴릴 수 있어요. 지킬 주사위는 한 번 더 눌러 잠가요.</p>
       <h3>연계</h3><p>방금 놓은 주사위와 <b>같은 눈</b>이나 <b>1 큰 눈</b>을 이어 놓으면 연계가 쌓여요. 연계 1마다 효과 수치 +1 (최대 +4). 예: 3 → 4 → 4 → 5. 이어 놓을 수 있는 주사위는 주황색으로 빛나요.</p>
@@ -7061,15 +7085,16 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       <p>첫 주사위를 놓으면 족보는 이번 턴에 확정돼요. 남은 눈을 다시 굴려도 바뀌지 않아요. 새 모험의 1-8 수문장은 방패와 공격 기회를 번갈아 보여요. 방패는 방어 12, 공격 기회는 타격 피해 ×1.30이에요. 망치로 방어를 부수거나 큰 눈을 다음 턴에 쓰세요.</p><h3>전설의 족보와 특별한 보상</h3><p>큰 스트레이트, 포카드, 파이브 다이스는 <b>전설의 족보</b>예요. 나오면 화면이 잠깐 빛나고, 그 턴의 공격은 적의 방어를 무시해요. 처음 만든 족보는 도감에 날짜가 남아요. 지도 보상에는 가끔 이름이 붙은 카드(날카로운, 단단한…)나 <b>반짝이는</b> 유물이 나와요. 이름이 붙은 카드는 쓸 때마다 작은 효과가 하나 더 나요.</p>
       <h3>계절</h3><p>날짜에 따라 봄, 여름, 가을, 겨울이 바뀌고, 계절마다 지도에 작은 규칙이 하나 붙어요. 지도 한 판은 시작한 계절의 규칙을 끝까지 써요. 계절마다 가장 멀리 간 기록이 도감에 배지로 남아요. 지도 기록도 공유해서 받은 사람이 진짜인지 확인할 수 있어요.</p>
       <h3>일일·주간 도전과 갈림길</h3><p>층을 깨면 보상과 골드를 받아요. 다음 층에서는 두 문 중 하나를 골라요: 전투, 정예(유물), 상점, 모닥불(회복·강화), 수수께끼. 3·6·9층은 정예, 10층은 보스예요.</p>
-      <p>키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>A</kbd> 알아서 놓기, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
+      <p class="keys">키보드: <kbd>1</kbd>~<kbd>6</kbd> 주사위, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> 카드, <kbd>L</kbd> 잠금, <kbd>A</kbd> 알아서 놓기, <kbd>Space</kbd> 다시 굴리기, <kbd>Enter</kbd> 턴 끝, <kbd>M</kbd> 소리</p>
+      <p class="keys">표준 게임패드: 이동 키로 선택, A로 누르기, B로 뒤로, Start로 일시정지, X로 다시 굴리기, Y로 턴 끝. 위아래는 주사위·카드·행동 줄을 이동해요.</p>
       <h3>조합</h3><p>어떤 카드와 유물을 함께 가지면 작은 보너스가 켜져요. 켜진 조합은 유물 줄에 보이고, 처음 찾은 조합은 <b>도감</b>에 남아요.</p>
       <h3>오늘의 판, 이번 주 도전, 친구 도전</h3><p>오늘의 판과 이번 주 도전은 모두가 같은 던전을 돌아요. 이번 주 도전에는 그 주만의 규칙이 하나 붙어요. 판이 끝나면 <b>친구에게 도전장 보내기</b>로 링크를 보내 보세요. 받은 사람은 같은 판을 그대로 하고 점수를 견줄 수 있어요.</p>
       <h3>저장</h3><p>진행은 자동으로 저장돼요. 창을 닫았다가 다시 열면 처음 화면에서 <b>이어하기</b>를 누르세요.</p>
-      <div class="row2"><button class="btn pri" id="closeHelp">알겠어요</button></div></div>`;
+      <div class="row2 stay"><button class="btn pri" id="closeHelp">알겠어요</button></div></div>`;
   }
 
   function helpHtmlEn() {
-    return `<div class="sheet help"><h2>How to play</h2><p>Standard gamepad: D-pad selects visible controls, A activates, B goes back, Start pauses, X rerolls, Y ends the turn. Up/down changes die, card and action groups; left/right changes the selection. The same controls work with touch or Tab and Enter.</p>
+    return `<div class="sheet help"><h2>How to play</h2>
       <p>Every turn you roll 5 dice. Pick a die, drop it on a card, and the card fires right away. Each card shows which numbers it accepts, and each card works once per turn.</p>
       <h3>Rerolls and locks</h3><p>You get two rerolls every turn. Tap a die you like once more to lock it before you reroll.</p>
       <h3>Chains</h3><p>Follow the die you just placed with <b>the same number</b> or <b>one higher</b> to build a chain. Every chain step adds +1 to the card's effect (up to +4). For example: 3 → 4 → 4 → 5. Dice that keep the chain going glow orange.</p>
@@ -7079,11 +7104,12 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       <p>The first placement locks the hand for this turn; rerolling remaining dice cannot change it. In new campaigns, the 1-8 guard alternates a 12-block shield and an opening: direct damage before block is ×1.30. Break the shield with Hammer or time your strongest dice for the opening.</p><h3>Legendary hands and special rewards</h3><p>The Big Straight, Four of a Kind and Five Dice are <b>legendary hands</b>. When you roll one, the screen lights up for a moment and every attack that turn ignores the enemy's block. The first time you make a hand, the Codex notes the date. Map rewards sometimes bring a named card (Keen, Sturdy…) or a <b>Shining</b> relic. A named card adds a small extra effect every time you use it.</p>
       <h3>Seasons</h3><p>Spring, summer, autumn and winter follow the calendar, and each season adds one small rule to the map. A map run keeps the rule of the season it started in. Your farthest run in each season stays in the Codex as a badge. You can share map records too, and whoever gets the link can check they're real.</p>
       <h3>Daily and Weekly Challenges and forks</h3><p>Clear a floor to earn a reward and gold. On the next floor you pick one of two doors: Fight, Elite (relic), Shop, Campfire (heal or upgrade) or Mystery. Floors 3, 6 and 9 are elites, and floor 10 is the boss.</p>
-      <p>Keyboard: <kbd>1</kbd>–<kbd>6</kbd> dice, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> cards, <kbd>L</kbd> lock, <kbd>A</kbd> place for me, <kbd>Space</kbd> reroll, <kbd>Enter</kbd> end turn, <kbd>M</kbd> sound</p>
+      <p class="keys">Keyboard: <kbd>1</kbd>–<kbd>6</kbd> dice, <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd> cards, <kbd>L</kbd> lock, <kbd>A</kbd> place for me, <kbd>Space</kbd> reroll, <kbd>Enter</kbd> end turn, <kbd>M</kbd> sound</p>
+      <p class="keys">Standard gamepad: D-pad selects visible controls, A activates, B goes back, Start pauses, X rerolls, Y ends the turn. Up/down changes die, card and action groups; left/right changes the selection. The same controls work with touch or Tab and Enter.</p>
       <h3>Combos</h3><p>Some cards and relics light up a small bonus when you hold them together. Active combos show in your relic row, and every combo you discover is saved in the <b>Codex</b>.</p>
       <h3>Daily run, weekly challenge, friend challenge</h3><p>In the daily run and the weekly challenge, everyone plays the same dungeon. The weekly challenge adds one twist that lasts all week. When a run ends, tap <b>Challenge a friend</b> to send a link. Your friend plays the exact same run and can try to beat your score.</p>
       <h3>Saving</h3><p>Your progress saves by itself. Close the window, come back later and tap <b>Continue</b> on the title screen.</p>
-      <div class="row2"><button class="btn pri" id="closeHelp">Got it</button></div></div>`;
+      <div class="row2 stay"><button class="btn pri" id="closeHelp">Got it</button></div></div>`;
   }
 
   // ---------- effects ----------
@@ -7442,7 +7468,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     at(80, () => { SFX.roll(); if (e.boss) { SFX.door(); quake(10); } });
     goldSchedule();
     if (S.stage) {
-      const D = DD.stageAt(S.stage.id), nf = D.fights.length, last = D.n === 8 && S.stage.i === nf - 1;
+      const D = DD.stageAt(S.stage.id), nf = D.fights.length, last = stageBoss();
       return banner(last ? '보스 등장' : e.elite ? '정예 등장' : DD.stageName(D.id) + (nf > 1 ? ` · ${S.stage.i + 1}/${nf}` : ''), last || e.elite ? e.name : `${DD.chapterAt(D.ch).name} · ${e.name}`, last || e.elite);
     }
     banner(e.boss ? '최종 보스' : e.elite ? '정예 등장' : `${S.floor}층`, e.boss || e.elite ? e.name : `${DD.ZONES[S.floor]} · ${e.name}`, e.boss || e.elite);
