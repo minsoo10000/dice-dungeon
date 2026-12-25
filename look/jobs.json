@@ -1,1 +1,1 @@
-{ "site": "main", "browser": "chromium", "jobs": ["dd","deep_ab","deep_td","deep_bb","deep_ns","deep_sk","deep_ia","deep_dd","td_land","ia_land","ab_land","bb_land","ns_land","sk_land","dd_land","td_en"] }
+{ "site": "claude/fresh-eyes-round-1-7959b7", "browser": "chromium", "jobs": ["td","ia","ab","bb","ns","sk","dd","deep_ab","deep_ia","deep_td","td_en","ns_land"] }

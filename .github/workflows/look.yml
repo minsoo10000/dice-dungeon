@@ -39,27 +39,11 @@ jobs:
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps $(node -p "require('./look/jobs.json').browser || 'chromium'")
           sudo apt-get install -y -q fonts-noto-cjk >/dev/null
       - name: Pictures
-        run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" timeout 600 node look/run.js ${{ matrix.job }} ../site || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: look-${{ matrix.job }}
-          path: look/out
-          if-no-files-found: ignore
-          retention-days: 1
-  keep:
-    needs: shoot
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: claude/fresh-eyes-round-1-7959b7
-      - uses: actions/download-artifact@v4
-        with:
-          path: look/out
-          pattern: look-*
-          merge-multiple: true
-      - run: |
+        run: |
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" timeout 330 node look/run.js ${{ matrix.job }} ../site || true
           git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f look/out && git commit -qm "look: pictures" && git push -q origin HEAD:claude/fresh-eyes-round-1-7959b7
+          mv look/out /tmp/out
+          for i in 1 2 3 4 5 6 7 8; do
+            git fetch -q origin claude/fresh-eyes-round-1-7959b7 && git reset -q --hard FETCH_HEAD && rm -rf look/out/${{ matrix.job }} && mkdir -p look/out && cp -r /tmp/out/* look/out/
+            git add -f look/out && git commit -qm "look: pictures of ${{ matrix.job }}" && git push -q origin HEAD:claude/fresh-eyes-round-1-7959b7 && break; sleep $((RANDOM % 5 + 1))
+          done

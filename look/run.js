@@ -36,4 +36,4 @@ const lines = [], log = (...a) => { const s = a.map(x => typeof x === 'string' ?
   try { await require('./s/' + base2 + '.js')(K, arg); log('done'); } catch (e) { log('FAILED', e.stack); }
   if (browser) await browser.close(); srv.close(); process.exit(0);
 })();
-setTimeout(() => { log('out of time'); process.exit(0); }, 420000);
+setTimeout(() => { log('out of time'); process.exit(0); }, 300000);
