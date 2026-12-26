@@ -12,7 +12,22 @@ async function sideways(b,url){
  }
  console.log('PASS',b.browserType().name(),'sideways: weekly start and three blessings in one window');
 }
+// the way in for somebody coming back, and the first lesson: nothing is pushed out of the window or lies on what it speaks of (round 9)
+async function wayIn(b,url){
+ const cut=p=>p.evaluate(()=>[...document.querySelectorAll('#playBtn,.tgrid button')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.bottom>innerHeight+1||r.top<-1);}).map(e=>e.id));
+ for(const [width,height] of [[844,340],[390,664]])for(const locale of ['ko-KR','en-US']){
+  const ctx=await b.newContext({viewport:{width,height},locale,timezoneId:'UTC',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),at=width+'x'+height+' '+locale;p.setDefaultTimeout(10000);await p.goto(url);await p.waitForTimeout(400);
+  A.deepEqual(await cut(p),[],'first visit: every door of the menu, '+at);
+  await p.evaluate(()=>localStorage.setItem('diceDungeon.v1',JSON.stringify({schema:7,best:4,wins:1,runs:6,stages:{'1-1':7,'1-2':3},chainBest:14,chainRuns:6,runes:220,upg:{atk:3},heroXp:{wanderer:300},hero:'wanderer',muted:true,tut:true})));await p.reload();
+  await p.locator('.gbgift button').waitFor();await p.waitForTimeout(400);A.deepEqual(await cut(p),[],'a present waits: every door of the menu, '+at);
+  await p.locator('.gbgift button').click();await p.waitForTimeout(400);A.deepEqual(await cut(p),[],'the present is taken: every door of the menu, '+at);
+  await p.evaluate(()=>localStorage.clear());await p.reload();await p.locator('#playBtn').click();await p.locator('#coach').waitFor();await p.waitForTimeout(500);
+  if(height===340)A.equal(await p.evaluate(()=>{const a=document.getElementById('coach').getBoundingClientRect(),c=document.getElementById('intent').getBoundingClientRect();return a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1;}),false,"the first lesson lies beside the foe's plan, "+at);
+  await ctx.close();
+ }
+ console.log('PASS',b.browserType().name(),'the menu and the first lesson stand in one window');
+}
 (async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port+'/dice-dungeon/?flat';
- for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{await sideways(b,url);}finally{await b.close();}}
+ for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{await sideways(b,url);await wayIn(b,url);}finally{await b.close();}}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
