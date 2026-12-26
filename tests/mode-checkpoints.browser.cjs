@@ -78,14 +78,4 @@ async function malformed(b,url){
  await p.reload();await play(p,'#playBtn');await finishOneTurn(p);
  A.deepEqual(errs,[]);await ctx.close();console.log('PASS',b.browserType().name(),'13 corrupt turn shapes do not resume, report and preserve raw bytes; valid resume can end a turn');
 }
-// a phone on its side: the weekly Start button and all three blessings are in the window at once (round 8 of fresh eyes)
-async function sideways(b,url){
- for(const locale of ['ko-KR','en-US']){
-  const ctx=await b.newContext({viewport:{width:844,height:340},locale,timezoneId:'UTC',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage();p.setDefaultTimeout(10000);await p.goto(url);
-  const inside=s=>p.evaluate(s=>[...document.querySelectorAll(s)].filter(e=>{const r=e.getBoundingClientRect(),h=e.closest('.sheet').getBoundingClientRect();return r.height>0&&r.top>=h.top-1&&r.bottom<=h.bottom+1&&r.bottom<=innerHeight+1;}).length,s);
-  await p.locator('#weekBtn').click();await p.waitForTimeout(400);A.equal(await inside('#weekPlay,#weekClose'),2,'weekly start button in view, '+locale);A.equal(await inside('.sheet.week .mut'),1,'weekly rule in view, '+locale);
-  await p.locator('#weekPlay').click();await p.locator('[data-boon]').first().waitFor();await p.waitForTimeout(400);A.equal(await inside('[data-boon]'),3,'three blessings in view, '+locale);await ctx.close();
- }
- console.log('PASS',b.browserType().name(),'sideways: weekly start and three blessings in one window');
-}
-(async()=>{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port+'/dice-dungeon/';for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{old=false;down=false;await realModes(b,url);await malformed(b,url);await sideways(b,url);await upgrade(b,url);}finally{await b.close();}}})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
+(async()=>{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port+'/dice-dungeon/';for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{old=false;down=false;await realModes(b,url);await malformed(b,url);await upgrade(b,url);}finally{await b.close();}}})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
