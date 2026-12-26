@@ -1705,7 +1705,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* ---------- improvement round 13 ---------- */
 /* an upright phone: somebody coming back has a saved run, a present or both, and the last rows of the menu hung under the window.
    The picture now takes just the room that is left, and what stands in it follows its height */
-@media (max-width:719px) and (max-height:940px) and (orientation:portrait){
+@media (max-width:759px) and (max-height:940px) and (orientation:portrait){
   .title.t2{flex:none;min-height:0;height:calc(100vh - 18px);height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:0}
   .title.t2>.gamebox-back-row{flex:none;margin-bottom:8px}
   .title.t2 .scene{flex:0 1 min(32vh,270px);height:auto;min-height:112px;container-type:size}
@@ -1719,7 +1719,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   .title.t2 .scene .logo h1{font-size:min(44px,25cqh)}html.lang-en .title.t2 .scene .logo h1{font-size:min(34px,20cqh)}
   .title.t2 .scene .heroT{width:min(28%,56cqh)}.title.t2 .scene .foeT{width:min(24%,48cqh)}
 }
-@container (max-height:165px){.title.t2 .scene .logo{top:9px}.title.t2 .scene .logo .tag{display:none}}
+@container (max-height:165px){.title.t2 .scene .logo{top:9px}.title.t2 .scene .logo .tag{display:none}.title.t2 .scene .bigdie{top:73%;scale:.78}}
 @media (max-width:719px) and (max-height:760px) and (orientation:portrait){
   /* the run, which the big button names already, takes one line */
   .title.t2 .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2 :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
@@ -1737,6 +1737,18 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 }
 /* a computer: the fighters stand on the floor in front of the names, not behind them */
 @media (min-width:1000px) and (min-height:620px){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
+/* an upright tablet in the same way */
+@media (min-width:760px) and (min-height:900px) and (orientation:portrait){
+  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
+  .title.t2 .scene{flex:0 1 min(40vh,340px);height:auto;min-height:150px;container-type:size}.title.t2 .menu{flex:none}
+}
+/* a low window, sideways: the saved run is named by the big button already, so its card gives the room to the doors */
+@media (max-height:430px) and (orientation:landscape){.title.t2 .checkpoint,.title.t2 .play .save-label{display:none}}
+@media (min-height:431px) and (max-height:619px) and (orientation:landscape){
+  .title.t2 .checkpoint{margin:6px 0 0;padding:4px 12px}.title.t2 :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2 .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2 .checkpoint-main strong{flex:none;font-size:13px}
+  .title.t2:has(.checkpoint) .tchips{display:none}.title.t2 .menu .gbgift .gbdots{display:none}.title.t2 .menu .gbgift{margin-top:6px;padding-block:3px}
+}
 /* a small phone in English: the season stays in the row of the other three */
 @media (max-width:380px){html.lang-en .tchips{gap:4px}html.lang-en .tchip{padding:5px 8px 5px 6px;gap:4px;font-size:12.5px}html.lang-en .tchip.sea{font-size:12.5px}}
 
