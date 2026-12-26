@@ -1586,6 +1586,17 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   .title.t2 .menu{zoom:1.08}
 }
 
+/* ---------- improvement round 8 ---------- */
+/* a phone on its side: the weekly challenge shows its rule and its Start button at once, and the three blessings stand side by side */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){
+  .sheet.week{max-width:620px;padding:12px 18px 0}.sheet.week .over-ic{display:none}.sheet.week h2{font-size:22px;margin:0 0 2px}.sheet.week p{font-size:13px;line-height:1.4;margin:4px 0}.sheet.week .mut{margin:6px auto;padding:7px 16px}
+  .sheet.week .row2{position:sticky;bottom:0;z-index:2;margin:8px -18px 0;padding:8px 18px 12px;background:#1b1521}
+  .sheet:has([data-boon]){max-width:720px;padding:12px 16px}.sheet:has([data-boon]) h2{font-size:22px;margin:0}.sheet:has([data-boon]) p{margin:2px 0;font-size:13px}
+  .sheet:has([data-boon]) .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.sheet [data-boon]{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:6px;height:100%;padding:12px 8px}
+}
+/* a big monitor: the choice after a fight is read from the sofa too */
+@media (min-width:1700px) and (min-height:900px){#ov{zoom:1.6}.achs{max-height:36vh}}
+
 </style>
 </head>
 <body>
@@ -4414,6 +4425,9 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   }
   // one piece of text into English (Korean stays as it is in Korean)
   const cache = new Map();
+  // English counts of one: "1 waves" reads "1 wave"
+  const ONE = /(^|[^\w.,\/-])1 (more |extra |new |heart )?(attack|ball|board|brick|burst|chest|coin|copie|day|elite|ember|enemie|fight|floor|foe|friend|fuse|guest|hour|item|kill|lantern|letter|level|light|memorie|merge|minute|monster|neighbour|pair|piece|record|relic|reroll|reward|ring|rune|run|second|shard|shot|slot|soul|stage|star|stone|target|tile|time|tree|trie|trip|turn|upgrade|wave|win)s\b/g;
+  function one(s) { return s.replace(ONE, function (m, a, b, c) { return a + '1 ' + (b || '') + (/(cop|memor|enem|tr)ie$/.test(c) ? c.slice(0, -2) + 'y' : c); }); }
   function t(text) {
     if (I.lang !== 'en' || text == null) return text;
     text = String(text);
@@ -4423,7 +4437,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const lead = text.match(/^\s*/)[0], tail = text.match(/\s*$/)[0], core = text.trim();
     let out = tr(core);
     if (out == null) out = core;
-    out = lead + out + tail;
+    out = lead + one(out) + tail;
     if (cache.size > 5000) cache.clear();
     cache.set(text, out);
     return out;
@@ -6772,7 +6786,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   function weekHtml() {
     const resume = savedMode('weekly');
     const now = DD.weekKey(), wk = resume ? resume.weekKey : now, M = DD.MUTS[DD.weekMut(wk)], rec = store.weekly[wk], older = wk !== now;
-    return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>${older ? (EN() ? 'Saved Weekly Challenge' : '저장된 주간 도전') : '이번 주 도전'}</h2>
+    return `<div class="sheet week" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>${older ? (EN() ? 'Saved Weekly Challenge' : '저장된 주간 도전') : '이번 주 도전'}</h2>
       <p>${older ? (EN() ? 'Resume with the original weekly rule. The current challenge will be available once this run ends.' : '저장한 판의 규칙으로 이어 해요. 이 판을 마치면 이번 주 도전을 할 수 있어요.') : '이번 주에는 모두가 같은 던전을 같은 규칙으로 돌아요. 모험가로 시작하고, 몇 번이든 다시 할 수 있어요.'}</p>
       <div class="mut"><b>${esc(M.name)}</b><span>${esc(M.desc)}</span></div>
       ${older ? '' : `<p class="saveinfo">${rec && rec.s ? `이번 주 최고 ${rec.s}점 · ${rec.won ? '클리어' : rec.floor + '층'}. ` : ''}${dayLabel(weekEnd(wk))}까지 이 규칙이에요. 월요일에 새 규칙으로 바뀌고, 놓쳐도 잃는 건 없어요.</p>`}
