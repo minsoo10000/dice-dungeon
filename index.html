@@ -1669,9 +1669,9 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 
 /* the chapter map keeps every place and its three stars inside its frame: a low upright phone gets a wide, shallow map, because the
    small square one laid the places over each other and cut the stars of the first three off */
-.sfield>svg{transform:scaleY(var(--sy,1))}
-@media (max-height:700px){.sfield{--sy:.88}}
-@media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield,html.lang-en .smap .sfield{--sy:.82;max-width:340px;aspect-ratio:auto;height:160px}.smap .snode,html.lang-en .smap .snode{scale:.88}html.lang-en .smap .sfield{height:150px}html.lang-en .smap .snode{scale:.82}}
+.sfield>svg{transform:translateY(calc(var(--cy,50%) - 50%)) scaleY(var(--sy,1))}
+@media (max-height:700px){.sfield{--sy:.88;--cy:47.5%}}
+@media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield,html.lang-en .smap .sfield{--sy:.82;--cy:46.5%;max-width:340px;aspect-ratio:auto;height:160px}.smap .snode,html.lang-en .smap .snode{scale:.88}html.lang-en .smap .sfield{height:150px}html.lang-en .smap .snode{scale:.82}}
 @media (max-width:480px) and (max-height:620px) and (orientation:portrait){:is(html,html.lang-en) .smap .sfield{height:123px}:is(html,html.lang-en) .smap .snode{scale:.72}}
 
 </style>
@@ -6918,7 +6918,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const nodes = ds.map((d, k) => {
       const sb = stStars(d.id), on = reached(d), boss = d.n === 8;
       const cls = ['snode', boss ? 'boss' : '', on ? '' : 'locked', sb ? 'clear' : '', d.id === D.id ? 'sel' : '', d.id === here ? 'next' : ''].join(' ');
-      return `<button class="${cls}" data-stage="${d.id}" style="left:${NODE_XY[k][0]}%;top:calc(50% + ${NODE_XY[k][1] - 50}% * var(--sy,1))" aria-label="${d.id} 스테이지${on ? ', 별 ' + starN(sb) + '개' : ', 아직 못 가 봤어요'}"><span class="sn">${on ? (boss ? UIC.crown : d.n) : UIC.lock}</span>${on ? starsHtml(sb) : ''}</button>`;
+      return `<button class="${cls}" data-stage="${d.id}" style="left:${NODE_XY[k][0]}%;top:calc(var(--cy,50%) + ${NODE_XY[k][1] - 50}% * var(--sy,1))" aria-label="${d.id} 스테이지${on ? ', 별 ' + starN(sb) + '개' : ', 아직 못 가 봤어요'}"><span class="sn">${on ? (boss ? UIC.crown : d.n) : UIC.lock}</span>${on ? starsHtml(sb) : ''}</button>`;
     }).join('');
     const detail = `<div class="sdet"><div class="sdh"><b>${D.id}${D.n === 8 ? ' · 보스' : ''}</b><span>${seen ? (D.fights.length > 1 ? '전투 ' + D.fights.length + '번 · ' : '') + esc(enemyNames(D)) : '아직 못 가 본 곳이에요'}</span></div>
         <div class="sgoals">${STAR_TXT(D.goal).map((t, k) => `<div class="${b & (1 << k) ? 'on' : ''}">${UIC.star}<span>${esc(t)}</span></div>`).join('')}</div></div>`;

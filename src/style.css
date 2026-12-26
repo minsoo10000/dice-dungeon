@@ -1643,7 +1643,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 
 /* the chapter map keeps every place and its three stars inside its frame: a low upright phone gets a wide, shallow map, because the
    small square one laid the places over each other and cut the stars of the first three off */
-.sfield>svg{transform:scaleY(var(--sy,1))}
-@media (max-height:700px){.sfield{--sy:.88}}
-@media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield,html.lang-en .smap .sfield{--sy:.82;max-width:340px;aspect-ratio:auto;height:160px}.smap .snode,html.lang-en .smap .snode{scale:.88}html.lang-en .smap .sfield{height:150px}html.lang-en .smap .snode{scale:.82}}
+.sfield>svg{transform:translateY(calc(var(--cy,50%) - 50%)) scaleY(var(--sy,1))}
+@media (max-height:700px){.sfield{--sy:.88;--cy:47.5%}}
+@media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield,html.lang-en .smap .sfield{--sy:.82;--cy:46.5%;max-width:340px;aspect-ratio:auto;height:160px}.smap .snode,html.lang-en .smap .snode{scale:.88}html.lang-en .smap .sfield{height:150px}html.lang-en .smap .snode{scale:.82}}
 @media (max-width:480px) and (max-height:620px) and (orientation:portrait){:is(html,html.lang-en) .smap .sfield{height:123px}:is(html,html.lang-en) .smap .snode{scale:.72}}
