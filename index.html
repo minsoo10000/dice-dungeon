@@ -1597,6 +1597,19 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 /* a big monitor: the choice after a fight is read from the sofa too */
 @media (min-width:1700px) and (min-height:900px){#ov{zoom:1.6}.achs{max-height:36vh}}
 
+/* ---------- improvement round 9 ---------- */
+/* a phone on its side */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){
+  /* the lesson stands beside the foe's plan, never over it, and its bright ring goes round the dice alone */
+  #coach:not(.low){inset:7px auto auto 7px;transform:none;width:min(calc(100% - 132px),270px)}
+  #app>.tray .dice.coach-t{margin-right:96px;padding-right:2px}
+  /* two rows of cards end with their own lower edge */
+  #app>.cards{gap:3px}#app>.cards>.card{min-height:45px}
+  /* with a present waiting, every door of the menu still stands on the screen; taken, the present steps aside */
+  .title .menu .gbgift{margin-top:5px;padding:2px 5px 2px 12px;font-size:12px;line-height:1.25;max-width:none}.title .menu .gbgift>div:first-child{display:flex;align-items:baseline;gap:8px}.title .menu .gbgift b{font-size:12.5px}.title .menu .gbgift .gbdots{display:none}.title .menu .gbgift button{min-height:34px;padding:3px 12px}
+  .title .menu .gbgift.done{display:none}.title .menu:has(>.gbgift:not(.done)) .tchips{display:none}
+}
+
 </style>
 </head>
 <body>
