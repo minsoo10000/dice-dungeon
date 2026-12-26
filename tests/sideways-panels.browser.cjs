@@ -30,13 +30,18 @@ async function wayIn(b,url){
 // the map says what a stage asks for and lets you start, upgrade and leave without scrolling; the first lesson never lies on the foe's plan; the title's die covers no words (round 10)
 async function mapAndLesson(b,url){
  const meet=`(a,b)=>{a=document.querySelector(a).getBoundingClientRect();b=document.querySelector(b).getBoundingClientRect();return a.width>0&&b.width>0&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;}`;
+ const whole=()=>{const h=document.querySelector('.sheet.smap').getBoundingClientRect();return ['#stPlay','#mapClose','.snode.sel'].filter(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect(),at=y=>{const x=document.elementFromPoint(r.left+r.width/2,y);return !!x&&e.contains(x);};return !r.height||r.bottom>h.bottom+1||r.bottom>innerHeight+1||!at(r.top+r.height/2)||s==='#stPlay'&&!at(r.bottom-4);});};
  for(const [width,height] of [[375,553],[390,664],[390,844],[844,340],[907,510],[820,1106],[1440,800]])for(const locale of ['ko-KR','en-US']){
   const ctx=await b.newContext({viewport:{width,height},locale,timezoneId:'UTC',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),at=width+'x'+height+' '+locale;p.setDefaultTimeout(10000);await p.goto(url);await p.waitForTimeout(400);
   A.equal(await p.evaluate(`(${meet})('.bigdie','.logo h1')`),false,'the die lies beside the name, '+at);
   await p.locator('#mapBtn').click();await p.waitForTimeout(500);
-  A.deepEqual(await p.evaluate(()=>{const h=document.querySelector('.sheet.smap').getBoundingClientRect();return ['#stPlay','#mapClose','.snode.sel'].filter(s=>{const r=document.querySelector(s).getBoundingClientRect(),x=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !r.height||r.bottom>h.bottom+1||r.bottom>innerHeight+1||!(x&&document.querySelector(s).contains(x));});}),[],'start and close stand whole on the map, '+at);
+  A.deepEqual(await p.evaluate(whole),[],'start and close stand whole on the map, '+at);
   await p.locator('#mapClose').click();await p.locator('#playBtn').click();await p.locator('#coach').waitFor();await p.waitForTimeout(500);
   if(width>600)A.equal(await p.evaluate(`(${meet})('#coach','#intent')`),false,"the first lesson lies beside the foe's plan, "+at);
+  // somebody well on the way: a longer chapter name, three fights and a chosen stage high on the map
+  const late=await b.newContext({viewport:{width,height},locale,timezoneId:'UTC',serviceWorkers:'block',reducedMotion:'reduce'}),q=await late.newPage();q.setDefaultTimeout(10000);
+  await q.addInitScript(()=>localStorage.setItem('diceDungeon.v1',JSON.stringify({schema:7,runs:6,chainBest:14,chainRuns:6,runes:220,upg:{atk:3},heroXp:{wanderer:300},stages:{'1-1':7,'1-2':3,'1-3':1},hero:'wanderer',muted:true,tut:true})));
+  await q.goto(url);await q.waitForTimeout(400);await q.locator('#mapBtn').click();await q.waitForTimeout(500);A.deepEqual(await q.evaluate(whole),[],'start and close stand whole on a later map, '+at);await late.close();
   await ctx.close();
  }
  console.log('PASS',b.browserType().name(),'the map, the first lesson and the title die');
