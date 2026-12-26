@@ -897,7 +897,7 @@
       if (S.lastV != null && S.dice.some((d, di) => DD.chainFor(S, d.v) && S.cards.some((c, ci) => DD.canPlace(S, di, ci)))) t = '같은 눈이나 다음 눈을 이어 놓으면 연계 효과가 커져요.';
       else if (S.floor === 1 && S.turn <= 2) t = sel < 0 ? '주사위를 눌러 고른 뒤 카드를 누르세요. 끌어다 놓아도 돼요.' : '빛나는 카드에 놓을 수 있어요. 같은 주사위를 한 번 더 누르면 잠가요.';
       else if (sel >= 0) t = '빛나는 카드에 놓거나, 한 번 더 눌러 잠그세요';
-      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = `방금 ${S.lastV}을 놓았어요. ${S.lastV}이나 ${Math.min(6, S.lastV + 1)}을 이어 놓으면 연계로 효과가 커져요.`;
+      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = S.lastV < 6 ? `방금 놓은 눈: ${S.lastV}. 이어서 ${S.lastV} 또는 ${S.lastV + 1} 주사위를 놓으면 연계로 효과가 커져요.` : `방금 놓은 눈: ${S.lastV}. 같은 눈을 이어 놓으면 연계로 효과가 커져요.`;
       const playable = S.dice.some((d, di) => S.cards.some((c, ci) => DD.canPlace(S, di, ci)));
       const canRoll = S.cards.some(c => !c.used) && S.rerolls > 0 && S.dice.some(d => !d.used && !d.lock && !d.seal);
       if (!playable) t = canRoll ? '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.' : '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.';
