@@ -1331,14 +1331,14 @@
     const B = runBonus(), bt = bonusText(B), H = DD.HEROES[store.hero];
     const sk = sm ? sm.stage.ss : DD.seasonOf().key, seaLine = sk && DD.SEASONS[sk] ? `<p class="bonus sea">${SEA_IC[sk]}<span><b>${esc(DD.SEASONS[sk].name)}</b> · <span>${esc(DD.SEASONS[sk].d)}</span>${store.mapBest ? ` · <span>최고 ${fmt(store.mapBest)}점</span>` : ''}</span></p>` : '';
     const run = sm ? `<div class="srun"><p>진행 중 · <b>${DD.stageName(sm.stage.id)}</b> · ${esc(DD.HEROES[sm.hero].name)} · 체력 ${fmt(sm.p.hp)}/${fmt(sm.p.maxHp)} · 깬 스테이지 ${sm.stage.done.length}</p>
-        ${seaLine}<button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button>${upgBtnHtml()}</div>`
+        ${seaLine}<button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button></div>`
       : `<div class="srun"><p>${store.chainBest ? `최고 기록 <b>${bestId()}</b> ${store.chainBest > STG.length ? '· 지도를 다 깨고 끝없는 탑까지' : `· <span>스테이지 ${store.chainBest}/${STG.length}</span>`}` : '1-1부터 시작해 쓰러질 때까지 이어서 가요. 체력과 카드, 유물이 계속 이어져요.'}</p>
         <p class="bonus">${UIC.upgrade}<span>시작 보너스: ${bt ? '<b>' + esc(bt) + '</b>' : '아직 없어요'}${bonusHint() ? '<br><small>' + esc(bonusHint()) + '</small>' : ''}</span></p>
-        ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button>${upgBtnHtml()}</div>`;
+        ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button></div>`;
     return `<div class="sheet smap"><div class="chsel"><button class="ib" id="chPrev" aria-label="앞 장"${ch > 1 ? '' : ' disabled'}>‹</button><span><b><span class="chn">${EN() ? 'Chapter ' + ch : ch + '장'}</span><span class="chs"> · </span><span>${esc(C.name)}</span></b><small>${UIC.star}${chStars(ch)} / 24</small></span><button class="ib" id="chNext" aria-label="다음 장"${ch < NCH ? '' : ' disabled'}>›</button></div>
       <div class="sfield z${C.zone}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path}</svg>${nodes}</div>
-      ${detail}${run}
-      <div class="row2"><button class="btn" id="mapClose">닫기</button></div></div>`;
+      <div class="smapSide">${detail}${run}
+      <div class="row2">${upgBtnHtml()}<button class="btn" id="mapClose">닫기</button></div></div></div>`;
   }
   // stars, runes and hero XP are written the moment a stage is cleared, so they are kept even if the run ends later
   let stageNote = null; // { id, bits, fresh, heal, unlocks, runes, lv } for the stage just cleared (shown on the reward sheet)
@@ -1403,8 +1403,8 @@
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.heroPerk(null, DD.HEROES[id]))}</span></div>`).join('')}
       ${achUnlockHtml(R.ach)}
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
-      <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
-      ${R.n ? `<button class="btn wide" id="shareBtn">${SHARE_IC}기록 공유하기</button>${R.code && !CGM ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
+      <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button>${R.n ? `<button class="btn" id="shareBtn">${SHARE_IC}공유하기</button>` : ''}</div>
+      ${R.n ? `${R.code && !CGM ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
       <div id="adRes"></div></div>`;
   }
   // ---------- permanent upgrades and hero levels (round 9): no top level ----------
