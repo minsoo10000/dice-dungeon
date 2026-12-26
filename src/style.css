@@ -1734,7 +1734,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 
 /* ---------- improvement round 14 ---------- */
 /* cards that a die in hand can go to: they used to climb 2 px, over the edge of a hand that scrolls, and lost their upper line there */
-@media (max-height:619px) and (orientation:landscape),(max-width:600px) and (orientation:portrait){#app>.cards:not(.pick)>.card.ok{transform:none}}
+#app>.cards:not(.pick)>.card.ok{transform:none}
 /* both health bars on one line, with a badge beside the foe's name or without; their ends stand clear of the carved corners */
 .stage .plates .pname{min-height:18px}.stage .plates .pname .tier{line-height:14px;padding-block:0}
 @media (max-width:600px) and (orientation:portrait){#app>.stage .plates{padding-inline:12px}#app>.stage .plates .plate.r .chips{padding-right:4px}#app>.stage .plates .plate:not(.r) .chips{padding-left:4px}}
