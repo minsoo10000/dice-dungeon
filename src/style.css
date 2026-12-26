@@ -1672,4 +1672,4 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* the first two lessons lie over the whole sky of an upright phone: what the foe plans waits behind them instead of showing one edge, and the third lesson speaks of it */
 @media (max-width:600px) and (orientation:portrait){#stage:has(#coach:not(.low)) #intentW{visibility:hidden}}
 /* an upright tablet with five or six cards: the arena gives way, or half of Reroll and End turn hung below the window */
-@media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){#app:has(>.cards>.card:nth-child(5))>.stage{min-height:150px}}
+@media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){#app:has(>.cards>.card:nth-child(5))>.stage{min-height:136px}}
