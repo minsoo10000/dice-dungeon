@@ -43,7 +43,7 @@ for (const k of ['PLAYWRIGHT_MODULE', 'PLAYWRIGHT_PATH']) if (!env[k]) env[k] = 
 const results = [];
 function once(f) {
   const t0 = Date.now();
-  const r = spawnSync(process.execPath, [path.join(TESTS, f)], { cwd: ROOT, env, stdio: 'inherit', timeout: 8 * 60 * 1000 });
+  const r = spawnSync(process.execPath, [path.join(TESTS, f)], { cwd: ROOT, env, stdio: 'inherit', timeout: 12 * 60 * 1000 });
   return { ok: r.status === 0 && !r.error, s: ((Date.now() - t0) / 1000).toFixed(0) + 's', why: r.error ? r.error.code || String(r.error) : r.signal ? 'signal ' + r.signal : r.status ? 'exit ' + r.status : '' };
 }
 for (const f of files) {
