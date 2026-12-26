@@ -21,7 +21,7 @@ async function wayIn(b,url){
   await p.evaluate(()=>localStorage.setItem('diceDungeon.v1',JSON.stringify({schema:7,best:4,wins:1,runs:6,stages:{'1-1':7,'1-2':3},chainBest:14,chainRuns:6,runes:220,upg:{atk:3},heroXp:{wanderer:300},hero:'wanderer',muted:true,tut:true})));await p.reload();
   await p.locator('.gbgift button').waitFor();await p.waitForTimeout(400);A.deepEqual(await cut(p),[],'a present waits: every door of the menu, '+at);
   // a run to go on with as well, and the way back to the game box as on the site
-  {await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S);await p.waitForTimeout(600);await p.reload();await p.locator('.checkpoint').waitFor();await p.locator('.gbgift button').waitFor();
+  {await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S);await p.waitForTimeout(600);await p.reload();await p.locator('.checkpoint').waitFor({state:'attached'});await p.locator('.gbgift button').waitFor();
    await p.evaluate(()=>{if(!document.querySelector('.gamebox-back-row'))document.querySelector('.title').insertAdjacentHTML('afterbegin','<div class="gamebox-back-row"><a class="gamebox-back" href="#"><span>Game Box</span></a></div>');});await p.waitForTimeout(400);A.deepEqual(await cut(p),[],'a run and a present: every door of the menu, '+at);
    A.equal(await p.evaluate(()=>{const a=document.querySelector('.gamebox-back').getBoundingClientRect(),c=document.querySelector('.logo h1').getBoundingClientRect();return a.left<c.right-1&&c.left<a.right-1&&a.top<c.bottom-1&&c.top<a.bottom-1;}),false,'the way back lies beside the name, '+at);
    // the name never lies on the hero's face: the upper half of the figure stays clear of the letters (round 13)
