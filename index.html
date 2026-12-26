@@ -1635,6 +1635,14 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 @media (max-height:430px) and (orientation:landscape) and (min-width:500px){#coach.low{inset:7px auto auto 7px;transform:none;width:min(calc(100% - 132px),270px)}}
 /* an ordinary laptop window: the menu beside the big picture is read from a chair */
 @media (min-width:1300px) and (max-width:1699px) and (min-height:760px){.title.t2 .menu{zoom:1.18}}
+/* a computer window with a run to go on with and a present waiting: every door of the menu on one screen. The way back stands in the picture's corner, and the run, which the big button names already, takes one line */
+@media (min-width:1000px) and (min-height:620px) and (max-height:1049px) and (orientation:landscape){
+  .title.t2:has(>.gamebox-back-row){grid-template-rows:minmax(0,1fr)}.title.t2:has(>.gamebox-back-row) .scene{grid-area:1/1}.title.t2:has(>.gamebox-back-row) .menu{grid-area:1/2}
+  .title.t2>.gamebox-back-row{grid-area:1/1;z-index:4;width:auto;justify-self:start;margin:12px 0 0 12px}
+  .title.t2 .menu{padding-block:8px}.title.t2 .foot{margin-top:4px}.title.t2 .tchips{margin-top:0}
+  .title.t2 .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2 :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}.title.t2 .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2 .checkpoint-main strong{font-size:13px}
+}
+@media (min-width:1000px) and (min-height:620px) and (max-height:699px) and (orientation:landscape){.title.t2 .gbgift .gbdots{display:none}.title.t2 .menu .gbgift{margin-top:7px;padding-block:3px}.title.t2 .heroes,.title.t2 .tgrid{margin-top:8px}}
 /* a phone with browser bars: the map is a little lower so that start and upgrades stand above the way out */
 @media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield{max-width:200px;margin-top:4px}.smap .chsel{margin:0}.smap .srun .bonus{margin-bottom:4px}html.lang-en .smap .sfield{max-width:158px}html.lang-en .smap .snode{scale:.82}html.lang-en .smap .srun p{line-height:1.35}html.lang-en .smap .srun{padding-block:6px}html.lang-en .smap .sgoals{margin-top:4px;gap:1px}html.lang-en .smap .sdet{padding-block:5px}}
 @media (max-width:480px) and (max-height:620px) and (orientation:portrait){
