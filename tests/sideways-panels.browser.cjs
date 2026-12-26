@@ -30,7 +30,7 @@ async function wayIn(b,url){
 // the map says what a stage asks for and lets you start, upgrade and leave without scrolling; the first lesson never lies on the foe's plan; the title's die covers no words (round 10)
 async function mapAndLesson(b,url){
  const meet=`(a,b)=>{a=document.querySelector(a).getBoundingClientRect();b=document.querySelector(b).getBoundingClientRect();return a.width>0&&b.width>0&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;}`;
- for(const [width,height] of [[390,664],[390,844],[844,340],[907,510],[820,1106],[1440,800]])for(const locale of ['ko-KR','en-US']){
+ for(const [width,height] of [[375,553],[390,664],[390,844],[844,340],[907,510],[820,1106],[1440,800]])for(const locale of ['ko-KR','en-US']){
   const ctx=await b.newContext({viewport:{width,height},locale,timezoneId:'UTC',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),at=width+'x'+height+' '+locale;p.setDefaultTimeout(10000);await p.goto(url);await p.waitForTimeout(400);
   A.equal(await p.evaluate(`(${meet})('.bigdie','.logo h1')`),false,'the die lies beside the name, '+at);
   await p.locator('#mapBtn').click();await p.waitForTimeout(500);

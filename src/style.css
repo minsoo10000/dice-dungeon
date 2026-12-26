@@ -1612,7 +1612,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 /* a phone with browser bars: the map is a little lower so that start and upgrades stand above the way out */
 @media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield{max-width:215px;margin-top:4px}.smap .chsel{margin:0}.smap .srun .bonus{margin-bottom:4px}}
 @media (max-width:480px) and (max-height:620px) and (orientation:portrait){
-  .smap .sfield{max-width:176px}.smap .snode{scale:.86}.smap .srun>p:first-child,.smap .srun .bonus:not(.sea) small,.smap .srun .bonus:not(.sea) br{display:none}
+  .smap .sfield{max-width:150px}.smap .snode{scale:.76}html.lang-en .smap .chsel b{font-size:16px}.smap .sdet{margin-top:4px;padding-block:5px}.smap .sgoals{margin-top:2px;gap:0}.smap .srun{margin-top:5px;padding-block:6px}.smapSide>.row2{margin-top:6px;padding-block:4px 10px}.smap .srun>p:first-child,.smap .srun .bonus:not(.sea) small,.smap .srun .bonus:not(.sea) br{display:none}
   /* the result of a run: news, the way on and the three doors on one small screen */
   .sheet.sover{padding-top:10px}.sover>:is(.plaque,h2+p){display:none}.sover>.stats,.sover>.mscore{margin-block:6px 0}
 }
@@ -1622,4 +1622,4 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   .sover>*{grid-column:1}.sover>:is(.saveinfo,#adRes){grid-column:1/-1}
   .sover>#againBtn{grid-area:1/2/span 3;align-self:end;margin:0}.sover>.row2{grid-area:4/2;align-self:center;margin:8px 0 0}.sover>.goal{grid-area:5/2/span 3;align-self:start}
 }
-.smap .row2 .upgbtn{margin-top:0}
+.smap .row2 .upgbtn{margin-top:0}@media (max-width:480px){.smap .row2 .btn{padding-inline:6px}.smap .row2 .upgbtn{gap:5px;font-size:14px}.smap .row2 .upgbtn span{white-space:nowrap}}
