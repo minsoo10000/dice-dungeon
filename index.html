@@ -1702,6 +1702,58 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* an upright tablet with five or six cards: the arena gives way, or half of Reroll and End turn hung below the window */
 @media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){#app:has(>.cards>.card:nth-child(5))>.stage{min-height:136px}}
 
+/* ---------- improvement round 13 ---------- */
+/* an upright phone: somebody coming back has a saved run, a present or both, and the last rows of the menu hung under the window.
+   The picture now takes just the room that is left, and what stands in it follows its height */
+@media (max-width:759px) and (max-height:940px) and (orientation:portrait){
+  .title.t2{flex:none;min-height:0;height:calc(100vh - 18px);height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:0}
+  .title.t2>.gamebox-back-row{flex:none;margin-bottom:8px}
+  .title.t2 .scene{flex:0 1 min(32vh,270px);height:auto;min-height:112px;container-type:size}
+  .title.t2 .menu{flex:none;margin-top:10px}.title.t2 .foot{margin-top:6px}
+  .title.t2:has(.gbgift) .checkpoint{margin:7px 0 0;padding:5px 12px}
+  .title.t2:has(.gbgift) :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2:has(.gbgift) .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2:has(.gbgift) .checkpoint-main strong{flex:none;font-size:13px}
+}
+@container (max-height:210px){
+  .title.t2 .scene .logo{top:12px}.title.t2 .scene .logo .plaque{display:none}
+  .title.t2 .scene .logo h1{font-size:min(44px,25cqh)}html.lang-en .title.t2 .scene .logo h1{font-size:min(34px,20cqh)}
+  .title.t2 .scene .heroT{width:min(28%,56cqh)}.title.t2 .scene .foeT{width:min(24%,48cqh)}
+}
+@container (max-height:165px){.title.t2 .scene .logo{top:9px}.title.t2 .scene .logo .tag{display:none}.title.t2 .scene .bigdie{top:73%;scale:.78}}
+@media (max-width:719px) and (max-height:760px) and (orientation:portrait){
+  /* the run, which the big button names already, takes one line */
+  .title.t2 .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2 :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2 .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2 .checkpoint-main strong{flex:none;font-size:13px}
+  .title.t2:has(.checkpoint) .tchips{display:none}.title.t2 .menu .gbgift.done{display:none}
+  .title.t2 .menu .gbgift{margin-top:8px;padding:3px 6px 3px 12px;min-height:30px}.title.t2 .menu .gbgift>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}.title.t2 .menu .gbgift .gbdots{display:none}.title.t2 .menu .gbgift button{min-height:36px;padding:4px 12px}
+  .title.t2:has(.gbgift:not(.done)):has(.checkpoint) .repeat-goal{display:none}
+}
+@media (max-width:719px) and (max-height:620px) and (orientation:portrait){
+  .title.t2>.gamebox-back-row{margin-bottom:4px}.title.t2 .menu{margin-top:7px}
+  .title.t2 .menu .btn.play{min-height:56px;margin-top:8px;padding-block:6px}.title.t2 .tchips{margin-top:4px}
+  .title.t2 .heroes{margin-top:8px;grid-template-columns:repeat(4,48px)}.title.t2 .hinfo{margin-top:4px;min-height:17px}
+  .title.t2 .tgrid{margin-top:7px;gap:4px 6px}.title.t2 .tic{gap:3px}.title.t2 .tic .ti{width:42px;height:42px}.title.t2 .repeat-goal{display:none}
+  .title.t2:has(.gbgift:not(.done)) :is(.tchips,.hinfo){display:none}.title.t2 .foot{margin-top:2px}
+}
+/* a computer: the fighters stand on the floor in front of the names, not behind them */
+@media (min-width:1000px) and (min-height:620px){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
+/* an upright tablet in the same way */
+@media (min-width:760px) and (min-height:900px) and (orientation:portrait){
+  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
+  .title.t2 .scene{flex:0 1 min(40vh,340px);height:auto;min-height:150px;container-type:size}.title.t2 .menu{flex:none}
+  .title.t2:has(.gbgift) .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2:has(.gbgift) :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2:has(.gbgift) .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2:has(.gbgift) .checkpoint-main strong{flex:none;font-size:13px}
+}
+/* a low window, sideways: the saved run is named by the big button already, so its card gives the room to the doors */
+@media (max-height:430px) and (orientation:landscape){.title.t2 .checkpoint,.title.t2 .play .save-label{display:none}}
+@media (min-height:431px) and (max-height:619px) and (orientation:landscape){
+  .title.t2 .checkpoint{margin:6px 0 0;padding:4px 12px}.title.t2 :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2 .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2 .checkpoint-main strong{flex:none;font-size:13px}
+  .title.t2:has(.checkpoint) .tchips{display:none}.title.t2 .menu .gbgift .gbdots{display:none}.title.t2 .menu .gbgift{margin-top:6px;padding-block:3px}
+}
+/* a small phone in English: the season stays in the row of the other three */
+@media (max-width:380px){html.lang-en .tchips{gap:4px}html.lang-en .tchip{padding:5px 8px 5px 6px;gap:4px;font-size:12.5px}html.lang-en .tchip.sea{font-size:12.5px}}
+
 </style>
 </head>
 <body>
@@ -3839,7 +3891,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     '첫 주사위를 놓기 전에 다시 굴려 족보를 바꿀 수 있어요.': 'Reroll before placing a die to change this hand.',
     '이번 턴 확정': 'LOCKED THIS TURN',
     '예상 족보': 'PREVIEW',
-    '방패를 올렸어요. 다음 턴이 공격 기회': 'SHIELD up. Next turn: opening',
+    '방패를 올렸어요. 다음 턴이 공격 기회': 'Shield up. Strike next turn',
     '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패': 'OPENING · direct damage ×1.30. Next: shield',
 
     '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.': 'No dice can be placed. Reroll or end your turn.',
@@ -6278,7 +6330,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     }
     big = String(big).replace(/\d{5,}/g, m => fmt(+m));
     const tip = `${V.e.name}의 다음 행동: ${sm} ${big}${DD.isAttackIntent(it) ? ' 피해' : ''}`;
-    const tactic = it.tactic ? `<span class="boss-tactic">${it.tactic === 'shield' ? (EN() ? 'SHIELD up. Next turn: opening' : '방패를 올렸어요. 다음 턴이 공격 기회') : (EN() ? 'OPENING · direct damage ×1.30. Next: shield' : '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패')}</span>` : '';
+    const tactic = it.tactic ? `<span class="boss-tactic">${it.tactic === 'shield' ? (EN() ? 'Shield up. Strike next turn' : '방패를 올렸어요. 다음 턴이 공격 기회') : (EN() ? 'OPENING · direct damage ×1.30. Next: shield' : '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패')}</span>` : '';
     return `${tactic}<div class="intent ${cls}" id="intent" title="다음 행동" data-tip="${esc(tip)}"><span class="ii">${ic}</span><span class="il"><b>${big}</b><small>${sm}</small></span></div>`;
   }
   function chip(cls, icon, txt, title) { return `<span class="chip ${cls}"${title ? ` title="${esc(title)}" data-tip="${esc(title)}"` : ''}>${icon}${txt}</span>`; }
