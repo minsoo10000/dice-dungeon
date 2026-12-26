@@ -9,6 +9,7 @@ for(const [w,h,locale] of [[390,664,'ko-KR'],[390,664,'en-US'],[375,553,'ko-KR']
 const p=await c.newPage();await p.goto('http://127.0.0.1:'+server.address().port+'/?flat');
 for(const [open,close] of [['#helpBtn','#closeHelp'],['#codexBtn','#closeCodex'],['#achBtn','#closeAch']]){await p.locator(open).click();await p.waitForTimeout(80);A.equal(await p.locator('#ov .sheet').evaluate(e=>e.scrollTop),0,open+' opens at its title');A.ok((await p.locator('#ov .sheet h2').first().boundingBox()).y>=0,open+' title on the screen');await p.locator(close).click();}
 await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S?.phase==='turn'&&!DDUI.state().busy);
+if(w>=600)A.deepEqual(await p.evaluate(()=>{const b=document.querySelector('#cards').getBoundingClientRect().bottom+1.5;return [...document.querySelectorAll('#cards>.card')].map(e=>Math.round(e.getBoundingClientRect().bottom-b)).filter(d=>d>0);}),[],engine+' '+w+'x'+h+' '+locale+': the opening hand stands whole');
 const cut=await p.evaluate(()=>{const s=DDUI.state().S,all=[],bad=[],V=Object.keys(DD.VARIANTS);
 for(const id in DD.CARDS){all.push({id,lv:3});for(const vt of V)all.push({id,lv:2,vt});}
 while(all.length%6)all.push(all[0]);
