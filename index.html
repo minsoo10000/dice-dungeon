@@ -1672,7 +1672,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 .sfield>svg{transform:translateY(calc(var(--cy,50%) - 50%)) scaleY(var(--sy,1))}
 @media (max-height:700px){.sfield{--sy:.88;--cy:47.5%}}
 @media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield,html.lang-en .smap .sfield{--sy:.82;--cy:46.5%;max-width:340px;aspect-ratio:auto;height:160px}.smap .snode,html.lang-en .smap .snode{scale:.88}html.lang-en .smap .sfield{height:150px}html.lang-en .smap .snode{scale:.82}}
-@media (max-width:480px) and (max-height:620px) and (orientation:portrait){:is(html,html.lang-en) .smap .sfield{height:123px}:is(html,html.lang-en) .smap .snode{scale:.72}}
+@media (max-width:480px) and (max-height:620px) and (orientation:portrait){:is(html,html.lang-en) .smap .sfield{height:123px;max-width:340px}:is(html,html.lang-en) .smap .snode{scale:.72}}
 /* an English chapter name always takes two lines, so its first needs no dot at the end */
 html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{display:block}
 
