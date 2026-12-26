@@ -1472,7 +1472,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 
 /* ---------- improvement round 5 ---------- */
 /* long sheets keep their way out in sight */
-.sheet>.row2.stay{position:sticky;bottom:-18px;z-index:3;margin:14px -18px -18px;padding:10px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 14px)}
+.sheet>.row2.stay{position:sticky;bottom:-18px;z-index:3;margin:4px -18px -18px;padding:20px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 17px)}
 /* keys and pads only for people who have them */
 @media (hover:none) and (pointer:coarse){.help .keys{display:none}}
 /* the carved corner of the arena never covers what the foe is wearing */
@@ -1649,3 +1649,12 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 @media (max-width:480px) and (max-height:620px) and (orientation:portrait){:is(html,html.lang-en) .smap .sfield{height:123px;max-width:340px}:is(html,html.lang-en) .smap .snode{scale:.72}}
 /* an English chapter name always takes two lines, so its first needs no dot at the end */
 html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{display:block}
+
+/* ---------- improvement round 12 ---------- */
+/* a low computer window or an upright tablet: with five or six cards the trait fell off the bottom of its card, so it is the one gold line here too */
+@media (min-width:560px) and (min-height:431px) and (max-height:719px){
+  #app>.cards:has(>.card:nth-child(5)) .card :is(.vd-full,.effect-kicker,.vp,.fine){display:none}#app>.cards:has(>.card:nth-child(5)) .card .vd-short{display:block}
+  #app>.cards:has(>.card:nth-child(5)) .card .vd{color:#ffd98a;font-weight:700;margin-top:1px}#app>.cards:has(>.card:nth-child(5)) .card .nm{letter-spacing:-.2px}
+}
+/* the first two lessons lie over the whole sky of an upright phone: what the foe plans waits behind them instead of showing one edge, and the third lesson speaks of it */
+@media (max-width:600px) and (orientation:portrait){#stage:has(#coach:not(.low)) #intentW{visibility:hidden}}
