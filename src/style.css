@@ -1590,3 +1590,23 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   .title.t2:has(.gbgift) .scene{height:148px}.title.t2:has(.gbgift) .logo .tag{display:none}.title.t2:has(.gbgift) .logo h1{font-size:36px}
   .title .menu .gbgift{margin-top:8px;padding:3px 6px 3px 12px;min-height:30px}.title .menu .gbgift>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}.title .menu .gbgift .gbdots{display:none}.title .menu .gbgift button{min-height:36px;padding:4px 12px}
 }
+/* ---------- improvement round 10 ---------- */
+/* the words under the name keep clear of the die: on a phone's low picture it is smaller and lies on the floor */
+@media(max-width:719px) and (min-height:431px){.title.t2 .bigdie{top:80%;width:54px;height:54px;margin:-27px 0 0 -27px}}
+/* after a lost run: map, upgrades and sharing stand in one row, so nothing hangs over the edge of the window */
+.sover .row2 #shareBtn{width:auto;margin:0}.sover .row2:has(#shareBtn) .btn{flex:1 1 0;min-width:0;padding-inline:4px;gap:5px;white-space:nowrap}
+/* the map keeps its way out in sight; on a phone held sideways the picture and what it says stand side by side */
+.smapSide>.row2{position:sticky;bottom:-18px;z-index:3;margin:10px -18px -18px;padding:8px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 12px)}
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){
+  .sheet.smap{max-width:760px;padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;gap:0 16px}
+  .smap>.chsel{grid-area:1/1}.smap>.sfield{grid-area:2/1;align-self:center;max-width:min(100%,64vh);margin:4px auto 0}.smapSide{grid-area:1/2/span 2;min-width:0;align-self:center}
+  .smap .sdet{margin-top:0;padding:6px 10px}.smap .sgoals{margin:4px 0 0;gap:1px}.smap .sgoals div{font-size:12px}
+  .smap .srun{margin-top:6px;padding:6px 10px 8px}.smap .srun>p:first-child,.smap .srun .bonus:not(.sea) small,.smap .srun .bonus:not(.sea) br{display:none}.smap .srun p{margin:0 0 3px}.smap .srun .btn{min-height:42px;padding-block:6px}
+  .smapSide>.row2{bottom:-10px;margin:4px 0 -10px;padding:4px 0 8px}.smapSide>.row2 .btn{min-height:40px;padding-block:6px}
+}
+/* wider than a phone: the lesson stands at the left of the arena and leaves the foe's plan, at the right, whole */
+@media (min-width:601px) and (min-height:431px){#coach:not(.low){inset:7px auto auto 10px;transform:none;width:min(calc(100% - 140px),370px)}}
+/* an ordinary laptop window: the menu beside the big picture is read from a chair */
+@media (min-width:1300px) and (max-width:1699px) and (min-height:760px){.title.t2 .menu{zoom:1.18}}
+/* a phone with browser bars: the map is a little lower so that start and upgrades stand above the way out */
+@media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield{max-width:215px;margin-top:4px}.smap .chsel{margin:0}.smap .srun .bonus{margin-bottom:4px}}
