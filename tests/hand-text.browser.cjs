@@ -13,7 +13,7 @@ const cut=await p.evaluate(()=>{const s=DDUI.state().S,all=[],bad=[],V=Object.ke
 for(const id in DD.CARDS){all.push({id,lv:3});for(const vt of V)all.push({id,lv:2,vt});}
 while(all.length%6)all.push(all[0]);
 for(let i=0;i<all.length;i+=6){s.cards=all.slice(i,i+6).map(c=>({...c,used:false}));DDUI.render();const box=document.querySelector('#cards').getBoundingClientRect();
-document.querySelectorAll('#cards>.card').forEach((e,k)=>{let m=0;e.querySelectorAll('.nm,.cd,.ds,.vd').forEach(x=>{m=Math.max(m,x.getBoundingClientRect().bottom);});const over=m-Math.min(e.getBoundingClientRect().bottom,box.bottom);if(over>6)bad.push(s.cards[k].id+'/'+(s.cards[k].vt||'-')+' '+Math.round(over));});}
+document.querySelectorAll('#cards>.card').forEach((e,k)=>{let m=0;e.querySelectorAll('.nm,.cd,.ds,.vd').forEach(x=>{m=Math.max(m,x.getBoundingClientRect().bottom);});const over=m-Math.min(e.getBoundingClientRect().bottom,box.bottom);if(over>2)bad.push(s.cards[k].id+'/'+(s.cards[k].vt||'-')+' '+Math.round(over));});}
 for(const id of ['rerollBtn','endBtn']){const r=document.getElementById(id).getBoundingClientRect();if(!r.height||r.bottom>innerHeight+1)bad.push(id+' hangs below the window by '+Math.round(r.bottom-innerHeight));}   // half of End turn was cut on an upright tablet (round 12)
 return bad;});
 A.deepEqual(cut,[],engine+' '+w+'x'+h+' '+locale+': words under the edge of a card');
