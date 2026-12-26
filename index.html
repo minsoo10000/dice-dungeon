@@ -1623,19 +1623,32 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 .sover .row2 #shareBtn{width:auto;margin:0}.sover .row2:has(#shareBtn) .btn{flex:1 1 0;min-width:0;padding-inline:4px;gap:5px;white-space:nowrap}
 /* the map keeps its way out in sight; on a phone held sideways the picture and what it says stand side by side */
 .smapSide>.row2{position:sticky;bottom:-18px;z-index:3;margin:10px -18px -18px;padding:8px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 12px)}
-@media (max-height:430px) and (orientation:landscape) and (min-width:500px){
+@media (max-height:600px) and (orientation:landscape) and (min-width:500px){
   .sheet.smap{max-width:760px;padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;gap:0 16px}
-  .smap>.chsel{grid-area:1/1}.smap>.sfield{grid-area:2/1;align-self:center;max-width:min(100%,64vh);margin:4px auto 0}.smapSide{grid-area:1/2/span 2;min-width:0;align-self:center}
+  .smap>.chsel{grid-area:1/1}.smap>.sfield{grid-area:2/1;align-self:center;max-width:min(100%,64vh);margin:4px auto 0}.smapSide{grid-area:1/2/span 2;min-width:0;align-self:safe center}.smap>.chsel b{font-size:17px;line-height:1.15}
   .smap .sdet{margin-top:0;padding:6px 10px}.smap .sgoals{margin:4px 0 0;gap:1px}.smap .sgoals div{font-size:12px}
   .smap .srun{margin-top:6px;padding:6px 10px 8px}.smap .srun>p:first-child,.smap .srun .bonus:not(.sea) small,.smap .srun .bonus:not(.sea) br{display:none}.smap .srun p{margin:0 0 3px}.smap .srun .btn{min-height:42px;padding-block:6px}
   .smapSide>.row2{bottom:-10px;margin:4px 0 -10px;padding:4px 0 8px}.smapSide>.row2 .btn{min-height:40px;padding-block:6px}
 }
 /* wider than a phone: the lesson stands at the left of the arena and leaves the foe's plan, at the right, whole */
-@media (min-width:601px) and (min-height:431px){#coach:not(.low){inset:7px auto auto 10px;transform:none;width:min(calc(100% - 140px),370px)}}
+@media (min-width:601px) and (min-height:431px){#coach,#coach.low{inset:7px auto auto 10px;transform:none;width:min(calc(100% - 140px),370px)}}
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){#coach.low{inset:7px auto auto 7px;transform:none;width:min(calc(100% - 132px),270px)}}
 /* an ordinary laptop window: the menu beside the big picture is read from a chair */
 @media (min-width:1300px) and (max-width:1699px) and (min-height:760px){.title.t2 .menu{zoom:1.18}}
 /* a phone with browser bars: the map is a little lower so that start and upgrades stand above the way out */
 @media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield{max-width:215px;margin-top:4px}.smap .chsel{margin:0}.smap .srun .bonus{margin-bottom:4px}}
+@media (max-width:480px) and (max-height:620px) and (orientation:portrait){
+  .smap .sfield{max-width:176px}.smap .snode{scale:.86}.smap .srun>p:first-child,.smap .srun .bonus:not(.sea) small,.smap .srun .bonus:not(.sea) br{display:none}
+  /* the result of a run: news, the way on and the three doors on one small screen */
+  .sheet.sover{padding-top:10px}.sover>:is(.plaque,h2+p){display:none}.sover>.stats,.sover>.mscore{margin-block:6px 0}
+}
+/* a low window, such as a games site's player: the result stands in two columns as it does on a phone held sideways */
+@media (min-height:431px) and (max-height:600px) and (orientation:landscape) and (min-width:700px){
+  .sheet.sover{max-width:760px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-content:start}
+  .sover>*{grid-column:1}.sover>:is(.saveinfo,#adRes){grid-column:1/-1}
+  .sover>#againBtn{grid-area:1/2/span 3;align-self:end;margin:0}.sover>.row2{grid-area:4/2;align-self:center;margin:8px 0 0}.sover>.goal{grid-area:5/2/span 3;align-self:start}
+}
+.smap .row2 .upgbtn{margin-top:0}
 
 </style>
 </head>
@@ -6888,14 +6901,14 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const B = runBonus(), bt = bonusText(B), H = DD.HEROES[store.hero];
     const sk = sm ? sm.stage.ss : DD.seasonOf().key, seaLine = sk && DD.SEASONS[sk] ? `<p class="bonus sea">${SEA_IC[sk]}<span><b>${esc(DD.SEASONS[sk].name)}</b> · <span>${esc(DD.SEASONS[sk].d)}</span>${store.mapBest ? ` · <span>최고 ${fmt(store.mapBest)}점</span>` : ''}</span></p>` : '';
     const run = sm ? `<div class="srun"><p>진행 중 · <b>${DD.stageName(sm.stage.id)}</b> · ${esc(DD.HEROES[sm.hero].name)} · 체력 ${fmt(sm.p.hp)}/${fmt(sm.p.maxHp)} · 깬 스테이지 ${sm.stage.done.length}</p>
-        ${seaLine}<button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button>${upgBtnHtml()}</div>`
+        ${seaLine}<button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button></div>`
       : `<div class="srun"><p>${store.chainBest ? `최고 기록 <b>${bestId()}</b> ${store.chainBest > STG.length ? '· 지도를 다 깨고 끝없는 탑까지' : `· <span>스테이지 ${store.chainBest}/${STG.length}</span>`}` : '1-1부터 시작해 쓰러질 때까지 이어서 가요. 체력과 카드, 유물이 계속 이어져요.'}</p>
         <p class="bonus">${UIC.upgrade}<span>시작 보너스: ${bt ? '<b>' + esc(bt) + '</b>' : '아직 없어요'}${bonusHint() ? '<br><small>' + esc(bonusHint()) + '</small>' : ''}</span></p>
-        ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button>${upgBtnHtml()}</div>`;
+        ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button></div>`;
     return `<div class="sheet smap"><div class="chsel"><button class="ib" id="chPrev" aria-label="앞 장"${ch > 1 ? '' : ' disabled'}>‹</button><span><b><span class="chn">${EN() ? 'Chapter ' + ch : ch + '장'}</span><span class="chs"> · </span><span>${esc(C.name)}</span></b><small>${UIC.star}${chStars(ch)} / 24</small></span><button class="ib" id="chNext" aria-label="다음 장"${ch < NCH ? '' : ' disabled'}>›</button></div>
       <div class="sfield z${C.zone}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path}</svg>${nodes}</div>
       <div class="smapSide">${detail}${run}
-      <div class="row2"><button class="btn" id="mapClose">닫기</button></div></div></div>`;
+      <div class="row2">${upgBtnHtml()}<button class="btn" id="mapClose">닫기</button></div></div></div>`;
   }
   // stars, runes and hero XP are written the moment a stage is cleared, so they are kept even if the run ends later
   let stageNote = null; // { id, bits, fresh, heal, unlocks, runes, lv } for the stage just cleared (shown on the reward sheet)

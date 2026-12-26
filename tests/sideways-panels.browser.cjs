@@ -27,7 +27,21 @@ async function wayIn(b,url){
  }
  console.log('PASS',b.browserType().name(),'the menu and the first lesson stand in one window');
 }
+// the map says what a stage asks for and lets you start, upgrade and leave without scrolling; the first lesson never lies on the foe's plan; the title's die covers no words (round 10)
+async function mapAndLesson(b,url){
+ const meet=`(a,b)=>{a=document.querySelector(a).getBoundingClientRect();b=document.querySelector(b).getBoundingClientRect();return a.width>0&&b.width>0&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;}`;
+ for(const [width,height] of [[390,664],[390,844],[844,340],[907,510],[820,1106],[1440,800]])for(const locale of ['ko-KR','en-US']){
+  const ctx=await b.newContext({viewport:{width,height},locale,timezoneId:'UTC',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),at=width+'x'+height+' '+locale;p.setDefaultTimeout(10000);await p.goto(url);await p.waitForTimeout(400);
+  A.equal(await p.evaluate(`(${meet})('.bigdie','.logo h1')`),false,'the die lies beside the name, '+at);
+  await p.locator('#mapBtn').click();await p.waitForTimeout(500);
+  A.deepEqual(await p.evaluate(()=>{const h=document.querySelector('.sheet.smap').getBoundingClientRect();return ['#stPlay','#mapClose','.snode.sel'].filter(s=>{const r=document.querySelector(s).getBoundingClientRect(),x=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !r.height||r.bottom>h.bottom+1||r.bottom>innerHeight+1||!(x&&document.querySelector(s).contains(x));});}),[],'start and close stand whole on the map, '+at);
+  await p.locator('#mapClose').click();await p.locator('#playBtn').click();await p.locator('#coach').waitFor();await p.waitForTimeout(500);
+  if(width>600)A.equal(await p.evaluate(`(${meet})('#coach','#intent')`),false,"the first lesson lies beside the foe's plan, "+at);
+  await ctx.close();
+ }
+ console.log('PASS',b.browserType().name(),'the map, the first lesson and the title die');
+}
 (async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port+'/dice-dungeon/?flat';
- for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{await sideways(b,url);await wayIn(b,url);}finally{await b.close();}}
+ for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{await sideways(b,url);await wayIn(b,url);await mapAndLesson(b,url);}finally{await b.close();}}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
