@@ -1269,7 +1269,7 @@
   function weekHtml() {
     const resume = savedMode('weekly');
     const now = DD.weekKey(), wk = resume ? resume.weekKey : now, M = DD.MUTS[DD.weekMut(wk)], rec = store.weekly[wk], older = wk !== now;
-    return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>${older ? (EN() ? 'Saved Weekly Challenge' : '저장된 주간 도전') : '이번 주 도전'}</h2>
+    return `<div class="sheet week" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>${older ? (EN() ? 'Saved Weekly Challenge' : '저장된 주간 도전') : '이번 주 도전'}</h2>
       <p>${older ? (EN() ? 'Resume with the original weekly rule. The current challenge will be available once this run ends.' : '저장한 판의 규칙으로 이어 해요. 이 판을 마치면 이번 주 도전을 할 수 있어요.') : '이번 주에는 모두가 같은 던전을 같은 규칙으로 돌아요. 모험가로 시작하고, 몇 번이든 다시 할 수 있어요.'}</p>
       <div class="mut"><b>${esc(M.name)}</b><span>${esc(M.desc)}</span></div>
       ${older ? '' : `<p class="saveinfo">${rec && rec.s ? `이번 주 최고 ${rec.s}점 · ${rec.won ? '클리어' : rec.floor + '층'}. ` : ''}${dayLabel(weekEnd(wk))}까지 이 규칙이에요. 월요일에 새 규칙으로 바뀌고, 놓쳐도 잃는 건 없어요.</p>`}

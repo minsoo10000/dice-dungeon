@@ -113,6 +113,9 @@
   }
   // one piece of text into English (Korean stays as it is in Korean)
   const cache = new Map();
+  // English counts of one: "1 waves" reads "1 wave"
+  const ONE = /(^|[^\w.,\/-])1 (more |extra |new |heart )?(attack|ball|board|brick|burst|chest|coin|copie|day|elite|ember|enemie|fight|floor|foe|friend|fuse|guest|hour|item|kill|lantern|letter|level|light|memorie|merge|minute|monster|neighbour|pair|piece|record|relic|reroll|reward|ring|rune|run|second|shard|shot|slot|soul|stage|star|stone|target|tile|time|tree|trie|trip|turn|upgrade|wave|win)s\b/g;
+  function one(s) { return s.replace(ONE, function (m, a, b, c) { return a + '1 ' + (b || '') + (/(cop|memor|enem|tr)ie$/.test(c) ? c.slice(0, -2) + 'y' : c); }); }
   function t(text) {
     if (I.lang !== 'en' || text == null) return text;
     text = String(text);
@@ -122,7 +125,7 @@
     const lead = text.match(/^\s*/)[0], tail = text.match(/\s*$/)[0], core = text.trim();
     let out = tr(core);
     if (out == null) out = core;
-    out = lead + out + tail;
+    out = lead + one(out) + tail;
     if (cache.size > 5000) cache.clear();
     cache.set(text, out);
     return out;
