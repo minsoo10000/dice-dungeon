@@ -1300,7 +1300,7 @@
   // where the map opens: the saved run's stage, or the stage after the best record
   const hereId = () => { const sm = savedMap(), d = sm && DD.stageAt(sm.stage.id); return d && !d.tower ? d.id : STG[Math.min(sm ? STG.length : store.chainBest, STG.length - 1)].id; };
   // the path on the map is the same for every chapter: from the bottom left up to the boss at the top
-  const NODE_XY = [[14, 82], [39, 86], [65, 80], [85, 62], [61, 50], [34, 46], [16, 30], [50, 15]];
+  const NODE_XY = [[14, 82], [39, 86], [64, 84], [86, 64], [66, 44], [36, 46], [16, 30], [50, 15]];
   const STAR_TXT = g => ['깨기', '체력 3분의 1 이상 남기고 깨기', DD.stageGoalText(g)];
   function starsHtml(b, cls) { return `<span class="stars${cls ? ' ' + cls : ''}">${[1, 2, 4].map(k => `<i class="${b & k ? 'on' : ''}">${UIC.star}</i>`).join('')}</span>`; }
   function openMap(ch, sel) {
@@ -1324,7 +1324,7 @@
     const nodes = ds.map((d, k) => {
       const sb = stStars(d.id), on = reached(d), boss = d.n === 8;
       const cls = ['snode', boss ? 'boss' : '', on ? '' : 'locked', sb ? 'clear' : '', d.id === D.id ? 'sel' : '', d.id === here ? 'next' : ''].join(' ');
-      return `<button class="${cls}" data-stage="${d.id}" style="left:${NODE_XY[k][0]}%;top:${NODE_XY[k][1]}%" aria-label="${d.id} 스테이지${on ? ', 별 ' + starN(sb) + '개' : ', 아직 못 가 봤어요'}"><span class="sn">${on ? (boss ? UIC.crown : d.n) : UIC.lock}</span>${on ? starsHtml(sb) : ''}</button>`;
+      return `<button class="${cls}" data-stage="${d.id}" style="left:${NODE_XY[k][0]}%;top:calc(var(--cy,50%) + ${NODE_XY[k][1] - 50}% * var(--sy,1))" aria-label="${d.id} 스테이지${on ? ', 별 ' + starN(sb) + '개' : ', 아직 못 가 봤어요'}"><span class="sn">${on ? (boss ? UIC.crown : d.n) : UIC.lock}</span>${on ? starsHtml(sb) : ''}</button>`;
     }).join('');
     const detail = `<div class="sdet"><div class="sdh"><b>${D.id}${D.n === 8 ? ' · 보스' : ''}</b><span>${seen ? (D.fights.length > 1 ? '전투 ' + D.fights.length + '번 · ' : '') + esc(enemyNames(D)) : '아직 못 가 본 곳이에요'}</span></div>
         <div class="sgoals">${STAR_TXT(D.goal).map((t, k) => `<div class="${b & (1 << k) ? 'on' : ''}">${UIC.star}<span>${esc(t)}</span></div>`).join('')}</div></div>`;
