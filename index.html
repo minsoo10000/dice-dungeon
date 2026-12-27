@@ -1532,7 +1532,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   #app:has(>.stage)>.tray .die-controls #autoPlace{min-height:44px}
 }
 /* upright phones: a gap between the dice and the button under them */
-@media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card:not(:has(.vd)) .cd:has(.mini){margin-bottom:2px}}
+@media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card .cd:has(.mini){margin-bottom:2px}}
 @media (max-width:600px) and (orientation:portrait){#app>.tray .die.sel{transform:translateY(-3px) scale(1.06)}#app>.tray .die-controls{padding-top:2px}}
 /* title on a phone's side: the picture is as tall as the window, the menu beside it scrolls by itself */
 @media (min-width:700px) and (max-height:619px) and (min-height:340px) and (orientation:landscape){
@@ -1778,6 +1778,17 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 @media (orientation:portrait){.sover>#againBtn{position:sticky;bottom:4px;z-index:3}}
 /* a fight won while a lesson note is still open: the note steps aside for the win */
 #stage:has(#foe.dead) #coach{visibility:hidden}
+
+/* ---------- improvement round 17 ---------- */
+/* an upright phone with five or six cards: the level dots stand at the end of the line of dice, so a long name ("Hammer Down") keeps its line to
+   itself and the words under it no longer touch the dice */
+@media (orientation:portrait) and (max-width:600px){
+  #app>.cards:has(>.card:nth-child(5)) .card .nm{position:relative}#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;right:0;top:100%;margin:6px 0 0}
+  #app>.cards:has(>.card:nth-child(5)) .card .nm .lv.big{margin:0;line-height:15px}
+  #app>.cards:has(>.card:nth-child(5)) .card .cd+.ds{margin-top:2px}
+}
+/* the narrowest phones in English: a card with a trait can need four lines, and the last one stood 3px under the edge */
+@media (orientation:portrait) and (max-width:374px) and (max-height:639px){#app>.cards:has(>.card:nth-child(5)) .card.card:has(.vd) :is(.cb,.ds,.vd,.vd-short){line-height:1.13}}
 
 </style>
 </head>
@@ -4505,7 +4516,8 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 (function (G) {
   'use strict';
   const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/;
-  const NUM = '\\d[\\d,]*(?:\\.\\d+)?(?:e\\+?\\d+|[KMBTQ][a-z]?|[만억조경해자양구간정재극](?![가-힣]))?';
+  // a comma belongs to the number only between its digits: "방어 8, 힘 +1" is 8 and 1
+  const NUM = '\\d+(?:,\\d+)*(?:\\.\\d+)?(?:e\\+?\\d+|[KMBTQ][a-z]?|[만억조경해자양구간정재극](?![가-힣]))?';
   const I = { lang: 'ko', missing: new Set(), ready: false };
 
   function prefers() {
@@ -4568,9 +4580,10 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       if (!(k in d)) d[k] = v; };
     if (D && E) {
       for (const id in D.COND) put(D.COND[id].label, E.cond[id]);
-      for (const id in D.CARDS) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
-      for (const id in E.cardsw) if (D.CARDS[id].dw) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].dw(lv), E.cardsw[id](lv));
-      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
+      // from the top level down, so that the words kept are the ones for many ("+2 rerolls"); one() below makes 1 of them single
+      for (const id in D.CARDS) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
+      for (const id in E.cardsw) if (D.CARDS[id].dw) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].dw(lv), E.cardsw[id](lv));
+      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
       for (const id in E.relics3) put(D.RELICS[id].d3, E.relics3[id]);
       for (const id in E.syn3) put(D.SYN[id].d3, E.syn3[id]);
       for (const id in E.perks3) put(D.HEROES[id].p3, E.perks3[id]);
@@ -6515,7 +6528,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     cube.style.transform = `rotateX(${a.x}deg) rotateY(${a.y}deg)`;
   }
   function updateCards() {
-    const box = $('cards'); if (!box) return;
+    const box = $('cards'); if (!box || !S) return;   // a late picture may ask for the hand after the run was put away
     const focus = box.contains(document.activeElement) ? document.activeElement.dataset.card : null;
     box.innerHTML = S.cards.map((c, i) => cardHtml(c, i, 'data-card')).join('');
     // 7+ cards: smaller cards and a shorter scene so both buttons still fit on a phone screen

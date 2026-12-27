@@ -4,6 +4,7 @@
  * - every English string and function output is non-empty and holds no Hangul
  *   (card desc for Lv.1-6, traits for n 1-20, upgrade text for L 0-50, goals for v 1-30, ...)
  * - each English text carries the same numbers as the Korean text it replaces (order may differ)
+ * - src/i18n.js, given the Korean text, comes out with those numbers as well
  * - every event option list has as many entries as the engine's, and every event result the engine
  *   can produce (played on many seeds and states) reads back into English through misc.eventResult
  * - every non-ASCII character is already in the font subset (fonts/bhs-chars.txt)
@@ -14,6 +15,9 @@ const ctx = { Math, console }; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/engine.js'), 'utf8'), ctx, { filename: 'engine.js' });
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/i18n-data.js'), 'utf8'), ctx, { filename: 'i18n-data.js' });
 const DD = ctx.DD, EN = ctx.DD_EN;
+// the words a player really gets go through the translator, so its numbers are held against the intended English too ("+2 rerolls" once came out as "+1 reroll")
+for (const f of ['i18n-ui.js', 'i18n.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', f), 'utf8'), ctx, { filename: f });
+ctx.I18N.lang = 'en';
 
 const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/;
 const FONT = new Set([...fs.readFileSync(path.join(ROOT, 'fonts/bhs-chars.txt'), 'utf8')]);
@@ -31,6 +35,7 @@ function text(where, en, ko) {
   const miss = [...en].filter(c => c.codePointAt(0) > 127 && !FONT.has(c));
   if (miss.length) bad(`${where}: characters not in the font subset: ${[...new Set(miss)].join('')} in "${en}"`);
   if (ko !== undefined && !NUM_EXEMPT.has(where) && nums(ko) !== nums(en)) bad(`${where}: numbers differ, ko "${ko}" [${nums(ko)}] vs en "${en}" [${nums(en)}]`);
+  if (ko !== undefined && HANGUL.test(ko)) { const t = ctx.I18N.t(ko); if (HANGUL.test(t) || nums(t) !== nums(en)) bad(`${where}: the player reads "${t}" for "${en}"`); }
 }
 function sameKeys(where, ko, en) {
   if (!en || typeof en !== 'object') return bad(`${where}: missing`);

@@ -1506,7 +1506,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   #app:has(>.stage)>.tray .die-controls #autoPlace{min-height:44px}
 }
 /* upright phones: a gap between the dice and the button under them */
-@media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card:not(:has(.vd)) .cd:has(.mini){margin-bottom:2px}}
+@media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card .cd:has(.mini){margin-bottom:2px}}
 @media (max-width:600px) and (orientation:portrait){#app>.tray .die.sel{transform:translateY(-3px) scale(1.06)}#app>.tray .die-controls{padding-top:2px}}
 /* title on a phone's side: the picture is as tall as the window, the menu beside it scrolls by itself */
 @media (min-width:700px) and (max-height:619px) and (min-height:340px) and (orientation:landscape){
@@ -1752,3 +1752,14 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 @media (orientation:portrait){.sover>#againBtn{position:sticky;bottom:4px;z-index:3}}
 /* a fight won while a lesson note is still open: the note steps aside for the win */
 #stage:has(#foe.dead) #coach{visibility:hidden}
+
+/* ---------- improvement round 17 ---------- */
+/* an upright phone with five or six cards: the level dots stand at the end of the line of dice, so a long name ("Hammer Down") keeps its line to
+   itself and the words under it no longer touch the dice */
+@media (orientation:portrait) and (max-width:600px){
+  #app>.cards:has(>.card:nth-child(5)) .card .nm{position:relative}#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;right:0;top:100%;margin:6px 0 0}
+  #app>.cards:has(>.card:nth-child(5)) .card .nm .lv.big{margin:0;line-height:15px}
+  #app>.cards:has(>.card:nth-child(5)) .card .cd+.ds{margin-top:2px}
+}
+/* the narrowest phones in English: a card with a trait can need four lines, and the last one stood 3px under the edge */
+@media (orientation:portrait) and (max-width:374px) and (max-height:639px){#app>.cards:has(>.card:nth-child(5)) .card.card:has(.vd) :is(.cb,.ds,.vd,.vd-short){line-height:1.13}}
