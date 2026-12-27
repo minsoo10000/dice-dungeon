@@ -812,7 +812,7 @@
     cube.style.transform = `rotateX(${a.x}deg) rotateY(${a.y}deg)`;
   }
   function updateCards() {
-    const box = $('cards'); if (!box) return;
+    const box = $('cards'); if (!box || !S) return;   // a late picture may ask for the hand after the run was put away
     const focus = box.contains(document.activeElement) ? document.activeElement.dataset.card : null;
     box.innerHTML = S.cards.map((c, i) => cardHtml(c, i, 'data-card')).join('');
     // 7+ cards: smaller cards and a shorter scene so both buttons still fit on a phone screen
