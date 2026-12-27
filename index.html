@@ -1765,6 +1765,16 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 .stage .plates .pname{min-height:18px}.stage .plates .pname .tier{line-height:14px;padding-block:0}
 @media (max-width:600px) and (orientation:portrait){#app>.stage .plates{padding-inline:12px}#app>.stage .plates .plate.r .chips{padding-right:4px}#app>.stage .plates .plate:not(.r) .chips{padding-left:4px}}
 
+/* ---------- improvement round 15 ---------- */
+/* the arena's inner line and carved corners run behind the names and health bars: they used to cut off the bars' ends and cross the numbers */
+.stage .table-frame{z-index:5}
+/* the big word of a kill or a new wave fades out to both sides; it stood in a hard dark box */
+.banner .bx{padding:8px 64px 10px;background:linear-gradient(90deg,#130e1700,#130e17e8 34%,#130e17e8 66%,#130e1700);border-image:linear-gradient(90deg,#b9915f00,#b9915f99 34%,#b9915f99 66%,#b9915f00) 1}
+/* a list inside a sheet fades at its lower edge, so that a row cut by it reads as "there is more" */
+.achs{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),#0000);mask-image:linear-gradient(#000 calc(100% - 20px),#0000)}
+/* a phone on its side: the last line of the menu stood half below the window */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){.title.t2 .hinfo{margin-block:1px}.title.t2 .heroes{margin-block:3px}.title.t2 .tic{min-height:44px}.title.t2 .foot{margin-top:1px;line-height:1.1}}
+
 </style>
 </head>
 <body>
@@ -4061,6 +4071,9 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     '시작 보너스: 아직 없어요': 'Starting bonus: none yet',
     '시작 보너스:': 'Starting bonus:',
     '시작 보너스: {0}': 'Starting bonus: {0}',
+    '시작 보너스가 늘었어요:': 'Starting bonus went up:',
+    '시작 보너스가 늘었어요: {0}': 'Starting bonus went up: {0}',
+    '시작 보너스가 늘었어요: 최대 체력 +{0}': 'Starting bonus went up: +{0} max HP',
     '별 {0}개 더 모으면 최대 체력 +{1}': '{0} more stars for +{1} max HP',
     '{0}장 보스를 처음 쓰러뜨리면 카드 강화 하나 더': 'Beat the Chapter {0} boss for the first time for one more card upgrade',
     '{0}장 보스를 처음 쓰러뜨리면 유물 하나 더': 'Beat the Chapter {0} boss for the first time for one more relic',
@@ -4233,7 +4246,6 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     '룬 찾기 Lv {0}: 룬 {1}개': 'Rune Finder Lv {0}: {1} runes',
     '유물 칸 Lv {0}: 룬 {1}개': 'Relic Slots Lv {0}: {1} runes',
     '시작 보너스: 최대 체력 +{0}': 'Starting bonus: +{0} max HP',
-    '늘었어요': 'went up',
     '{0}-{1}부터 다시': 'Try again from {0}-{1}',
     '{0} Lv {1} → Lv {2}': '{0} Lv {1} → Lv {2}',
     '한 방 피해': 'Big hit',
@@ -6144,7 +6156,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   function cardHtml(c, i, attr, upgradeNote = '') {
     const C = DD.CARDS[c.id];
     let cls = 'card ' + C.kind;
-    const wide = (EN() ? I18N.t(C.name) : C.name).length; if (C.cond !== 'any' && DD.COND[C.cond].faces.length > 2 && wide > (EN() ? 9 : 5)) cls += wide > 12 ? ' tight tighter' : ' tight';
+    const wide = (EN() ? I18N.t(C.name) : C.name).length; if (C.cond === 'any') { if (wide > (EN() ? 11 : 7)) cls += ' tight'; } else if (DD.COND[C.cond].faces.length > 2 && wide > (EN() ? 9 : 5)) cls += wide > 13 ? ' tight tighter' : ' tight';
     const preview = attr === 'data-card' && mode === 'play' ? placementHtml(i) : '';
     if (attr === 'data-card' && mode === 'play') {
       if (c.used) cls += ' used';
@@ -7086,7 +7098,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       ${R.newBest && R.n ? `<div class="near hot">최고 기록이에요!</div>` : R.score > (R.mapBest0 || 0) && R.mapBest0 ? `<div class="near hot">지도 최고 점수예요!</div>` : ''}
       ${R.lv > R.lv0 ? `<div class="near hot">${esc(DD.HEROES[S.hero].name)} Lv ${fmt(R.lv0)} → Lv ${fmt(R.lv)}</div>` : ''}
       ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
-      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>시작 보너스: ${bt ? esc(bt) + (grew ? ' · 늘었어요' : '') : '아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
+      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>${bt ? (grew ? '시작 보너스가 늘었어요: ' : '시작 보너스: ') + esc(bt) : '시작 보너스: 아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.heroPerk(null, DD.HEROES[id]))}</span></div>`).join('')}
       ${achUnlockHtml(R.ach)}
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
@@ -7380,13 +7392,18 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   }
   function float(id, text, color, size) {
     const box = $('floats'); if (!box) return;
-    text = String(text).replace(/\d{5,}(\.\d+)?(e\+?\d+)?/g, m => fmt(+m));
+    text = String(text).replace(/\d{5,}(\.\d+)?(e\+?\d+)?/g, m => fmt(+m)); if (EN()) text = I18N.t(text);
     const p = unitPt(id, 0.12);
-    const lane = box.querySelectorAll('[data-actor="' + id + '"]').length % 3;
+    const live = [...box.querySelectorAll('[data-actor="' + id + '"]')];
     const f = document.createElement('div');
     f.dataset.actor = id; f.className = 'fl' + (size ? ' ' + size : ''); f.textContent = text; f.style.color = color;
-    f.style.left = Math.max(44, Math.min(box.clientWidth - 44, p.x + (lane - 1) * 14)) + 'px'; f.style.top = Math.max(76, p.y - lane * 24) + 'px'; f.style.setProperty('--dx', '0px');
-    box.appendChild(f); setTimeout(() => f.remove(), 1100);
+    f.style.setProperty('--dx', '0px'); box.appendChild(f); setTimeout(() => f.remove(), 1100);
+    // two words at once stand side by side, the later one toward the middle: they used to land on each other while the first was still rising
+    const W = box.clientWidth, w = f.offsetWidth || 44, h = f.offsetHeight || 30, dir = p.x < W / 2 ? 1 : -1, edge = v => Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, v));
+    let x = edge(p.x), y = Math.max(76, p.y);
+    for (const l of live.map(e => e._at).filter(Boolean).sort((a, b) => (a.x - b.x) * dir)) if (Math.abs(l.y - y) < h && Math.abs(l.x - x) < (l.w + w) / 2 + 4) x = l.x + dir * ((l.w + w) / 2 + 4);
+    if ((x - W / 2) * dir > W * .1) { x = edge(p.x); y += h + 4; }
+    f._at = { x, y, w }; f.style.left = x + 'px'; f.style.top = y + 'px';
   }
   // Only the most recent actor action owns its pose; terminal poses are independent.
   function anim(id, cls) {
