@@ -19,6 +19,8 @@
   var BACKUP_FORMAT = 1;
   var KEEP_DAYS = 120;
   var KEEP_WEEKS = 60;
+  // Supported stable hero IDs; a parity test compares the native engine table.
+  var HERO_IDS = Object.freeze(['wanderer','guardian','gambler','alchemist']);
 
   function defaults() {
     return {
@@ -28,6 +30,13 @@
     };
   }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  // The documented round-4 compatibility fixture includes a 'knight' selection,
+  // which is no longer playable. Preserve its historical records, not the invalid selection.
+  function legacyKnight(d) {
+    return isObj(d) && d.hero === 'knight' && (d.schema === undefined || d.schema === 1) &&
+      ['best','wins','runs'].every(k => Object.hasOwn(d,k)) &&
+      isObj(d.heroBest) && Object.hasOwn(d.heroBest,'knight');
+  }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
   var MIGRATIONS = {
@@ -140,6 +149,7 @@
           return parsed[k] == null || typeof parsed[k] !== typeof def[k] || Array.isArray(parsed[k]) !== Array.isArray(def[k]) || (typeof parsed[k] === 'number' && (!Number.isFinite(parsed[k]) || parsed[k] < 0));
         })) return { ok: false, err: 'value' };
         if (['heroBest','heroScore','stages','upg','heroXp','handBest','seasons'].some(function (k) { return Object.hasOwn(parsed,k) && Object.values(parsed[k]).some(function (v) { return !Number.isFinite(v) || v < 0; }); })) return { ok: false, err: 'value' };
+        if (Object.hasOwn(parsed,'hero') && !HERO_IDS.includes(parsed.hero) && !legacyKnight(parsed)) return { ok: false, err: 'value' };
         if (parsed.schema !== undefined && (!Number.isInteger(parsed.schema) || parsed.schema < 1 || parsed.schema > SCHEMA)) return { ok: false, err: 'value' };
         entries[KEY] = JSON.stringify(parsed);
       } else {
@@ -160,7 +170,9 @@
     if (!isObj(original) && !['best','wins','runs'].every(function (k) { return Object.hasOwn(raw,k); })) return null;
     var prior = migrate(original), next = migrate(raw);
     var supplied = Object.fromEntries(Object.keys(raw).filter(function (k) { return k !== 'schema'; }).map(function (k) { return [k, next[k]]; }));
-    return { ...prior, ...supplied, schema: Math.max(prior.schema, next.schema) };
+    var merged = { ...prior, ...supplied, schema: Math.max(prior.schema, next.schema) };
+    if (merged.hero === 'knight' && (legacyKnight(raw) || !Object.hasOwn(raw,'hero') && legacyKnight(original))) merged.hero = defaults().hero;
+    return HERO_IDS.includes(merged.hero) ? merged : null;
   }
 
   // localStorage has no transaction. Snapshot first and attempt to roll back any partial write
@@ -246,7 +258,7 @@
     }
     return { find, start, write, clear };
   }
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
+  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, HERO_IDS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);

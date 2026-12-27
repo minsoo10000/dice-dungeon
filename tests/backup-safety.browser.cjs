@@ -13,12 +13,15 @@ for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try
  const after=await p.evaluate(()=>({values:Object.fromEntries(DDSAVE.SAVE_KEYS.map(k=>[k,localStorage.getItem(k)])),best:DDUI.state().store.chainBest}));A.equal(after.best,18);for(const k of ['diceDungeon.v1','diceDungeon.run','diceDungeon.dailyRun'])A.equal(after.values[k],before[k],k+' exact bytes');A.equal(after.values['diceDungeon.map'],JSON.parse(checkpoint).data['diceDungeon.map']);
  await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().mode==='play');A.deepEqual(JSON.parse(await p.evaluate(()=>DD.serialize(DDUI.state().S))),JSON.parse(JSON.parse(checkpoint).data['diceDungeon.map']));await p.locator('#menuBtn').click();await p.locator('#saveLobby').click();
  await open();
- for(const raw of ['broken','{}','{"bogus":1}','{"best":-99}','{"best":1e999}','{"best":"bad"}']){
+ for(const raw of ['broken','{}','{"bogus":1}','{"best":-99}','{"best":1e999}','{"best":"bad"}','{"hero":"not-a-hero"}','{"hero":"__proto__"}']){
   await p.locator('#bkText').fill(JSON.stringify({data:{'diceDungeon.v1':raw}}));await p.locator('#bkRead').click();A.equal(await p.locator('#bkApply').count(),0);A.equal(await p.evaluate(()=>localStorage.getItem(DDSAVE.KEY)),before['diceDungeon.v1']);
  }
- for(const raw of ['{}','{"v":3}']){
-  await p.locator('#bkText').fill(JSON.stringify({data:{'diceDungeon.map':raw}}));await p.locator('#bkRead').click();A.equal(await p.locator('#bkApply').count(),0);A.equal(await p.evaluate(()=>localStorage.getItem(DDSAVE.KEY)),before['diceDungeon.v1']);
+ const healthyMap=await p.evaluate(()=>localStorage.getItem(DDSAVE.MAP_KEY));
+ const damaged=JSON.parse(healthyMap);damaged.stage.routes=99;
+ for(const raw of ['{}','{"v":3}',JSON.stringify(damaged)]){
+  await p.locator('#bkText').fill(JSON.stringify({data:{'diceDungeon.map':raw}}));await p.locator('#bkRead').click();A.equal(await p.locator('#bkApply').count(),0);A.equal(await p.evaluate(()=>localStorage.getItem(DDSAVE.KEY)),before['diceDungeon.v1']);A.equal(await p.evaluate(()=>localStorage.getItem(DDSAVE.MAP_KEY)),healthyMap);
  }
+ await p.reload();await p.waitForFunction(()=>DDUI.state().store.chainBest===18);await open();
  await p.locator('#bkText').fill(JSON.stringify({data:{'diceDungeon.v1':'{"muted":false}'}}));await p.locator('#bkRead').click();A.equal(await p.evaluate(()=>DDUI.state().backup.preview.chainBest),18);await p.locator('#bkApply').click();A.equal(await p.evaluate(()=>DDUI.state().store.chainBest),18);A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem(DDSAVE.KEY)).futureField.keep),true);
  await open();
  // A quota error after a profile write rolls the profile and checkpoint back.

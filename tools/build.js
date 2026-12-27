@@ -48,6 +48,7 @@ ${fs.readFileSync(B + 'save.js', 'utf8')}
 <script id="engine">
 ${fs.readFileSync(B + 'engine.js', 'utf8')}
 ${fs.readFileSync(B + 'build-advice.js', 'utf8')}
+${fs.readFileSync(B + 'checkpoint.js', 'utf8')}
 </script>
 <script id="i18n">
 ${fs.readFileSync(B + 'i18n-data.js', 'utf8')}
@@ -140,6 +141,7 @@ function cgJs() {
     fs.readFileSync(B + 'ads-crazygames.js', 'utf8'),
     fs.readFileSync(B + 'save.js', 'utf8'),
     fs.readFileSync(B + 'engine.js', 'utf8'),
+    fs.readFileSync(B + 'checkpoint.js', 'utf8'),
     fs.readFileSync(B + 'i18n-data.js', 'utf8'),
     tr,
     tt,
