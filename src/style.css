@@ -1769,3 +1769,5 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 .actions>.storage-save-notice{flex:0 0 100%;width:100%}
 .actions:has(>.storage-save-notice)>.btn{flex-basis:0}
 .title>.storage-save-notice{grid-column:1/-1;width:100%}
+
+#app:has(>.actions>.storage-save-notice)>.cards{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}

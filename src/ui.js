@@ -45,13 +45,29 @@
     if (failed) saveProblems.add(kind); else saveProblems.delete(kind);
     refreshSaveNotice();
   }
+  let saveLayoutWatch = null;
+  function reserveSaveNoticeSpace() {
+    const cards = $('cards'), dock = app.querySelector('.actions');
+    if (!cards || !dock || !saveProblems.size) return;
+    // Some compact layouts have a minimum card row larger than the remaining
+    // grid track. Clip the hand to the dock's actual edge and keep it scrollable.
+    const limit = Math.max(0, Math.floor(dock.getBoundingClientRect().top - cards.getBoundingClientRect().top - 3));
+    cards.style.maxHeight = limit + 'px';
+  }
+  window.addEventListener('resize', reserveSaveNoticeSpace);
   function refreshSaveNotice() {
     let notice = $('storageSaveNotice');
-    if (!saveProblems.size) { if (notice) notice.remove(); return; }
+    if (saveLayoutWatch) { saveLayoutWatch.disconnect(); saveLayoutWatch = null; }
+    const cards = $('cards');
+    if (!saveProblems.size) { if (notice) notice.remove(); if (cards) cards.style.removeProperty('max-height'); return; }
     const host = app.querySelector('.actions') || app.querySelector('.title') || app;
     if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); host.prepend(notice); }
     else if (notice.parentNode !== host) host.prepend(notice);
     notice.textContent = EN() ? 'Could not save on this device. Keep this tab open; closing it may lose progress.' : '이 기기에 저장하지 못했어요. 닫으면 진행을 잃을 수 있으니 이 창을 열어 두세요.';
+    if (cards && host.classList.contains('actions')) {
+      reserveSaveNoticeSpace();
+      if (window.ResizeObserver) { saveLayoutWatch = new ResizeObserver(reserveSaveNoticeSpace); saveLayoutWatch.observe(host); saveLayoutWatch.observe(app); }
+    }
   }
   const save = () => {
     let ok = false;
