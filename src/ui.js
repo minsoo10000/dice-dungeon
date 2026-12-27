@@ -401,13 +401,14 @@
     if (sel < 0 || !S || S.phase !== 'turn') return '';
     const p = DD.previewPlacement(S, sel, i);
     if (!p) return '';
+    const C0 = DD.CARDS[S.cards[i].id];
     const text = p.conditional ? '조건부 효과 · 미리보기 없음' : [
       p.damage ? '피해 ' + fmt(p.damage) : '', p.block ? '방어 +' + fmt(p.block) : '',
       p.heal ? '회복 +' + fmt(p.heal) : '', p.selfDamage ? '자해 ' + fmt(p.selfDamage) : '',
       p.poison ? '독 +' + fmt(p.poison) : '', p.str ? '힘 +' + fmt(p.str) : '',
       p.charge ? '집중 +' + fmt(p.charge) : '', p.rerolls ? '다시 굴리기 +' + fmt(p.rerolls) : '',
       p.chain ? '연계 ' + p.chain : '', p.lethal ? '처치 가능' : ''
-    ].filter(Boolean).join(' · ') || '효과 적용';
+    ].filter(Boolean).join(' · ') || (C0.kind === 'heal' && S.p.hp >= S.p.maxHp ? '이미 최대 체력' : '효과 적용');
     const card = S.cards[i], C = DD.CARDS[card.id], V = card.vt && DD.VARIANTS[card.vt];
     const rules = I18N.t(DD.cardDesc(S, C, card.lv));
     // These are descriptions of the card's ability, not predictions of which
@@ -1791,6 +1792,8 @@
     g.innerHTML = `<span class="gdf">${faceHtml(6)}</span>`;
     g.addEventListener('click', goldClick);
     g.addEventListener('animationend', e => { if (e.target === g) g.remove(); });
+    // it floats over the fighters' heads, smaller in a low picture, and is gone before it reaches the foe's plan
+    g.style.scale = Math.max(.7, Math.min(1, st.clientHeight * .34 / 66)).toFixed(2);
     st.appendChild(g); SFX.gold();
   }
   function goldClick(e) {
@@ -1933,7 +1936,7 @@
         case 'charm': at(t, () => float('hero', '봉인 막음', '#ffd36b', 'sm')); break;
         case 'kill': {
           const boss = V.e && V.e.boss;
-          at(t, () => { V.e.hp = 0; stage(); hitStop(30); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
+          at(t, () => { V.e.hp = 0; stage(); hitStop(30); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); $('floats').querySelectorAll('.fl').forEach(f => f.classList.add('off')); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
           // round 12: praise a finish that lands on exactly the HP left, and a fight won without losing any HP
           praised = !!(exact || e.flawless) && store.praise;
           if (exact || e.flawless) { const ex = exact, fl = e.flawless; at(t + 260, () => ex ? praise('딱 맞췄다!', fl ? '무피해!' : '남은 체력에 딱 맞는 마무리') : praise('무피해!', '체력을 하나도 안 잃었어요')); }

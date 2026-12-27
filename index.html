@@ -576,7 +576,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .tic .tl{font-size:11.5px;font-weight:800;color:#d8cde6}
 .tic:active .ti{transform:scale(.92)}
 .tic.on .ti{border-color:#ffcf5a;box-shadow:0 3px 0 #120c16,0 0 14px #ffcf5a55}
-.tic.can .ti::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#7dff9a;box-shadow:0 0 8px #7dff9a}
+.tic.can .ti::after{content:"";position:absolute;top:-4px;left:-4px;width:11px;height:11px;border-radius:50%;background:#7dff9a;box-shadow:0 0 8px #7dff9a}
 #mapBtn .ti{color:#8fe3c8}#newBtn .ti,#contBtn .ti{color:#ffb86a}#dailyBtn .ti{color:#ffe07a}#weekBtn .ti{color:#8fb8ff}#achBtn .ti{color:#ffd35a}#codexBtn .ti{color:#c89cff}
 .t2 .foot{margin-top:14px}
 .t2 .logo{top:16px;bottom:auto}
@@ -652,7 +652,7 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
 .skinup .skinpv{animation:skinspin 1.2s cubic-bezier(.2,.8,.3,1)}
 @keyframes skinup{from{transform:translate(-50%,-50%) scale(.6);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 @keyframes skinspin{0%{transform:rotate(-200deg) scale(.4);filter:brightness(2.4)}60%{filter:brightness(1.6)}100%{transform:none;filter:none}}
-.golddie{position:absolute;z-index:8;top:36%;left:-72px;width:66px;height:66px;padding:5px;border-radius:18px;background:radial-gradient(circle,#ffe58a55,#ffe58a00 70%);animation:gdrift 9s linear forwards;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.golddie{position:absolute;z-index:8;top:4%;left:-72px;transform-origin:0 0;width:66px;height:66px;padding:5px;border-radius:18px;background:radial-gradient(circle,#ffe58a55,#ffe58a00 70%);animation:gdrift 9s linear forwards;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .golddie .gdf{position:relative;display:block;width:56px;height:56px;animation:gbob 1.1s ease-in-out infinite alternate}
 .golddie .f{position:absolute;inset:0;border-radius:13px;background:linear-gradient(135deg,#fff0 32%,#fffbe6d8 46%,#fff0 60%),radial-gradient(circle at 30% 25%,#fff7cf,#f6cd55 58%,#b8801c);box-shadow:inset 0 -4px 0 #8a5c10,inset 0 0 0 1.5px #fff6,0 0 18px #ffd36bcc,0 0 40px #ffb84a88;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px}
 .golddie .f i{width:9px;height:9px;border-radius:50%;place-self:center;background:radial-gradient(circle at 40% 35%,#6a3a06,#2a1400);visibility:hidden}.golddie .f i.on{visibility:visible}
@@ -660,7 +660,7 @@ html.lang-en .t2 .logo h1{font-size:clamp(34px,10.5vw,56px);white-space:nowrap;l
 @keyframes gspin{to{transform:rotate(360deg)}}
 .golddie.got{animation:none}
 .golddie.got .gdf{animation:ggot .55s ease-out forwards}
-@keyframes gdrift{from{left:-72px}to{left:calc(100% + 8px)}}
+@keyframes gdrift{0%{left:-72px;opacity:1}94%{left:calc(100% - 190px);opacity:1;translate:0 0}100%{left:calc(100% - 180px);opacity:0;translate:0 -60px}}
 @keyframes gbob{from{transform:translateY(-6px) rotate(-8deg)}to{transform:translateY(6px) rotate(8deg)}}
 @keyframes ggot{to{transform:scale(2.2) rotate(30deg);opacity:0;filter:brightness(2)}}
 .praise.goldfx{border-color:#ffd36b;box-shadow:0 0 0 3px #ffd36b44,0 0 30px #ffcf5a99,0 10px 26px #000a}
@@ -1581,6 +1581,10 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 @media (orientation:portrait) and (min-width:760px) and (min-height:900px){
   #app,#ov{zoom:1.35}#app{min-height:calc(100dvh/1.35)}
 }
+/* ... but not from so far that a small upright tablet with its browser bars has no room left for the fight itself */
+@media (orientation:portrait) and (min-width:760px) and (min-height:900px) and (max-height:1059px){
+  #app{zoom:1.15;min-height:calc(100dvh/1.15)}
+}
 @media (min-width:1700px) and (min-height:900px){
   #app,#ov{zoom:1.28}#app,#app:has(>.stage){min-height:calc(100dvh/1.28)}
   .title.t2 .menu{zoom:1.08}
@@ -1789,6 +1793,14 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 }
 /* the narrowest phones in English: a card with a trait can need four lines, and the last one stood 3px under the edge */
 @media (orientation:portrait) and (max-width:374px) and (max-height:639px){#app>.cards:has(>.card:nth-child(5)) .card.card:has(.vd) :is(.cb,.ds,.vd,.vd-short){line-height:1.13}}
+
+/* ---------- improvement round 18 ---------- */
+/* the word of a kill stands alone: the damage and the chain it came from step back */
+#floats .fl.off{animation:none;opacity:0;transition:opacity .12s}
+/* a phone on its side: the last line of the menu stands whole */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){.title.t2 .tgrid{margin-top:3px}}
+/* the smallest phones with six cards: a long name ran into the gold corner of a card that can be used; its bright edge says it already */
+@media (max-width:380px) and (orientation:portrait){.cards:not(.pick):has(>.card:nth-child(5))>.card.ok::after{display:none}}
 
 </style>
 </head>
@@ -4487,6 +4499,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     '다시 굴리기 +{0}': 'Rerolls +{0}',
     '처치 가능': 'Can defeat',
     '효과 적용': 'Apply effect',
+    '이미 최대 체력': 'HP is already full',
     '연계 {0}!': 'Chain {0}!',
     '저장된 기록': 'Saved expedition',
     '던전 원정 기록': 'The Dungeon Ledger',
@@ -6117,13 +6130,14 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     if (sel < 0 || !S || S.phase !== 'turn') return '';
     const p = DD.previewPlacement(S, sel, i);
     if (!p) return '';
+    const C0 = DD.CARDS[S.cards[i].id];
     const text = p.conditional ? '조건부 효과 · 미리보기 없음' : [
       p.damage ? '피해 ' + fmt(p.damage) : '', p.block ? '방어 +' + fmt(p.block) : '',
       p.heal ? '회복 +' + fmt(p.heal) : '', p.selfDamage ? '자해 ' + fmt(p.selfDamage) : '',
       p.poison ? '독 +' + fmt(p.poison) : '', p.str ? '힘 +' + fmt(p.str) : '',
       p.charge ? '집중 +' + fmt(p.charge) : '', p.rerolls ? '다시 굴리기 +' + fmt(p.rerolls) : '',
       p.chain ? '연계 ' + p.chain : '', p.lethal ? '처치 가능' : ''
-    ].filter(Boolean).join(' · ') || '효과 적용';
+    ].filter(Boolean).join(' · ') || (C0.kind === 'heal' && S.p.hp >= S.p.maxHp ? '이미 최대 체력' : '효과 적용');
     const card = S.cards[i], C = DD.CARDS[card.id], V = card.vt && DD.VARIANTS[card.vt];
     const rules = I18N.t(DD.cardDesc(S, C, card.lv));
     // These are descriptions of the card's ability, not predictions of which
@@ -7507,6 +7521,8 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     g.innerHTML = `<span class="gdf">${faceHtml(6)}</span>`;
     g.addEventListener('click', goldClick);
     g.addEventListener('animationend', e => { if (e.target === g) g.remove(); });
+    // it floats over the fighters' heads, smaller in a low picture, and is gone before it reaches the foe's plan
+    g.style.scale = Math.max(.7, Math.min(1, st.clientHeight * .34 / 66)).toFixed(2);
     st.appendChild(g); SFX.gold();
   }
   function goldClick(e) {
@@ -7649,7 +7665,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
         case 'charm': at(t, () => float('hero', '봉인 막음', '#ffd36b', 'sm')); break;
         case 'kill': {
           const boss = V.e && V.e.boss;
-          at(t, () => { V.e.hp = 0; stage(); hitStop(30); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
+          at(t, () => { V.e.hp = 0; stage(); hitStop(30); $('foe').classList.add('dead'); SFX.kill(); quake(10); burst('foe', ['#fff', '#ffd36b', '#ff7a2f', '#c99cff'], 60, { speed: 7 }); $('floats').querySelectorAll('.fl').forEach(f => f.classList.add('off')); banner(boss ? '군주 격파!' : '처치!', V.e.name); $('intentW').innerHTML = ''; lastIntentKey = ''; });
           // round 12: praise a finish that lands on exactly the HP left, and a fight won without losing any HP
           praised = !!(exact || e.flawless) && store.praise;
           if (exact || e.flawless) { const ex = exact, fl = e.flawless; at(t + 260, () => ex ? praise('딱 맞췄다!', fl ? '무피해!' : '남은 체력에 딱 맞는 마무리') : praise('무피해!', '체력을 하나도 안 잃었어요')); }

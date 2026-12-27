@@ -586,6 +586,7 @@
     '다시 굴리기 +{0}': 'Rerolls +{0}',
     '처치 가능': 'Can defeat',
     '효과 적용': 'Apply effect',
+    '이미 최대 체력': 'HP is already full',
     '연계 {0}!': 'Chain {0}!',
     '저장된 기록': 'Saved expedition',
     '던전 원정 기록': 'The Dungeon Ledger',
