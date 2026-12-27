@@ -1758,6 +1758,13 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   .title.t2>.gamebox-back-row{position:absolute;top:20px;left:16px;z-index:6;width:auto;margin:0}.title.t2>.gamebox-back-row .gamebox-back{width:44px;padding:0;justify-content:center}.title.t2>.gamebox-back-row .gamebox-back span{display:none}
 }
 
+/* ---------- improvement round 14 ---------- */
+/* cards that a die in hand can go to: they used to climb 2 px, over the edge of a hand that scrolls, and lost their upper line there */
+#app>.cards:not(.pick)>.card.ok{transform:none}
+/* both health bars on one line, with a badge beside the foe's name or without; their ends stand clear of the carved corners */
+.stage .plates .pname{min-height:18px}.stage .plates .pname .tier{line-height:14px;padding-block:0}
+@media (max-width:600px) and (orientation:portrait){#app>.stage .plates{padding-inline:12px}#app>.stage .plates .plate.r .chips{padding-right:4px}#app>.stage .plates .plate:not(.r) .chips{padding-left:4px}}
+
 </style>
 </head>
 <body>
@@ -5187,14 +5194,16 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     var box = doc.getElementById('dice'), tr = box && box.closest('.tray'); if (!D3.on || !tr) { trayGoing = false; return; } if (now > until) trayGoing = false; else root.requestAnimationFrame(roll);
     var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0; dense(T, tr);
       // the eye stands back in step with the wider side: beside a low, wide tray it was so near that the outer dice leaned over and into each other
-      var D = Math.max(H0 * 3.56, W0 * 2) / 50; T.camera.fov = 2 * Math.atan(H0 / 100 / D) * 180 / Math.PI; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
+      var D = T.D = Math.max(H0 * 3.56, W0 * 2) / 50; T.camera.fov = 2 * Math.atan(H0 / 100 / D) * 180 / Math.PI; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
     T.begin(.016); var css = root.getComputedStyle(box), ink = css.getPropertyValue('--p2').trim() || '#2a2030', skin = css.getPropertyValue('--d2').trim() || '#fff4de', Q = T.quads, sx = (R.width || W0) / W0;
     if (!/^#[0-9a-f]{3,8}$/i.test(skin)) skin = '#fff4de'; if (!/^#[0-9a-f]{3,8}$/i.test(ink)) ink = '#2a2030';
     Array.prototype.forEach.call(box.children, function (el, i) {
       var r = el.getBoundingClientRect(), d = dice[i], f = d && FACE[d.v] || FACE[1], cl = el.classList, x = ((r.left + r.width / 2 - R.left) / sx - W0 / 2) / 50, y = (H0 / 2 - (r.top + r.height / 2 - R.top) / sx) / 50, size = Math.min(r.width, r.height) / sx / 50 * .86, u = d && d.t ? clamp((now - d.t) / 720) : 1, e = Math.pow(1 - u, 2.2), used = cl.contains('used');
       m0.makeTranslation(x, y + Math.sin(Math.PI * Math.min(1, u * 1.15)) * .22 * (u < .87 ? 1 : 0), .3); m0.multiply(m1.makeRotationX(.26)); m0.multiply(m1.makeRotationY(-.19)); m0.multiply(m1.makeRotationX(-e * 9.2)); m0.multiply(m1.makeRotationZ(e * (3 + i % 2 * 2))); m0.multiply(m1.makeRotationX(f[0])); m0.multiply(m1.makeRotationY(f[1])); m0.multiply(m1.makeScale(size, size, size));
       var col = used ? '#4a4450' : cl.contains('lock') ? '#ffc94a' : cl.contains('seal') ? '#8ad0f4' : skin; tray.die.putM(m0, { color: col }); tray.pip.putM(m0, { color: used ? '#2a2630' : d && d.v === 1 ? '#e83a4a' : ink });
-      Q.face(7, x, y - size * .62, -.6, size * .72, '#000000', used ? .2 : .55, .1, 0, size * .2); if (used) return; if (cl.contains('sel')) { Q.face(3, x, y, -.7, size * .8, '#ffe08a', 1, .1, 1); Q.glow(x, y, -.8, size * 1.25, '#ffc84a', .8); } else if (cl.contains('chainable')) { Q.face(3, x, y, -.7, size * .76, '#ff9a3a', .9, .08, 1); Q.glow(x, y, -.8, size * 1.05, '#ff9a3a', .45); }
+      Q.face(7, x, y - size * .62, -.6, size * .72, '#000000', used ? .2 : .55, .1, 0, size * .2); if (used) return;
+      // the frame of a die in hand, or of one that chains on, stands in front of the die: behind it the die itself hid most of the line, and the eye saw it off to one side
+      var pick = cl.contains('sel'), chain = !pick && cl.contains('chainable'); if (pick || chain) { var zf = .3 + size * .8, near = (T.D - zf) / (T.D - .3), gx = x * (T.D + .8) / (T.D - .3), gy = y * (T.D + .8) / (T.D - .3); Q.glow(gx, gy, -.8, size * (pick ? 1.35 : 1.1), pick ? '#ffc84a' : '#ff9a3a', pick ? .85 : .5); var rs = size * (pick ? .8 : .77), lo = Math.max(y - rs, -H0 / 100 + .05), hi = Math.min(y + rs, H0 / 100 - .05); Q.face(3, (x + size * .03) * near, (lo + hi) / 2 * near, zf, rs * near, pick ? '#ffc21f' : '#ff8a1f', 1, pick ? .11 : .08, 0, (hi - lo) / 2 * near); /* whole inside a low tray */ }
     }); T.end(.016);
   }
   // ------------------------------------------------------------ called by ui.js

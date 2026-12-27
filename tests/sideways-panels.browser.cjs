@@ -12,6 +12,18 @@ async function sideways(b,url){
  }
  console.log('PASS',b.browserType().name(),'sideways: weekly start and three blessings in one window');
 }
+// a die in hand: the cards it can go to keep their upper line, and both health bars stand on one line beside a badge (round 14)
+async function dieInHand(b,url){
+ for(const [width,height] of [[844,340],[390,664],[375,553],[907,510],[1440,800]]){
+  const ctx=await b.newContext({viewport:{width,height},locale:'en-US',timezoneId:'UTC',serviceWorkers:'block',reducedMotion:'reduce'}),p=await ctx.newPage(),at=width+'x'+height;p.setDefaultTimeout(10000);await p.goto(url);
+  await p.evaluate(()=>localStorage.setItem('diceDungeon.v1',JSON.stringify({schema:7,runs:6,stages:{'1-1':7},hero:'wanderer',muted:true,tut:true})));await p.reload();await p.locator('#playBtn').click();await p.waitForFunction(()=>DDUI.state().S&&!DDUI.state().busy);await p.waitForTimeout(600);
+  await p.evaluate(()=>{const S=DDUI.state().S;DDUI.selectDie(DD.suggest(S).di);});await p.locator('.cards .card.ok').first().waitFor();await p.waitForTimeout(300);
+  A.deepEqual(await p.evaluate(()=>{const box=document.querySelector('#app>.cards'),b=box.getBoundingClientRect(),clip=/auto|scroll|hidden/.test(getComputedStyle(box).overflowY);return clip?[...box.querySelectorAll('.card.ok')].filter(e=>e.getBoundingClientRect().top<b.top-.5).map(e=>e.innerText.split('\n')[0]):[];}),[],'upper line of the cards, '+at);
+  A.ok(await p.evaluate(()=>{const n=document.getElementById('ename');n.innerHTML='<span class="tier">Elite</span>'+n.textContent;return Math.abs(document.getElementById('php').getBoundingClientRect().top-document.getElementById('ehp').getBoundingClientRect().top)<.6;}),'health bars on one line, '+at);
+  await ctx.close();
+ }
+ console.log('PASS',b.browserType().name(),'a die in hand: whole cards, level health bars');
+}
 // the way in for somebody coming back, and the first lesson: nothing is pushed out of the window or lies on what it speaks of (round 9)
 async function wayIn(b,url){
  const cut=p=>p.evaluate(()=>[...document.querySelectorAll('#playBtn,.tgrid button')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.bottom>innerHeight+1||r.top<-1);}).map(e=>e.id));
@@ -59,5 +71,5 @@ async function mapAndLesson(b,url){
 }
 (async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const url='http://127.0.0.1:'+server.address().port+'/dice-dungeon/?flat';
- for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{await sideways(b,url);await wayIn(b,url);await mapAndLesson(b,url);}finally{await b.close();}}
+ for(const engine of ['chromium','webkit']){const b=await pw[engine].launch();try{await sideways(b,url);await dieInHand(b,url);await wayIn(b,url);await mapAndLesson(b,url);}finally{await b.close();}}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

@@ -1731,3 +1731,10 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 @media (max-width:759px) and (max-height:700px) and (orientation:portrait){
   .title.t2>.gamebox-back-row{position:absolute;top:20px;left:16px;z-index:6;width:auto;margin:0}.title.t2>.gamebox-back-row .gamebox-back{width:44px;padding:0;justify-content:center}.title.t2>.gamebox-back-row .gamebox-back span{display:none}
 }
+
+/* ---------- improvement round 14 ---------- */
+/* cards that a die in hand can go to: they used to climb 2 px, over the edge of a hand that scrolls, and lost their upper line there */
+#app>.cards:not(.pick)>.card.ok{transform:none}
+/* both health bars on one line, with a badge beside the foe's name or without; their ends stand clear of the carved corners */
+.stage .plates .pname{min-height:18px}.stage .plates .pname .tier{line-height:14px;padding-block:0}
+@media (max-width:600px) and (orientation:portrait){#app>.stage .plates{padding-inline:12px}#app>.stage .plates .plate.r .chips{padding-right:4px}#app>.stage .plates .plate:not(.r) .chips{padding-left:4px}}
