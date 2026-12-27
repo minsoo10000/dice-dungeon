@@ -1532,8 +1532,9 @@
       <div class="row2"><button class="btn" id="bkBack">뒤로</button><button class="btn pri" id="bkRead">확인</button></div></div>`;
     if (b.view === 'confirm') {
       const d = b.preview;
-      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2><p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>
-        <div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
+      const scope = b.hasProfile ? '' : (EN() ? 'Only the supplied saved runs will be restored. Existing records and other saved runs stay unchanged.' : '\uC774 \uBC31\uC5C5\uC5D0 \uC788\uB294 \uD310\uB9CC \uBCF5\uC6D0\uD574\uC694. \uAE30\uC874 \uAE30\uB85D\uACFC \uB2E4\uB978 \uD310\uC740 \uADF8\uB300\uB85C \uB0A8\uC544\uC694.');
+      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2>${scope ? '' : '<p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>'}
+        ${scope ? '<p class="bk-scope">' + scope + '</p>' : ''}<div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
         <p class="saveinfo">${b.when ? '백업한 때: ' + esc(b.when) + ' · ' : ''}업적 ${Object.keys(d.ach || {}).length}개${b.hasRun ? ' · 진행 중인 판 포함' : ''}</p>
         <div class="row2"><button class="btn" id="bkBack">취소</button><button class="btn pri" id="bkApply">바꾸기</button></div></div>`;
     }
@@ -1545,28 +1546,38 @@
   }
   const BK_ERR = { json: '백업 글자를 읽지 못했어요. 처음부터 끝까지 다 복사됐는지 확인해 주세요.', shape: '주사위 던전이나 작은 게임 상자의 백업이 아니에요.', value: '백업 안의 내용이 망가져 있어요.', empty: '이 백업에는 주사위 던전 기록이 없어요.' };
   function readBackupText(text) {
-    const r = SV.readBackup(text);
+    const r = SV.readBackup(text, (raw, key) => {
+      const kind = runKind(DD.restore(raw));
+      if (!kind) return false;
+      const probe = SV.checkpoints({ getItem: k => k === key ? raw : null }, DD.restore, runKind);
+      return probe.find(kind)?.key === key;
+    });
     if (!r.ok) { backup.msg = BK_ERR[r.err] || BK_ERR.json; return renderOverlay(); }
-    const d = r.entries[KEY] ? JSON.parse(r.entries[KEY]) : SV.defaults();
+    let snapshot;
+    try { snapshot = Object.fromEntries(SV.SAVE_KEYS.map(k => [k, LS.getItem(k)])); }
+    catch (_) { backup.msg = BK_ERR.value; return renderOverlay(); }
+    const d = r.entries[KEY] ? SV.mergeProfile(snapshot[KEY], r.entries[KEY]) : SV.migrate(store);
+    if (!d) { backup.msg = BK_ERR.value; return renderOverlay(); }
     const when = r.createdAt && !isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toLocaleString(EN() ? 'en-US' : 'ko-KR') : '';
-    backup = { view: 'confirm', entries: r.entries, preview: d, when, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
+    backup = { view: 'confirm', entries: r.entries, preview: d, snapshot, when, hasProfile: r.entries[KEY] != null, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
     renderOverlay();
   }
   function applyBackup() {
-    const e = backup.entries;
-    try {
-      if (e[KEY] != null) LS.setItem(KEY, e[KEY]);
-      SV.SAVE_KEYS.forEach(k => {
-        if (k === KEY) return;
-        if (e[k] != null) LS.setItem(k, e[k]);
-        // Older backups cannot contain challenge slots; don't erase them by omission.
-        else if (k === SV.RUN_KEY || k === SV.MAP_KEY) LS.removeItem(k);
-      });
-    } catch (err) { backup = { view: 'menu', msg: '이 브라우저에 저장하지 못했어요. 개인 정보 보호 모드인지 확인해 주세요.' }; return renderOverlay(); }
-    const d = SV.migrate(e[KEY] != null ? e[KEY] : null);
-    Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
-    if (!unlocked(store.hero)) store.hero = 'wanderer';
-    save(); applySkin();
+    const e = { ...backup.entries };
+    if (e[KEY] != null) {
+      const profile = SV.mergeProfile(backup.snapshot[KEY], e[KEY]);
+      if (!profile) { backup = { view: 'menu', msg: BK_ERR.value }; return renderOverlay(); }
+      e[KEY] = JSON.stringify(profile);
+    }
+    if (!SV.applyBackupEntries(LS, e, backup.snapshot)) { backup = { view: 'menu', msg: EN() ? 'Your save changed or could not be fully stored. Check your records, then reopen the backup and try again.' : '기록이 바뀌었거나 저장하지 못했어요. 백업을 다시 열어 시도해 주세요.' }; return renderOverlay(); }
+    // Checkpoint-only backups carry no replacement profile. Keep both the
+    // in-memory record and its exact stored bytes in that case.
+    if (e[KEY] != null) {
+      const d = SV.migrate(e[KEY]);
+      Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
+      if (!unlocked(store.hero)) store.hero = 'wanderer';
+      save(); applySkin();
+    }
     backup = null; menu = false; checkpointOwner = null; S = null; mode = 'title'; renderOverlay(); buildTitle();
     updateHintTitle('기록을 불러왔어요');
   }

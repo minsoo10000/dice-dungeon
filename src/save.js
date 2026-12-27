@@ -117,7 +117,7 @@
     return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
   }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }. Also takes a whole games-box backup.
-  function readBackup(text) {
+  function readBackup(text, validateCheckpoint) {
     var b;
     try { b = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, err: 'json' }; }
     if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
@@ -128,8 +128,63 @@
       entries[k] = b.data[k]; n++;
     }
     if (!n) return { ok: false, err: 'empty' };
-    if (entries[KEY] != null) entries[KEY] = JSON.stringify(migrate(entries[KEY]));
+    // Normal loading can recover damaged data with defaults. A deliberate import
+    // must instead reject malformed profiles, not silently erase a healthy record.
+    for (var key in entries) {
+      var parsed;
+      try { parsed = JSON.parse(entries[key]); } catch (e) { return { ok: false, err: 'value' }; }
+      if (!isObj(parsed)) return { ok: false, err: 'value' };
+      if (key === KEY) {
+        var def = defaults(), recognized = Object.keys(def).filter(function (k) { return k !== 'schema' && Object.hasOwn(parsed, k); });
+        if (!recognized.length || recognized.some(function (k) {
+          return parsed[k] == null || typeof parsed[k] !== typeof def[k] || Array.isArray(parsed[k]) !== Array.isArray(def[k]) || (typeof parsed[k] === 'number' && (!Number.isFinite(parsed[k]) || parsed[k] < 0));
+        })) return { ok: false, err: 'value' };
+        if (['heroBest','heroScore','stages','upg','heroXp','handBest','seasons'].some(function (k) { return Object.hasOwn(parsed,k) && Object.values(parsed[k]).some(function (v) { return !Number.isFinite(v) || v < 0; }); })) return { ok: false, err: 'value' };
+        if (parsed.schema !== undefined && (!Number.isInteger(parsed.schema) || parsed.schema < 1 || parsed.schema > SCHEMA)) return { ok: false, err: 'value' };
+        entries[KEY] = JSON.stringify(parsed);
+      } else {
+        try { if (typeof validateCheckpoint !== 'function' || !validateCheckpoint(entries[key], key)) return { ok: false, err: 'value' }; }
+        catch (_) { return { ok: false, err: 'value' }; }
+      }
+    }
     return { ok: true, entries: entries, createdAt: b.createdAt || '' };
+  }
+
+  // Apply only fields present in a valid partial profile. Migration is performed
+  // on the incoming document separately, never on an invented combination of versions.
+  function mergeProfile(current, incoming) {
+    var original = current;
+    if (typeof original === 'string') { try { original = JSON.parse(original); } catch (_) { original = null; } }
+    var raw = typeof incoming === 'string' ? JSON.parse(incoming) : incoming;
+    if (isObj(original) && original.schema !== undefined && (!Number.isInteger(original.schema) || original.schema < 1 || original.schema > SCHEMA)) return null;
+    if (!isObj(original) && !['best','wins','runs'].every(function (k) { return Object.hasOwn(raw,k); })) return null;
+    var prior = migrate(original), next = migrate(raw);
+    var supplied = Object.fromEntries(Object.keys(raw).filter(function (k) { return k !== 'schema'; }).map(function (k) { return [k, next[k]]; }));
+    return { ...prior, ...supplied, schema: Math.max(prior.schema, next.schema) };
+  }
+
+  // localStorage has no transaction. Snapshot first and attempt to roll back any partial write
+  // on quota/storage failure; omitted keys are never touched.
+  function applyBackupEntries(storage, entries, expected) {
+    var keys = SAVE_KEYS.filter(function (k) { return Object.hasOwn(entries, k); }), before = {}, written = [];
+    try {
+      if (expected) Object.keys(expected).forEach(function (k) { if (storage.getItem(k) !== expected[k]) throw new Error('changed since preview'); });
+      keys.forEach(function (k) {
+        before[k] = storage.getItem(k);
+        if (expected && Object.hasOwn(expected, k) && expected[k] !== before[k]) throw new Error('changed since preview');
+      });
+      keys.forEach(function (k) {
+        written.push(k);
+        storage.setItem(k, entries[k]);
+        if (storage.getItem(k) !== entries[k]) throw new Error('not persisted');
+      });
+      return true;
+    } catch (_) {
+      written.reverse().forEach(function (k) {
+        try { if (before[k] === null) storage.removeItem(k); else storage.setItem(k, before[k]); } catch (_) {}
+      });
+      return false;
+    }
   }
 
   // A token is a scoped checkpoint plus the exact value last read/written by this run.
@@ -191,7 +246,7 @@
     }
     return { find, start, write, clear };
   }
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
+  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);
