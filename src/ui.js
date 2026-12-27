@@ -43,9 +43,14 @@
   const saveProblems = new Set();
   function saveStatus(kind, failed) {
     if (failed) saveProblems.add(kind); else saveProblems.delete(kind);
+    refreshSaveNotice();
+  }
+  function refreshSaveNotice() {
     let notice = $('storageSaveNotice');
     if (!saveProblems.size) { if (notice) notice.remove(); return; }
-    if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); document.body.appendChild(notice); }
+    const host = app.querySelector('.actions') || app.querySelector('.title') || app;
+    if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); host.prepend(notice); }
+    else if (notice.parentNode !== host) host.prepend(notice);
     notice.textContent = EN() ? 'Could not save on this device. Keep this tab open; closing it may lose progress.' : '이 기기에 저장하지 못했어요. 닫으면 진행을 잃을 수 있으니 이 창을 열어 두세요.';
   }
   const save = () => {
@@ -488,7 +493,7 @@
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1); if (D3) { D3.set(store.hero, 1); D3.enter(sc); }
-    drawGift();
+    refreshSaveNotice(); drawGift();
     ADS.home(true); tune();
   }
   // the daily present: runes for coming back, under the big button
@@ -525,6 +530,7 @@
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
+    refreshSaveNotice();
     fx.attach($('stage'), 0);
     sizeStage(); watchStage();
     $('foe').dataset.id = '';

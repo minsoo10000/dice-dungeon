@@ -1790,7 +1790,11 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* the narrowest phones in English: a card with a trait can need four lines, and the last one stood 3px under the edge */
 @media (orientation:portrait) and (max-width:374px) and (max-height:639px){#app>.cards:has(>.card:nth-child(5)) .card.card:has(.vd) :is(.cb,.ds,.vd,.vd-short){line-height:1.13}}
 
-.storage-save-notice{position:fixed;z-index:10000;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));margin:0;padding:10px 14px;border:1px solid #f3c470;border-radius:12px;background:#382617;color:#fff1cf;font-size:14px;line-height:1.4;pointer-events:none;text-align:center}
+.storage-save-notice{margin:0;padding:5px 8px;border:1px solid #f3c470;border-radius:8px;background:#382617;color:#fff1cf;font-size:12px;line-height:1.25;text-align:center;overflow-wrap:anywhere;flex:none}
+.actions:has(>.storage-save-notice){flex-wrap:wrap;align-content:end;gap:4px 8px}
+.actions>.storage-save-notice{flex:0 0 100%;width:100%}
+.actions:has(>.storage-save-notice)>.btn{flex-basis:0}
+.title>.storage-save-notice{grid-column:1/-1;width:100%}
 
 </style>
 </head>
@@ -5569,9 +5573,14 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   const saveProblems = new Set();
   function saveStatus(kind, failed) {
     if (failed) saveProblems.add(kind); else saveProblems.delete(kind);
+    refreshSaveNotice();
+  }
+  function refreshSaveNotice() {
     let notice = $('storageSaveNotice');
     if (!saveProblems.size) { if (notice) notice.remove(); return; }
-    if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); document.body.appendChild(notice); }
+    const host = app.querySelector('.actions') || app.querySelector('.title') || app;
+    if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); host.prepend(notice); }
+    else if (notice.parentNode !== host) host.prepend(notice);
     notice.textContent = EN() ? 'Could not save on this device. Keep this tab open; closing it may lose progress.' : '이 기기에 저장하지 못했어요. 닫으면 진행을 잃을 수 있으니 이 창을 열어 두세요.';
   }
   const save = () => {
@@ -6379,7 +6388,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1); if (D3) { D3.set(store.hero, 1); D3.enter(sc); }
-    drawGift();
+    refreshSaveNotice(); drawGift();
     ADS.home(true); tune();
   }
   // the daily present: runes for coming back, under the big button
@@ -6416,6 +6425,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
+    refreshSaveNotice();
     fx.attach($('stage'), 0);
     sizeStage(); watchStage();
     $('foe').dataset.id = '';
