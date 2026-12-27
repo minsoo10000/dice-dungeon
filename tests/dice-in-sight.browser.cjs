@@ -22,6 +22,13 @@ const bad=await p.evaluate(()=>{const R=e=>e.getBoundingClientRect(),vis=e=>e.ge
 for(const e of document.querySelectorAll('.die-controls button,.handb.on')){if(!vis(e))continue;const r=R(e);if(r.right>tray.right+1||r.bottom>tray.bottom+1)out.push(e.id+' leaves the felt');dice.forEach((d,i)=>{const x=Math.min(r.right,d.right)-Math.max(r.left,d.left),y=Math.min(r.bottom,d.bottom)-Math.max(r.top,d.top);if(x>1&&y>3)out.push((e.id||e.className)+' lies on die '+(i+1)+' by '+Math.round(x)+'x'+Math.round(y));});}
 dice.forEach((d,i)=>{if(d.right>tray.right+1||d.bottom>tray.bottom+1)out.push('die '+(i+1)+' leaves the felt');});return out;});
 A.deepEqual(bad,[],at+', '+what);}
+// round 15: in a hand of six the die a card asks for never lies on the card's words, the arena's line runs behind the health bars, and two words over one fighter stand apart
+const lap=await p.evaluate(()=>{const s=DDUI.state().S,keep=JSON.stringify(s.cards),ids=['order','blade','shield','herb','mirror','rewind'].filter(k=>DD.CARDS[k]);for(const k of Object.keys(DD.CARDS))if(ids.length<6&&!ids.includes(k))ids.push(k);s.cards=ids.map(id=>({id,lv:1,used:false}));s.relics=[];DDUI.render();
+const box=o=>{const g=document.createRange();g.selectNodeContents(o);return [...g.getClientRects()].filter(r=>r.width>1&&r.height>1);},hit=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>a.height*.35,out=[];
+for(const c of document.querySelectorAll('#app>.cards>.card')){const cd=c.querySelector('.cd'),q=[...cd.querySelectorAll('.mini')].map(e=>e.getBoundingClientRect()).concat([...cd.querySelectorAll('em')].flatMap(box));for(const k of ['.nm','.ds']){const e=c.querySelector(k);if(e&&e.getClientRects().length)for(const r of box(e))if(q.some(d=>hit(r,d))){out.push(c.innerText.replace(/\s+/g,' ').slice(0,40)+' '+k);break;}}}
+const z=e=>+getComputedStyle(document.querySelector(e)).zIndex;if(z('.stage .table-frame')>=z('.stage .plates'))out.push('the line of the arena lies on the health bars');
+s.cards=JSON.parse(keep);DDUI.render();return out;});
+A.deepEqual(lap,[],at+': a hand of six');
 const say=await p.evaluate(()=>{const s=DDUI.state().S;s.e.intent={t:'block',v:32,tactic:'shield'};DDUI.render();const e=document.querySelector('.boss-tactic');return e?e.textContent:null;});
 if(say!=null)A.doesNotMatch(say,/\d/,at+': the banner leaves the number to the badge');
 console.log('PASS '+at);

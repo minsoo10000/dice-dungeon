@@ -457,7 +457,7 @@
   function cardHtml(c, i, attr, upgradeNote = '') {
     const C = DD.CARDS[c.id];
     let cls = 'card ' + C.kind;
-    const wide = (EN() ? I18N.t(C.name) : C.name).length; if (C.cond !== 'any' && DD.COND[C.cond].faces.length > 2 && wide > (EN() ? 9 : 5)) cls += wide > 12 ? ' tight tighter' : ' tight';
+    const wide = (EN() ? I18N.t(C.name) : C.name).length; if (C.cond === 'any') { if (wide > (EN() ? 11 : 7)) cls += ' tight'; } else if (DD.COND[C.cond].faces.length > 2 && wide > (EN() ? 9 : 5)) cls += wide > 13 ? ' tight tighter' : ' tight';
     const preview = attr === 'data-card' && mode === 'play' ? placementHtml(i) : '';
     if (attr === 'data-card' && mode === 'play') {
       if (c.used) cls += ' used';
@@ -1399,7 +1399,7 @@
       ${R.newBest && R.n ? `<div class="near hot">최고 기록이에요!</div>` : R.score > (R.mapBest0 || 0) && R.mapBest0 ? `<div class="near hot">지도 최고 점수예요!</div>` : ''}
       ${R.lv > R.lv0 ? `<div class="near hot">${esc(DD.HEROES[S.hero].name)} Lv ${fmt(R.lv0)} → Lv ${fmt(R.lv)}</div>` : ''}
       ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
-      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>시작 보너스: ${bt ? esc(bt) + (grew ? ' · 늘었어요' : '') : '아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
+      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>${bt ? (grew ? '시작 보너스가 늘었어요: ' : '시작 보너스: ') + esc(bt) : '시작 보너스: 아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.heroPerk(null, DD.HEROES[id]))}</span></div>`).join('')}
       ${achUnlockHtml(R.ach)}
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
@@ -1693,13 +1693,18 @@
   }
   function float(id, text, color, size) {
     const box = $('floats'); if (!box) return;
-    text = String(text).replace(/\d{5,}(\.\d+)?(e\+?\d+)?/g, m => fmt(+m));
+    text = String(text).replace(/\d{5,}(\.\d+)?(e\+?\d+)?/g, m => fmt(+m)); if (EN()) text = I18N.t(text);
     const p = unitPt(id, 0.12);
-    const lane = box.querySelectorAll('[data-actor="' + id + '"]').length % 3;
+    const live = [...box.querySelectorAll('[data-actor="' + id + '"]')];
     const f = document.createElement('div');
     f.dataset.actor = id; f.className = 'fl' + (size ? ' ' + size : ''); f.textContent = text; f.style.color = color;
-    f.style.left = Math.max(44, Math.min(box.clientWidth - 44, p.x + (lane - 1) * 14)) + 'px'; f.style.top = Math.max(76, p.y - lane * 24) + 'px'; f.style.setProperty('--dx', '0px');
-    box.appendChild(f); setTimeout(() => f.remove(), 1100);
+    f.style.setProperty('--dx', '0px'); box.appendChild(f); setTimeout(() => f.remove(), 1100);
+    // two words at once stand side by side, the later one toward the middle: they used to land on each other while the first was still rising
+    const W = box.clientWidth, w = f.offsetWidth || 44, h = f.offsetHeight || 30, dir = p.x < W / 2 ? 1 : -1, edge = v => Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, v));
+    let x = edge(p.x), y = Math.max(76, p.y);
+    for (const l of live.map(e => e._at).filter(Boolean).sort((a, b) => (a.x - b.x) * dir)) if (Math.abs(l.y - y) < h && Math.abs(l.x - x) < (l.w + w) / 2 + 4) x = l.x + dir * ((l.w + w) / 2 + 4);
+    if ((x - W / 2) * dir > W * .1) { x = edge(p.x); y += h + 4; }
+    f._at = { x, y, w }; f.style.left = x + 'px'; f.style.top = y + 'px';
   }
   // Only the most recent actor action owns its pose; terminal poses are independent.
   function anim(id, cls) {

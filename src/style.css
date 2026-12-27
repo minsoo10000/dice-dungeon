@@ -1738,3 +1738,17 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* both health bars on one line, with a badge beside the foe's name or without; their ends stand clear of the carved corners */
 .stage .plates .pname{min-height:18px}.stage .plates .pname .tier{line-height:14px;padding-block:0}
 @media (max-width:600px) and (orientation:portrait){#app>.stage .plates{padding-inline:12px}#app>.stage .plates .plate.r .chips{padding-right:4px}#app>.stage .plates .plate:not(.r) .chips{padding-left:4px}}
+
+/* ---------- improvement round 15 ---------- */
+/* the arena's inner line and carved corners run behind the names and health bars: they used to cut off the bars' ends and cross the numbers */
+.stage .table-frame{z-index:5}
+/* the big word of a kill or a new wave fades out to both sides; it stood in a hard dark box */
+.banner .bx{padding:8px 64px 10px;background:linear-gradient(90deg,#130e1700,#130e17e8 34%,#130e17e8 66%,#130e1700);border-image:linear-gradient(90deg,#b9915f00,#b9915f99 34%,#b9915f99 66%,#b9915f00) 1}
+/* a list inside a sheet fades at its lower edge, so that a row cut by it reads as "there is more" */
+.achs{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),#0000);mask-image:linear-gradient(#000 calc(100% - 20px),#0000)}
+/* a phone on its side: the last line of the menu stood half below the window */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){.title.t2 .hinfo{margin-block:1px}.title.t2 .heroes{margin-block:3px}.title.t2 .tic{min-height:44px}.title.t2 .foot{margin-top:1px;line-height:1.1}}
+/* a run that won much news: the way on stays in sight above the lower edge while the news is read */
+@media (orientation:portrait){.sover>#againBtn{position:sticky;bottom:4px;z-index:3}}
+/* a fight won while a lesson note is still open: the note steps aside for the win */
+#stage:has(#foe.dead) #coach{visibility:hidden}
