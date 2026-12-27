@@ -8,7 +8,7 @@ jobs:
   shot:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy: { fail-fast: false, matrix: { job: ['btn:old_1~l~ko', 'btn:old_2~l~ko', 'btn:old_3~l~en', 'btn:old_4~l~ko', 'btn:old_5~l~en', 'btn:none_1~l~ko', 'btn:none_2~l~ko', 'btn:none_3~l~en', 'btn:none_4~l~ko', 'btn:none_5~l~en', 'btn:zero_1~l~ko', 'btn:zero_2~l~ko', 'btn:zero_3~l~en', 'btn:zero_4~l~ko', 'btn:zero_5~l~en'] } }
+    strategy: { fail-fast: false, matrix: { job: ['btn:none_1~l~ko', 'btn:wc_1~l~ko', 'btn:flat_1~l~ko', 'btn:none_2~l~ko', 'btn:wc_2~l~ko', 'btn:flat_2~l~ko', 'btn:none_3~l~ko', 'btn:wc_3~l~ko', 'btn:flat_3~l~ko', 'btn:none_4~l~ko', 'btn:wc_4~l~ko', 'btn:flat_4~l~ko', 'btn:none_5~l~ko', 'btn:wc_5~l~ko', 'btn:flat_5~l~ko', 'btn:none_6~l~ko', 'btn:wc_6~l~ko', 'btn:flat_6~l~ko'] } }
     name: shot-${{ matrix.job }}
     steps:
       - uses: actions/checkout@v4
