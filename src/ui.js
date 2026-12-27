@@ -40,7 +40,19 @@
   if (!HEADLESS && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && (HUB || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
-  const save = () => { try { LS && LS.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+  const saveProblems = new Set();
+  function saveStatus(kind, failed) {
+    if (failed) saveProblems.add(kind); else saveProblems.delete(kind);
+    let notice = $('storageSaveNotice');
+    if (!saveProblems.size) { if (notice) notice.remove(); return; }
+    if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); document.body.appendChild(notice); }
+    notice.textContent = EN() ? 'Could not save on this device. Keep this tab open; closing it may lose progress.' : '이 기기에 저장하지 못했어요. 닫으면 진행을 잃을 수 있으니 이 창을 열어 두세요.';
+  }
+  const save = () => {
+    let ok = false;
+    try { const raw = JSON.stringify(store); if (LS) { LS.setItem(KEY, raw); ok = LS.getItem(KEY) === raw; } } catch (_) {}
+    saveStatus('profile', !ok); return ok;
+  };
   const { runKind, validateCheckpoint } = window.DDCHECK;
   const checkpoints = SV.checkpoints(LS, DD.restore, runKind);
   let checkpointOwner = null;
@@ -200,7 +212,14 @@
     }
     if (ch) save();
   }
-  const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (e) {} };
+  const persist = () => {
+    if (!S) return;
+    if (S.phase === 'won' || S.phase === 'lost') return clearRun();
+    let ok = false;
+    try { ok = checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (_) {}
+    saveStatus('run', !ok);
+    return ok;
+  };
   let coach = -1; // first-run tutorial step, -1 when off
   const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
@@ -1120,6 +1139,7 @@
     const raw = DD.serialize(S);
     try {
       if (!checkpoints.write(checkpointOwner, raw)) throw new Error('save verification failed');
+      saveStatus('run', false);
     } catch (_) {
       const notice = $('lobbySaveNotice');
       if (notice) notice.textContent = EN() ? 'Could not save. Your expedition is still open here.' : '저장하지 못했어요. 원정은 이 화면에 그대로 있어요.';
@@ -1138,7 +1158,7 @@
       ${inRun && mode === 'play' ? `<details class="reward-details deck-details"><summary>${EN() ? 'Card effects and requirements' : '카드 효과와 조건'}</summary>${S.cards.map(c => { const C=DD.CARDS[c.id], V=c.vt && DD.VARIANTS[c.vt]; return `<p><b>${esc(I18N.t(C.name))}</b> · ${esc(I18N.t(DD.COND[C.cond].label))}<br>${esc(I18N.t(DD.cardDesc(S, C, c.lv)))}${V ? ` · ${esc(I18N.t(V.d))}` : ''}</p>`; }).join('')}</details>` : ''}
       <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${live3() ? '' : tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
-      ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
+      ${inRun ? `<p class="saveinfo">${saveProblems.size ? (EN() ? 'Autosave failed. Keep this tab open until saving recovers.' : '자동 저장하지 못했어요. 이 창을 열어 두세요.') : '진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.'}</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
       ${CGM ? '' : '<p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>'}
       ${inRun ? '' : '<div class="pause-resume end"><button class="btn pri" id="closeMenu">닫기</button></div>'}</div>`;
@@ -1462,7 +1482,14 @@
     return null; // ascension opened only from the retired free 10-floor mode, so it is no longer a goal
   }
   // ---------- backup: the same JSON format as the games box backup ----------
-  function backupText() { return SV.makeBackup(k => { try { return LS && LS.getItem(k); } catch (e) { return null; } }); }
+  function backupText() {
+    if (!LS) throw new Error('storage-unavailable');
+    return SV.makeBackup(k => LS.getItem(k));
+  }
+  function backupExportError() {
+    backup.msg = EN() ? 'Could not create a restorable backup. The save is too large or storage is unavailable. Nothing was changed; keep this tab open.' : '복원 가능한 백업을 만들지 못했어요. 저장 크기나 기기 저장소를 확인해 주세요. 데이터는 바꾸지 않았으니 이 창을 열어 두세요.';
+    renderOverlay();
+  }
   function backupHtml() {
     const b = backup;
     if (b.view === 'paste') return `<div class="sheet"><h2>글자로 불러오기</h2><p>복사해 둔 백업 글자를 아래에 붙여 넣으세요. 작은 게임 상자의 전체 백업도 돼요.</p>
@@ -1516,7 +1543,8 @@
   }
   function updateHintTitle(msg) { const f = app.querySelector('.foot'); if (f) f.insertAdjacentHTML('afterbegin', `<b class="bkok">${esc(msg)}</b><br>`); }
   function bkDownload() {
-    const text = backupText(), d = new Date();
+    let text; try { text = backupText(); } catch (_) { return backupExportError(); }
+    const d = new Date();
     const name = `dice-dungeon-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
     try {
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -1527,7 +1555,7 @@
     renderOverlay();
   }
   async function bkCopy() {
-    const text = backupText();
+    let text; try { text = backupText(); } catch (_) { return backupExportError(); }
     try { await navigator.clipboard.writeText(text); backup.msg = '복사했어요. 메모나 메일에 붙여 넣어 두세요.'; return renderOverlay(); } catch (e) {}
     backup.msg = ''; renderOverlay();
     const sh = ov.querySelector('.sheet'); const ta = document.createElement('textarea'); ta.className = 'sharebox'; ta.readOnly = true; ta.value = text; ta.setAttribute('aria-label', '백업 글자');

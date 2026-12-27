@@ -120,20 +120,41 @@
   }
 
   // A backup is plain JSON text, readable by people and by any future version.
+  var MAX_SAVE_CHARS = 2e6, MAX_BACKUP_BYTES = 4e6;
+  function byteLength(text) {
+    var n = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if (c < 0x80) n++; else if (c < 0x800) n += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) { n += 4; i++; }
+      else n += 3;
+    }
+    return n;
+  }
   function makeBackup(get, now) {
     var data = {};
-    SAVE_KEYS.forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
-    return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+    SAVE_KEYS.forEach(function (k) {
+      var v = get(k);
+      if (v != null) {
+        v = String(v);
+        if (v.length > MAX_SAVE_CHARS) throw new RangeError('backup-size');
+        data[k] = v;
+      }
+    });
+    var text = JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+    if (byteLength(text) > MAX_BACKUP_BYTES) throw new RangeError('backup-size');
+    return text;
   }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }. Also takes a whole games-box backup.
   function readBackup(text, validateCheckpoint) {
     var b;
+    if (byteLength(String(text || '')) > MAX_BACKUP_BYTES) return { ok: false, err: 'value' };
     try { b = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, err: 'json' }; }
     if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
     var entries = {}, n = 0;
     for (var k in b.data) {
       if (!SAVE_KEYS.includes(k)) continue;
-      if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
+      if (typeof b.data[k] !== 'string' || b.data[k].length > MAX_SAVE_CHARS) return { ok: false, err: 'value' };
       entries[k] = b.data[k]; n++;
     }
     if (!n) return { ok: false, err: 'empty' };
@@ -258,7 +279,7 @@
     }
     return { find, start, write, clear };
   }
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, HERO_IDS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
+  var api = { MAX_SAVE_CHARS, MAX_BACKUP_BYTES, KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, HERO_IDS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -31,7 +31,7 @@
       s.dice.length > 0 && s.cards.length > 0 &&
       (s.lastV == null || dieFace(s.lastV)) &&
       (h == null || object(h) && known(DD.HANDS,h.id) && (h.values == null || each(h.values,dieFace))) &&
-      (s.pw == null || object(s.pw) && numbers(s.pw,['atk','hp','def','heal','rune']));
+      (!s.stage && s.pw == null || object(s.pw) && numbers(s.pw,['atk','hp','def','heal','rune']));
   }
   function completePhase(s) {
     if (!s || !Number.isSafeInteger(s.seed) || !Number.isFinite(s.p.hp) ||
