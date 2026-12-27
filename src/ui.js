@@ -1295,7 +1295,7 @@
     const s = totalStars(), b = bossesBeaten(), o = [];
     o.push(`별 ${4 - s % 4}개 더 모으면 최대 체력 +1`);
     if (b < NCH) o.push(`${b + 1}장 보스를 처음 쓰러뜨리면 ${b % 2 ? '유물' : '카드 강화'} 하나 더`);
-    return o.join(', ');
+    return o.join(' · ');
   }
   // where the map opens: the saved run's stage, or the stage after the best record
   const hereId = () => { const sm = savedMap(), d = sm && DD.stageAt(sm.stage.id); return d && !d.tower ? d.id : STG[Math.min(sm ? STG.length : store.chainBest, STG.length - 1)].id; };
