@@ -1779,6 +1779,14 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* a fight won while a lesson note is still open: the note steps aside for the win */
 #stage:has(#foe.dead) #coach{visibility:hidden}
 
+/* ---------- improvement round 17 ---------- */
+/* an upright phone with five or six cards: the level dots stand at the end of the line of dice, so a long name ("Hammer Down") keeps its line to
+   itself and the words under it no longer touch the dice */
+@media (orientation:portrait) and (max-width:600px){
+  #app>.cards:has(>.card:nth-child(5)) .card .nm{position:relative}#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;right:0;top:100%;margin:6px 0 0}
+  #app>.cards:has(>.card:nth-child(5)) .card .cd+.ds{margin-top:2px}
+}
+
 </style>
 </head>
 <body>
