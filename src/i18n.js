@@ -9,7 +9,8 @@
 (function (G) {
   'use strict';
   const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/;
-  const NUM = '\\d[\\d,]*(?:\\.\\d+)?(?:e\\+?\\d+|[KMBTQ][a-z]?|[만억조경해자양구간정재극](?![가-힣]))?';
+  // a comma belongs to the number only between its digits: "방어 8, 힘 +1" is 8 and 1
+  const NUM = '\\d+(?:,\\d+)*(?:\\.\\d+)?(?:e\\+?\\d+|[KMBTQ][a-z]?|[만억조경해자양구간정재극](?![가-힣]))?';
   const I = { lang: 'ko', missing: new Set(), ready: false };
 
   function prefers() {
@@ -72,9 +73,10 @@
       if (!(k in d)) d[k] = v; };
     if (D && E) {
       for (const id in D.COND) put(D.COND[id].label, E.cond[id]);
-      for (const id in D.CARDS) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
-      for (const id in E.cardsw) if (D.CARDS[id].dw) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].dw(lv), E.cardsw[id](lv));
-      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
+      // from the top level down, so that the words kept are the ones for many ("+2 rerolls"); one() below makes 1 of them single
+      for (const id in D.CARDS) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
+      for (const id in E.cardsw) if (D.CARDS[id].dw) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].dw(lv), E.cardsw[id](lv));
+      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
       for (const id in E.relics3) put(D.RELICS[id].d3, E.relics3[id]);
       for (const id in E.syn3) put(D.SYN[id].d3, E.syn3[id]);
       for (const id in E.perks3) put(D.HEROES[id].p3, E.perks3[id]);
