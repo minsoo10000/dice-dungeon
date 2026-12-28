@@ -6869,8 +6869,15 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(gain)} 회복`,
       d: gain ? `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` : '이미 최대 체력이에요', dis: !gain && alternative };
   }
+  // With every card place taken, a new card throws out one that may have been levelled. It is still offered, but last: a player who
+  // takes the top line each time gets about twice as far when that line is not a swap back to Lv 1.
+  const deckFull = () => S.cards.length >= DD.MAX_SLOTS;
+  function rewardOrder() {
+    const all = S.rewards.map((o, i) => i), swap = i => deckFull() && S.rewards[i].kind === 'card';
+    return all.filter(i => !swap(i)).concat(all.filter(swap));
+  }
   function rewardOpt(o) {
-    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${DD.cardDesc(S, C, 1)}`, vp: V && V.name, vd: V && V.d, advice: buildAdviceText({id:o.id,lv:1,vt:o.vt}) }; }
+    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind] + (deckFull() ? ' · 하나와 바꿔요' : ''), t: C.name, d: `[${DD.COND[C.cond].label}] ${DD.cardDesc(S, C, 1)}`, vp: V && V.name, vd: V && V.d, advice: buildAdviceText({id:o.id,lv:1,vt:o.vt}) }; }
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: DD.itemDesc(S, R) + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(DD.cardDesc(S, C, c.lv)) + ' → ' + I18N.t(DD.cardDesc(S, C, c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
@@ -6954,7 +6961,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       const advice = S.rewards.map((o,i) => { const r=rewardOpt(o); return r.advice ? `<p><b>${esc(r.t)}</b><br>${esc(r.advice)}</p>` : ''; }).join('');
       return showOv(`<div class="sheet spoils reward-first"><div class="spoils-lead"><span class="spoils-seal" aria-hidden="true">${UIC.trophy}</span><div><small class="plaque">전투 보상</small><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2></div></div><div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>
         <p class="choice-step">${S.stage && S.stage.routes===1 && sc && [2,4,6].includes(DD.stageAt(S.stage.id).n) ? next : (EN()?'Pick one reward before continuing.':'보상 하나를 고르면 계속해요.')}</p>
-        <div class="opts reward-options">${S.rewards.map((o, i) => { const r=rewardOpt(o); delete r.advice; return optHtml('data-rew', i, r); }).join('')}</div>
+        <div class="opts reward-options">${rewardOrder().map(i => { const r=rewardOpt(S.rewards[i]); delete r.advice; return optHtml('data-rew', i, r); }).join('')}</div>
         <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div>
         <details class="reward-details"><summary>${EN()?'Build, coverage & clear details':'내 구성·눈별 활용·클리어 상세'}</summary>${S.rewards.some(o=>o.kind==='card') ? buildProfileHtml() : ''}${advice}${sc ? stageClearHtml(sc) : ''}</details></div>`);
     }
@@ -8393,7 +8400,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     if (mode === 'boon' && /^[1-3]$/.test(k)) return pickBoon(+k - 1);
     if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return primaryStart(); }
     if (mode === 'over' && (k === 'enter' || k === 'r')) return again();
-    if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(+k - 1);
+    if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(rewardOrder()[+k - 1]);   // the numbers follow the lines on the screen
     if (mode === 'map' && /^[1-2]$/.test(k)) { if (DD.chooseDoor(S, +k - 1)) afterRoom(); return; }
     if (mode !== 'play') return;
     if (/^[1-6]$/.test(k)) return selectDie(+k - 1);
