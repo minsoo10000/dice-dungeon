@@ -173,6 +173,29 @@ npm install --no-save playwright-core@1.63.0 && npx playwright-core install chro
 
 출발 축복이 더해진 만큼 적 체력을 10% 올려 맞췄습니다(축복 없이 측정한 이전 값은 35.5% / 22.5%). 봇은 단순한 탐욕 전략이라 사람 실력과는 다릅니다.
 
+## 작업 안내 (고치고 올리기 전)
+
+### 화면을 고칠 때: Impeccable 점검
+
+- 화면(배치, 글자, 색, 단추)을 바꾸면 [Impeccable](https://github.com/pbakaus/impeccable) 기준으로도 점검합니다. 글씨 대비 4.5 이상(큰 글씨 3 이상), 글씨 11px 이상, 누르는 곳 44px 안팎, 넘치거나 잘리는 글자 없음, 카드 한쪽만 굵은 줄이나 글자로 된 그림 단추 피하기, 으뜸 단추는 화면에 하나.
+- 도구는 **저장소 밖**에 설치하고 사용 정보 전송을 끄고 돌립니다. 도구 파일, 훅, 설정은 저장소에 넣지 않습니다.
+
+      npm install --prefix ~/impeccable impeccable
+      DO_NOT_TRACK=1 IMPECCABLE_OFFLINE=1 ~/impeccable/node_modules/.bin/impeccable detect src/style.css
+
+- 파일 검사만으로는 글씨 크기와 대비를 다 보지 못합니다. 폰 세로(402×874, 320×568), 폰 가로, PC 크기로 화면을 띄워 눈으로도 봅니다.
+- 도구가 짚은 것을 모두 고치지는 않습니다. 이 게임의 던전 분위기가 먼저입니다. 카드 왼쪽의 색 줄은 일부러 둔 것입니다(`tests/relic-hall-art.test.cjs`). 색감이나 구성이 크게 바뀌는 일은 전후 화면을 먼저 보여 주고 정합니다.
+
+### 올리기 전: 검사를 직접 돌리기
+
+GitHub의 자동 검사만 믿지 않고, 올리거나 병합하기 전에 아래를 직접 돌려 **모두 통과한 것만** 올립니다. main이 그사이 바뀌었으면 합친 뒤 다시 돌립니다. 돌리지 못한 검사가 있으면 무엇을 왜 못 돌렸는지 PR에 적습니다. 테스트를 건너뛰거나 끄지 않습니다.
+
+타입 검사는 따로 없습니다.
+
+1. `src/`를 고쳤으면 빌드합니다: `node tools/build.js`
+2. 설치 없이 도는 검사입니다: `npm test`
+3. 패키지나 브라우저가 필요한 검사는 `.github/workflows/tests.yml`에 적힌 명령 그대로 돌립니다: ESLint, `npm ci` 뒤 `npm run test:ui`, `npm run test:browser`, `node tools/run-browser-tests.js`. 그 환경이 없으면 PR의 자동 검사가 모두 통과한 뒤에 병합합니다.
+
 ## 구성
 
 - `index.html`: 게임 전체(빌드 결과). `<script id="save">`는 기록 변환과 백업, `<script id="engine">`은 화면과 분리된 규칙 엔진(시드 고정 난수, 입력 기록, 확인 코드), `<script id="ui">`는 화면과 입력
