@@ -1754,10 +1754,9 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 #stage:has(#foe.dead) #coach{visibility:hidden}
 
 /* ---------- improvement round 17 ---------- */
-/* an upright phone with five or six cards: the level dots stand at the end of the line of dice, so a long name ("Hammer Down") keeps its line to
-   itself and the words under it no longer touch the dice */
+/* In an upright five- or six-card hand, levels stay in the name flow so their space is reserved before the condition and effect. */
 @media (orientation:portrait) and (max-width:600px){
-  #app>.cards:has(>.card:nth-child(5)) .card .nm{position:relative}#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;right:0;top:100%;margin:6px 0 0}
+  #app>.cards:has(>.card:nth-child(5)) .card .nm{position:relative;flex-wrap:wrap;white-space:normal}#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:static;flex:none;margin:0 0 0 2px}
   #app>.cards:has(>.card:nth-child(5)) .card .nm .lv.big{margin:0;line-height:15px}
   #app>.cards:has(>.card:nth-child(5)) .card .cd+.ds{margin-top:2px}
 }
@@ -1771,3 +1770,10 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 .title>.storage-save-notice{grid-column:1/-1;width:100%}
 
 #app:has(>.actions>.storage-save-notice)>.cards{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+
+/* On roomy desktop maps, the picture and controls share two columns: the sticky exit row must not cover Start. */
+@media (min-width:1000px) and (min-height:601px){
+  .sheet.smap{max-width:850px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;gap:0 20px}
+  .smap>.chsel{grid-area:1/1}.smap>.sfield{grid-area:2/1;align-self:center;max-width:100%;margin:8px auto}.smap>.smapSide{grid-area:1/2/span 2;min-width:0;align-self:center}
+  .smapSide>.row2{position:static;margin:10px 0 0;padding:0;background:none}
+}
