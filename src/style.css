@@ -1550,17 +1550,27 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   .title.t2 .foot{margin-top:4px}.title.t2 .checkpoint{padding:6px;margin-block:4px}
 }
 @media (max-height:400px) and (orientation:landscape) and (min-width:500px) and (max-width:699px),(max-height:339px) and (orientation:landscape) and (min-width:700px){#app:has(>.stage){grid-template-rows:44px 46px minmax(48px,auto) auto auto 1fr}}
+/* in the same low windows the picture takes the height the left side has over, instead of a strip above an empty corner */
+@media (max-height:400px) and (orientation:landscape) and (min-width:500px) and (max-width:699px),(max-height:339px) and (orientation:landscape) and (min-width:700px){
+  #app:has(>.stage){--low-stage:clamp(82px,calc(100dvh - 195px),190px)}
+  #app>.stage{height:var(--low-stage)}#app>.tray .die-controls{top:calc(var(--low-stage) + 46px)}
+  #app>.stage .unit.foe{right:12%}#app>.stage .unit.foe.boss{right:10%}
+}
 /* an opened foldable: the whole hand and the way on in one window */
 @media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){
   #app:has(>.stage){max-width:660px}.cards .card.used::after{bottom:3px}#app>.stage{flex:1 1 0;min-height:200px}
   #app>.cards:not(:has(>.card:nth-child(5))){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+/* The window's height for the zoomed layouts below. Safari does not scale dvh inside a zoomed element and Chrome does, so dvh/1.35 left a quarter
+   of an iPad empty. A registered length is worked out here, outside the zoom, and means the same pixels in both. */
+@property --win-h{syntax:'<length>';inherits:true;initial-value:0px}
+:root{--win-h:100dvh}
 /* an upright tablet and a big monitor: the same table, read from further away */
 @media (orientation:portrait) and (min-width:760px) and (min-height:900px){
-  #app,#ov{zoom:1.35}#app{min-height:calc(100dvh/1.35)}
+  #app,#ov{zoom:1.35}#app{min-height:calc(var(--win-h)/1.35)}
 }
 @media (min-width:1700px) and (min-height:900px){
-  #app,#ov{zoom:1.28}#app,#app:has(>.stage){min-height:calc(100dvh/1.28)}
+  #app,#ov{zoom:1.28}#app,#app:has(>.stage){min-height:calc(var(--win-h)/1.28)}
   .title.t2 .menu{zoom:1.08}
 }
 
@@ -1717,7 +1727,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 @media (min-width:1000px) and (min-height:620px){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
 /* an upright tablet in the same way */
 @media (min-width:760px) and (min-height:900px) and (orientation:portrait){
-  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
+  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((var(--win-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
   .title.t2 .scene{flex:0 1 min(40vh,340px);height:auto;min-height:150px;container-type:size}.title.t2 .menu{flex:none}
   .title.t2:has(.gbgift) .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2:has(.gbgift) :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
   .title.t2:has(.gbgift) .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2:has(.gbgift) .checkpoint-main strong{flex:none;font-size:13px}
