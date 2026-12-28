@@ -666,7 +666,7 @@
       foe.className = 'unit foe' + (e.boss ? ' boss' : e.elite ? ' elite' : '');
       if (anim === 'enter') { restart(foe, 'enter'); if (D3) D3.act('foe', 'enter'); }
     }
-    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
+    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}<span class="who">${esc(e.name)}</span>`;
     setBar($('ehp'), e.hp, e.maxHp, e.poison > 0);
     const d = DD.ENEMIES[e.id];
     const traits = Object.keys(DD.TRAITS).filter(k => d[k]).filter(k => !(k === 'enrage' && e.enraged)).map(k => chip('trait', UIC[k] || '', '', DD.TRAITS[k](DD.traitN(S, k)))).join('');

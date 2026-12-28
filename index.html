@@ -136,8 +136,9 @@ svg{display:block}
 .plate{flex:1;display:flex;flex-direction:column;gap:3px}
 .plate.r{align-items:flex-end;text-align:right}
 .pname{font-size:12.5px;font-weight:700;display:flex;gap:5px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.pname .tier{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffd36b;color:#2a1a08}
+.pname .tier{flex:none;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffd36b;color:#2a1a08}
 .pname .tier.boss{background:#ff5b4f;color:#fff}
+.pname .who{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hp{position:relative;width:100%;height:14px;border-radius:8px;background:#0a070d;border:1px solid #00000090;box-shadow:inset 0 1px 3px #000,0 0 0 1px #ffffff14;overflow:hidden}
 .hp i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
 .hp .lag{background:#fff6d8;transition:width .45s .35s}
@@ -1372,9 +1373,9 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.cards{grid-area:5/2/6/3;overflow:auto;align-content:start}#app>.actions{grid-area:6/2/7/3;margin-top:2px}
   #app>.hint:not(.hot){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #app>.hint.hot{position:absolute;left:18px;bottom:64px;width:auto;max-width:42%;z-index:10;padding:5px 9px;border-radius:7px;background:#18111df5;border:1px solid #97794d}
-  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:21%}
+  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit,#app>.stage .unit.foe.boss,#app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:21%}
   #app>.stage .unit.hero{left:5%;width:min(36%,calc(var(--sh,200px)*.44))}
-  #app>.stage .unit.foe{right:4%;width:min(42%,calc(var(--sh,200px)*.52))}#app>.stage .unit.foe.boss{width:min(48%,calc(var(--sh,200px)*.6))}
+  #app>.stage .unit.foe{right:4%;width:min(42%,calc(var(--sh,200px)*.52))}#app>.stage .unit.foe.boss{right:3%;width:min(48%,calc(var(--sh,200px)*.6))}
   #app>.stage .plates{bottom:6px;left:8px;right:8px}#app>.stage .plates .pname{font-size:13px}#app>.stage .intent{transform:none}
   #app:has(.title){max-width:none;width:100%;padding:6px 14px}
   .title.t2{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,1fr);gap:4px 16px;align-items:stretch;min-height:0;height:calc(100dvh - 12px);padding:0}
@@ -1580,7 +1581,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 @media (max-height:400px) and (orientation:landscape) and (min-width:500px) and (max-width:699px),(max-height:339px) and (orientation:landscape) and (min-width:700px){
   #app:has(>.stage){--low-stage:clamp(82px,calc(100dvh - 195px),190px)}
   #app>.stage{height:var(--low-stage)}#app>.tray .die-controls{top:calc(var(--low-stage) + 46px)}
-  #app>.stage .unit.foe{right:12%}#app>.stage .unit.foe.boss{right:10%}
+  #app>.stage .unit.hero{left:7%}
 }
 /* an opened foldable: the whole hand and the way on in one window */
 @media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){
@@ -6610,7 +6611,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       foe.className = 'unit foe' + (e.boss ? ' boss' : e.elite ? ' elite' : '');
       if (anim === 'enter') { restart(foe, 'enter'); if (D3) D3.act('foe', 'enter'); }
     }
-    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
+    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}<span class="who">${esc(e.name)}</span>`;
     setBar($('ehp'), e.hp, e.maxHp, e.poison > 0);
     const d = DD.ENEMIES[e.id];
     const traits = Object.keys(DD.TRAITS).filter(k => d[k]).filter(k => !(k === 'enrage' && e.enraged)).map(k => chip('trait', UIC[k] || '', '', DD.TRAITS[k](DD.traitN(S, k)))).join('');
