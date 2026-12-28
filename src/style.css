@@ -775,7 +775,7 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .checkpoint-mark{width:42px;height:48px;flex:none;color:#e8c08a;display:grid;place-items:center;border-right:1px solid #ab8b5255;padding-right:10px}
 .checkpoint-mark svg{width:32px;height:32px}.checkpoint-main{min-width:0;flex:1;display:grid;gap:6px}.checkpoint-main small{font-size:10px;letter-spacing:1.6px;color:#d6bb92}.checkpoint-main strong{font-size:15px;line-height:1.35;color:#fff1d6;overflow-wrap:anywhere}.checkpoint-main span{font-size:11px;color:#d9cbb9;line-height:1.4}.checkpoint-hp{height:4px;background:#100e15;border-radius:2px;overflow:hidden}.checkpoint-hp i{display:block;height:100%;background:linear-gradient(90deg,#68966e,#c4db92)}
 .pause-dossier{display:grid;gap:8px;border-block:1px solid #d4b87e55;background:#19141d;padding:18px;margin:12px 0;text-align:center}.pause-dossier b{font-size:18px;color:#ffe4b1}.pause-dossier span{font-size:15px;color:#f5ebd9}.pause-dossier small{font-size:12px;color:#d3c3ad}.lobby-save{width:100%;display:grid;gap:5px;border:1px solid #bfaa7a;background:linear-gradient(#514936,#2c2928);color:#fff1cc}.lobby-save small{font-size:11px;font-weight:400;line-height:1.4}.screen-mode{width:100%;margin-bottom:12px;min-height:44px}#lobbySaveNotice:empty{display:none}#lobbySaveNotice{color:#ffd8ad;font-size:13px;line-height:1.5}
-@media(min-width:1000px){
+@media(min-width:1000px) and (orientation:landscape){
   #app:has(.title){max-width:1160px;width:calc(100% - 48px);margin:auto}
   .title.t2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);align-items:stretch;gap:24px;padding:24px 0;min-height:min(760px,calc(100dvh - 18px))}
   .title.t2:has(>.gamebox-back-row){grid-template-rows:auto 1fr;row-gap:12px;padding-block:12px}
@@ -846,7 +846,7 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 
 /* The expedition is a stage-and-hand composition on a PC, not a stretched phone column. */
 .chapter-dais{pointer-events:none}.stage .unit .shadow{background:radial-gradient(ellipse,#020307 14%,#020307a8 44%,transparent 72%);filter:none}
-@media(min-width:1000px) and (min-height:620px){
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape){
   #app:has(>.stage){max-width:1180px;width:calc(100% - 56px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-template-rows:44px auto auto auto auto 1fr auto;column-gap:28px;align-content:start;min-height:100dvh;padding-top:18px;padding-bottom:18px}
   #app>.top{grid-column:1/-1;grid-row:1;margin-bottom:0}
   #app>.stage{grid-column:1;grid-row:2/8;align-self:stretch;min-height:min(560px,80dvh);max-height:none;margin-top:12px;background:#080a0b}
@@ -1049,7 +1049,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.cards:has(>.card:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
   #app>.cards:has(>.card:nth-child(5)) .card .ci{display:none}
 }
-@media(min-width:1000px) and (min-height:620px) and (max-height:850px){
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:850px){
   #app>.cards>.card{min-height:92px;padding:9px}
 }
 @media (max-width:360px) and (max-height:620px) and (orientation:portrait){
@@ -1098,7 +1098,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.cards .card .cd{min-height:0}
   #app>.relics .rslot{width:20px;height:20px}
 }
-@media (min-width:1000px) and (min-height:620px) and (max-height:850px){
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:850px){
   #app>.cards:has(>.card:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   #app>.cards:has(>.card:nth-child(5)) .card{gap:6px;padding:7px}
   #app>.cards:has(>.card:nth-child(5)) .card .ci{width:28px;height:28px}
@@ -1367,7 +1367,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app:has(>.stage)>.tray .die-controls{position:absolute;right:8px;top:4px;width:auto;z-index:4;padding:0}#app:has(>.stage)>.tray .die-controls button{min-height:28px;padding:2px 7px}
   #app>.tray{position:relative}#app>.cards{gap:4px}#app>.cards>.card{min-height:48px}#app>.actions>.btn{min-height:42px;padding:6px}
 }
-@media (min-width:1000px) and (min-height:620px) and (max-height:850px){
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:850px){
   /* long English card texts scroll inside the hand instead of pushing the buttons below the window */
   #app:has(>.stage){height:100dvh;min-height:0;grid-template-rows:44px auto auto auto auto minmax(0,1fr) auto}
   /* stretch, not start: only a hand that is as tall as its row scrolls; with align-self:start six cards grew past the row
@@ -1466,7 +1466,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 }
 .nb{white-space:nowrap}
 /* a computer window has the height for a hand that can be read from a chair */
-@media (min-width:1000px) and (min-height:720px){
+@media (min-width:1000px) and (min-height:720px) and (orientation:landscape){
   #app>.cards{grid-auto-rows:minmax(104px,auto)}
   #app>.cards .card .nm{font-size:16px}#app>.cards .card .ds,#app>.cards .card .vd{font-size:13.5px;line-height:1.35}
   #app>.cards:has(>.card:nth-child(5)) .card{padding:10px 9px}#app>.cards:has(>.card:nth-child(5)) .card .nm{font-size:15px}
@@ -1558,7 +1558,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   #app>.stage .unit.hero{left:7%}
 }
 /* an opened foldable: the whole hand and the way on in one window */
-@media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){
+@media (orientation:portrait) and (min-width:601px) and (min-height:600px){
   #app:has(>.stage){max-width:660px}.cards .card.used::after{bottom:3px}#app>.stage{flex:1 1 0;min-height:200px}
   #app>.cards:not(:has(>.card:nth-child(5))){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
@@ -1667,7 +1667,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 
 /* ---------- improvement round 12 ---------- */
 /* a low computer window or an upright tablet: with five or six cards the trait fell off the bottom of its card, so it is the one gold line here too */
-@media (min-width:560px) and (min-height:431px) and (max-height:719px),(orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){
+@media (min-width:560px) and (min-height:431px) and (max-height:719px),(orientation:portrait) and (min-width:601px) and (min-height:600px){
   #app>.cards:has(>.card:nth-child(5)) .card :is(.vd-full,.effect-kicker,.vp,.fine){display:none}#app>.cards:has(>.card:nth-child(5)) .card .vd-short{display:block}
   #app>.cards:has(>.card:nth-child(5)) .card .vd{color:#ffd98a;font-weight:700;margin-top:1px}#app>.cards:has(>.card:nth-child(5)) .card .nm{letter-spacing:-.2px}
   /* the trait runs on after the effect */
@@ -1675,11 +1675,11 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   #app>.cards:has(>.card:nth-child(5)) .card :is(.ds,.vd,.vd-short){display:inline;line-height:1.26}#app>.cards:has(>.card:nth-child(5)) .card .vd::before{content:" "}
 }
 /* ... and where the picture shows, the level dots stand under it, so a long name keeps one line */
-@media (min-width:1000px) and (min-height:620px) and (max-height:719px){#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;left:-35px;top:33px;width:30px;margin:0;display:flex;justify-content:center}}
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:719px){#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;left:-35px;top:33px;width:30px;margin:0;display:flex;justify-content:center}}
 /* the window of a game site (907x510): words of 10px stood over empty floor */
 @media (min-width:800px) and (min-height:480px) and (max-height:619px) and (orientation:landscape){#app>.cards.cards>.card.card :is(.ds,.vd,.vd-short,.cd em){font-size:11.5px;line-height:1.22}#app>.cards.cards>.card.card .nm{font-size:13px}}
 /* the opening hand of four in a low computer window: both rows stand whole above Reroll and End turn */
-@media (min-width:1000px) and (min-height:620px) and (max-height:719px){#app>.cards:not(:has(>.card:nth-child(5))){gap:8px 12px}#app>.cards:not(:has(>.card:nth-child(5)))>.card{min-height:80px;padding:7px 9px}#app>.cards:has(>.card:nth-child(5))>.card{min-height:84px;padding-block:6px}#app:has(>.cards>.card:nth-child(5))>.battle-readout{margin-top:6px}#app:has(>.cards>.card:nth-child(5))>.tray{margin-top:6px}#app>.cards.cards:has(>.card:nth-child(5)){margin-top:4px}#app>.cards.cards:has(>.card:nth-child(5)) .card :is(.cb,.ds,.vd,.vd-short){line-height:1.18}#app>.cards.cards:has(>.card:nth-child(5)) .card .cd{margin-top:2px}}
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:719px){#app>.cards:not(:has(>.card:nth-child(5))){gap:8px 12px}#app>.cards:not(:has(>.card:nth-child(5)))>.card{min-height:80px;padding:7px 9px}#app>.cards:has(>.card:nth-child(5))>.card{min-height:84px;padding-block:6px}#app:has(>.cards>.card:nth-child(5))>.battle-readout{margin-top:6px}#app:has(>.cards>.card:nth-child(5))>.tray{margin-top:6px}#app>.cards.cards:has(>.card:nth-child(5)){margin-top:4px}#app>.cards.cards:has(>.card:nth-child(5)) .card :is(.cb,.ds,.vd,.vd-short){line-height:1.18}#app>.cards.cards:has(>.card:nth-child(5)) .card .cd{margin-top:2px}}
 /* the smallest phones: the arena gives one line to the cards, whose trait was cut through the middle */
 @media (max-width:559px) and (min-height:500px) and (max-height:620px) and (orientation:portrait){#app:has(>.cards>.card:nth-child(5))>.stage{height:clamp(96px,calc(var(--battle-h) * .185),156px)}}
 /* and a usual phone, where the longest English effects lost the foot of their last line in Safari */
@@ -1689,7 +1689,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* the first two lessons lie over the whole sky of an upright phone: what the foe plans waits behind them instead of showing one edge, and the third lesson speaks of it */
 @media (max-width:600px) and (orientation:portrait){#stage:has(#coach:not(.low)) #intentW{visibility:hidden}}
 /* an upright tablet with five or six cards: the arena gives way, or half of Reroll and End turn hung below the window */
-@media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){#app:has(>.cards>.card:nth-child(5))>.stage{min-height:136px}}
+@media (orientation:portrait) and (min-width:601px) and (min-height:600px){#app:has(>.cards>.card:nth-child(5))>.stage{min-height:136px}}
 
 /* ---------- improvement round 13 ---------- */
 /* an upright phone: somebody coming back has a saved run, a present or both, and the last rows of the menu hung under the window.
@@ -1725,7 +1725,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   .title.t2:has(.gbgift:not(.done)) :is(.tchips,.hinfo){display:none}.title.t2 .foot{margin-top:2px}
 }
 /* a computer: the fighters stand on the floor in front of the names, not behind them */
-@media (min-width:1000px) and (min-height:620px){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
 /* an upright tablet in the same way */
 @media (min-width:760px) and (min-height:900px) and (orientation:portrait){
   .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((var(--win-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
@@ -1787,8 +1787,13 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 #app:has(>.actions>.storage-save-notice)>.cards{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
 
 /* On roomy desktop maps, the picture and controls share two columns: the sticky exit row must not cover Start. */
-@media (min-width:1000px) and (min-height:601px){
+@media (min-width:1000px) and (min-height:601px) and (orientation:landscape){
   .sheet.smap{max-width:850px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;gap:0 20px}
   .smap>.chsel{grid-area:1/1}.smap>.sfield{grid-area:2/1;align-self:center;max-width:100%;margin:8px auto}.smap>.smapSide{grid-area:1/2/span 2;min-width:0;align-self:center}
   .smapSide>.row2{position:static;margin:10px 0 0;padding:0;background:none}
+}
+/* the largest tablets held upright: the upright tablet's page one size bigger, not the computer's two columns, where the fight was a tall narrow strip */
+@media (orientation:portrait) and (min-width:1000px) and (min-height:1200px){
+  #app,#ov{zoom:1.6}#app{min-height:calc(var(--win-h)/1.6)}
+  .title.t2{height:calc(100vh/1.6 - 18px);height:calc((var(--win-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.6 - 18px)}
 }
