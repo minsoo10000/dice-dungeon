@@ -1536,7 +1536,7 @@
     const r = SV.readBackup(text, validateCheckpoint);
     if (!r.ok) { backup.msg = BK_ERR[r.err] || BK_ERR.json; return renderOverlay(); }
     let snapshot;
-    try { snapshot = Object.fromEntries(SV.SAVE_KEYS.map(k => [k, LS.getItem(k)])); }
+    try { snapshot = Object.fromEntries(SV.BACKUP_KEYS.map(k => [k, LS.getItem(k)])); }
     catch (_) { backup.msg = BK_ERR.value; return renderOverlay(); }
     const d = r.entries[KEY] ? SV.mergeProfile(snapshot[KEY], r.entries[KEY]) : SV.migrate(store);
     if (!d) { backup.msg = BK_ERR.value; return renderOverlay(); }

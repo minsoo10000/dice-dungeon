@@ -14,6 +14,8 @@
   var SLOTS = Object.freeze({ free: RUN_KEY, stage: MAP_KEY, daily: 'diceDungeon.dailyRun',
     weekly: 'diceDungeon.weeklyRun', challenge: 'diceDungeon.challengeRun' });
   var SAVE_KEYS = Object.freeze([KEY].concat(Object.values(SLOTS)));
+  var GIFT_KEY = 'gamebox:gift:dice';
+  var BACKUP_KEYS = Object.freeze(SAVE_KEYS.concat(GIFT_KEY));
   var SCHEMA = 7;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
@@ -131,9 +133,26 @@
     }
     return n;
   }
+  // A gift is one coupled (count, local-day) record. Never synthesize a new pair.
+  function giftRecord(raw) {
+    var d; try { d = JSON.parse(raw); } catch (_) { return null; }
+    if (!d || typeof d !== 'object' || Array.isArray(d) || !Number.isSafeInteger(d.n) || d.n < 0 || !Number.isSafeInteger(d.last)) return null;
+    if (d.n === 0) return d.last === 0 ? d : null;
+    var y = Math.floor(d.last / 10000), m = Math.floor(d.last / 100) % 100, day = d.last % 100, date = new Date(0);
+    date.setFullYear(y, m - 1, day); date.setHours(0, 0, 0, 0);
+    return y >= 1000 && y <= 9999 && date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === day ? d : null;
+  }
+  function mergeGift(current, incoming) {
+    var next = giftRecord(incoming); if (!next) return null;
+    if (current === null) return incoming;
+    var prior = giftRecord(current); if (!prior) return null;
+    if (next.n >= prior.n && next.last >= prior.last) return incoming;
+    if (next.n <= prior.n && next.last <= prior.last) return current;
+    return null; // independent/contradictory histories need an explicit choice, not guessed progress
+  }
   function makeBackup(get, now) {
     var data = {};
-    SAVE_KEYS.forEach(function (k) {
+    BACKUP_KEYS.forEach(function (k) {
       var v = get(k);
       if (v != null) {
         v = String(v);
@@ -153,7 +172,7 @@
     if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
     var entries = {}, n = 0;
     for (var k in b.data) {
-      if (!SAVE_KEYS.includes(k)) continue;
+      if (!BACKUP_KEYS.includes(k)) continue;
       if (typeof b.data[k] !== 'string' || b.data[k].length > MAX_SAVE_CHARS) return { ok: false, err: 'value' };
       entries[k] = b.data[k]; n++;
     }
@@ -164,7 +183,9 @@
       var parsed;
       try { parsed = JSON.parse(entries[key]); } catch (e) { return { ok: false, err: 'value' }; }
       if (!isObj(parsed)) return { ok: false, err: 'value' };
-      if (key === KEY) {
+      if (key === GIFT_KEY) {
+        if (!giftRecord(entries[key])) return { ok: false, err: 'value' };
+      } else if (key === KEY) {
         var def = defaults(), recognized = Object.keys(def).filter(function (k) { return k !== 'schema' && Object.hasOwn(parsed, k); });
         if (!recognized.length || recognized.some(function (k) {
           return parsed[k] == null || typeof parsed[k] !== typeof def[k] || Array.isArray(parsed[k]) !== Array.isArray(def[k]) || (typeof parsed[k] === 'number' && (!Number.isFinite(parsed[k]) || parsed[k] < 0));
@@ -199,17 +220,22 @@
   // localStorage has no transaction. Snapshot first and attempt to roll back any partial write
   // on quota/storage failure; omitted keys are never touched.
   function applyBackupEntries(storage, entries, expected) {
-    var keys = SAVE_KEYS.filter(function (k) { return Object.hasOwn(entries, k); }), before = {}, written = [];
+    var keys = BACKUP_KEYS.filter(function (k) { return Object.hasOwn(entries, k); }), before = {}, written = [];
     try {
       if (expected) Object.keys(expected).forEach(function (k) { if (storage.getItem(k) !== expected[k]) throw new Error('changed since preview'); });
       keys.forEach(function (k) {
         before[k] = storage.getItem(k);
         if (expected && Object.hasOwn(expected, k) && expected[k] !== before[k]) throw new Error('changed since preview');
       });
+      var values = { ...entries };
+      if (keys.includes(GIFT_KEY)) {
+        values[GIFT_KEY] = mergeGift(before[GIFT_KEY], entries[GIFT_KEY]);
+        if (values[GIFT_KEY] === null) throw new Error('conflicting gift history');
+      }
       keys.forEach(function (k) {
         written.push(k);
-        storage.setItem(k, entries[k]);
-        if (storage.getItem(k) !== entries[k]) throw new Error('not persisted');
+        storage.setItem(k, values[k]);
+        if (storage.getItem(k) !== values[k]) throw new Error('not persisted');
       });
       return true;
     } catch (_) {
@@ -279,7 +305,7 @@
     }
     return { find, start, write, clear };
   }
-  var api = { MAX_SAVE_CHARS, MAX_BACKUP_BYTES, KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, HERO_IDS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
+  var api = { MAX_SAVE_CHARS, MAX_BACKUP_BYTES, GIFT_KEY, BACKUP_KEYS, giftRecord, mergeGift, KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, HERO_IDS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);
