@@ -110,8 +110,9 @@ svg{display:block}
 .plate{flex:1;display:flex;flex-direction:column;gap:3px}
 .plate.r{align-items:flex-end;text-align:right}
 .pname{font-size:12.5px;font-weight:700;display:flex;gap:5px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.pname .tier{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffd36b;color:#2a1a08}
+.pname .tier{flex:none;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffd36b;color:#2a1a08}
 .pname .tier.boss{background:#ff5b4f;color:#fff}
+.pname .who{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hp{position:relative;width:100%;height:14px;border-radius:8px;background:#0a070d;border:1px solid #00000090;box-shadow:inset 0 1px 3px #000,0 0 0 1px #ffffff14;overflow:hidden}
 .hp i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
 .hp .lag{background:#fff6d8;transition:width .45s .35s}
@@ -1346,9 +1347,9 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.cards{grid-area:5/2/6/3;overflow:auto;align-content:start}#app>.actions{grid-area:6/2/7/3;margin-top:2px}
   #app>.hint:not(.hot){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #app>.hint.hot{position:absolute;left:18px;bottom:64px;width:auto;max-width:42%;z-index:10;padding:5px 9px;border-radius:7px;background:#18111df5;border:1px solid #97794d}
-  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:21%}
+  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit,#app>.stage .unit.foe.boss,#app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:21%}
   #app>.stage .unit.hero{left:5%;width:min(36%,calc(var(--sh,200px)*.44))}
-  #app>.stage .unit.foe{right:4%;width:min(42%,calc(var(--sh,200px)*.52))}#app>.stage .unit.foe.boss{width:min(48%,calc(var(--sh,200px)*.6))}
+  #app>.stage .unit.foe{right:4%;width:min(42%,calc(var(--sh,200px)*.52))}#app>.stage .unit.foe.boss{right:3%;width:min(48%,calc(var(--sh,200px)*.6))}
   #app>.stage .plates{bottom:6px;left:8px;right:8px}#app>.stage .plates .pname{font-size:13px}#app>.stage .intent{transform:none}
   #app:has(.title){max-width:none;width:100%;padding:6px 14px}
   .title.t2{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,1fr);gap:4px 16px;align-items:stretch;min-height:0;height:calc(100dvh - 12px);padding:0}
@@ -1550,17 +1551,27 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   .title.t2 .foot{margin-top:4px}.title.t2 .checkpoint{padding:6px;margin-block:4px}
 }
 @media (max-height:400px) and (orientation:landscape) and (min-width:500px) and (max-width:699px),(max-height:339px) and (orientation:landscape) and (min-width:700px){#app:has(>.stage){grid-template-rows:44px 46px minmax(48px,auto) auto auto 1fr}}
+/* in the same low windows the picture takes the height the left side has over, instead of a strip above an empty corner */
+@media (max-height:400px) and (orientation:landscape) and (min-width:500px) and (max-width:699px),(max-height:339px) and (orientation:landscape) and (min-width:700px){
+  #app:has(>.stage){--low-stage:clamp(82px,calc(100dvh - 195px),190px)}
+  #app>.stage{height:var(--low-stage)}#app>.tray .die-controls{top:calc(var(--low-stage) + 46px)}
+  #app>.stage .unit.hero{left:7%}
+}
 /* an opened foldable: the whole hand and the way on in one window */
 @media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){
   #app:has(>.stage){max-width:660px}.cards .card.used::after{bottom:3px}#app>.stage{flex:1 1 0;min-height:200px}
   #app>.cards:not(:has(>.card:nth-child(5))){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+/* The window's height for the zoomed layouts below. Safari does not scale dvh inside a zoomed element and Chrome does, so dvh/1.35 left a quarter
+   of an iPad empty. A registered length is worked out here, outside the zoom, and means the same pixels in both. */
+@property --win-h{syntax:'<length>';inherits:true;initial-value:0px}
+:root{--win-h:100dvh}
 /* an upright tablet and a big monitor: the same table, read from further away */
 @media (orientation:portrait) and (min-width:760px) and (min-height:900px){
-  #app,#ov{zoom:1.35}#app{min-height:calc(100dvh/1.35)}
+  #app,#ov{zoom:1.35}#app{min-height:calc(var(--win-h)/1.35)}
 }
 @media (min-width:1700px) and (min-height:900px){
-  #app,#ov{zoom:1.28}#app,#app:has(>.stage){min-height:calc(100dvh/1.28)}
+  #app,#ov{zoom:1.28}#app,#app:has(>.stage){min-height:calc(var(--win-h)/1.28)}
   .title.t2 .menu{zoom:1.08}
 }
 
@@ -1717,7 +1728,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 @media (min-width:1000px) and (min-height:620px){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
 /* an upright tablet in the same way */
 @media (min-width:760px) and (min-height:900px) and (orientation:portrait){
-  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
+  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((var(--win-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
   .title.t2 .scene{flex:0 1 min(40vh,340px);height:auto;min-height:150px;container-type:size}.title.t2 .menu{flex:none}
   .title.t2:has(.gbgift) .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2:has(.gbgift) :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
   .title.t2:has(.gbgift) .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2:has(.gbgift) .checkpoint-main strong{flex:none;font-size:13px}

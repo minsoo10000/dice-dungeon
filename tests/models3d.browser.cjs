@@ -7,7 +7,7 @@ const server=http.createServer((q,r)=>{const n=new URL(q.url,'http://local').pat
 // The motion-on cases (390 wide, reducedMotion no-preference) run in Chromium only. In Playwright's WebKit on the Linux CI runner
 // (software rendering) the page itself crashes ('Target crashed') about 1-7 s after End turn brings up the animated witch boss, in
 // flat and in WebGL mode alike, while the same scene with reduced motion runs fine; WebKit still checks every reduced-motion case.
-(async()=>{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let count=0;try{for(const engine of(process.env.DD_TEST_ENGINES||'chromium,webkit').split(',')){const b=await PW[engine].launch(engine==='chromium'&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});try{for(const[width,height,motion]of[[320,568,'reduce'],[360,620,'reduce'],[568,320,'reduce'],[390,655,'no-preference'],[390,740,'no-preference'],[390,780,'no-preference'],[1280,800,'reduce']]){if(engine==='webkit'&&motion!=='reduce'){console.log('SKIP webkit '+width+'x'+height+' motion on (Chromium covers it): Playwright WebKit on Linux crashes the page a few seconds into the animated boss scene');continue;}const c=await b.newContext({viewport:{width,height},locale:'en-US',reducedMotion:motion,serviceWorkers:'block'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto('http://127.0.0.1:'+server.address().port+'/?flat');await p.evaluate(()=>{const start=DD.newRun,chain=DD.newChain;DD.newRun=(_seed,options)=>start(0x12345678,options);DD.newChain=options=>chain({...options,seed:0x12345678})});await p.locator('#playBtn').click();await p.waitForSelector('#coachSkip');await p.locator('#coachSkip').click();await p.waitForFunction(()=>!DDUI.state().busy);await p.waitForTimeout(300);
+(async()=>{await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let count=0;try{for(const engine of(process.env.DD_TEST_ENGINES||'chromium,webkit').split(',')){const b=await PW[engine].launch(engine==='chromium'&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});try{for(const[width,height,motion]of[[320,568,'reduce'],[360,620,'reduce'],[568,320,'reduce'],[844,390,'reduce'],[390,655,'no-preference'],[390,740,'no-preference'],[390,780,'no-preference'],[1280,800,'reduce']]){if(engine==='webkit'&&motion!=='reduce'){console.log('SKIP webkit '+width+'x'+height+' motion on (Chromium covers it): Playwright WebKit on Linux crashes the page a few seconds into the animated boss scene');continue;}const c=await b.newContext({viewport:{width,height},locale:'en-US',reducedMotion:motion,serviceWorkers:'block'}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto('http://127.0.0.1:'+server.address().port+'/?flat');await p.evaluate(()=>{const start=DD.newRun,chain=DD.newChain;DD.newRun=(_seed,options)=>start(0x12345678,options);DD.newChain=options=>chain({...options,seed:0x12345678})});await p.locator('#playBtn').click();await p.waitForSelector('#coachSkip');await p.locator('#coachSkip').click();await p.waitForFunction(()=>!DDUI.state().busy);await p.waitForTimeout(300);
 A.equal(await p.locator('#hero [data-model3d="hero"]').count(),1);A.equal(await p.locator('#foe [data-model3d]').count(),1);
 A.equal(await p.locator('#stage .bg [data-room-model="portal"]').count(),1);
 A.equal(await p.locator('#stage .bg [data-room-model="sconce"]').count(),2);
@@ -52,7 +52,7 @@ if(width<=390){
 }
 A.ok(check.faces>20&&check.visible>10&&check.points&&check.inside&&!check.overflow,JSON.stringify(check));const before=await p.evaluate(()=>DD.serialize(DDUI.state().S));await p.evaluate(()=>document.getElementById('foe').classList.toggle('warded',false));A.equal(await p.evaluate(()=>DD.serialize(DDUI.state().S)),before);if(['slime','golem','snake','lord','witch'].includes(id))await p.screenshot({path:path.join(OUT,engine+'-'+width+'-'+id+'.png')});}
 
-if([320,390,568].includes(width)){
+if([320,390,568,844].includes(width)){
   // Load a valid late opponent, then use the real End Turn control so the
   // engine resolves its long attack-and-block pattern (not a fake DOM label).
   await p.evaluate(()=>{const s=DDUI.state().S,d=DD.ENEMIES.witch;
@@ -63,12 +63,14 @@ if([320,390,568].includes(width)){
   await p.waitForFunction(()=>!DDUI.state().busy&&DDUI.state().S.e.intent.t==='atkblock').catch(async e=>{throw new Error(e.message+' '+JSON.stringify(await p.evaluate(()=>{const z=DDUI.state();return {mode:z.mode,busy:z.busy,phase:z.S&&z.S.phase,intent:z.S&&z.S.e&&z.S.e.intent,step:z.S&&z.S.e&&z.S.e.step,turn:z.S&&z.S.turn,hp:z.S&&z.S.e&&z.S.e.hp,ov:document.getElementById('ov').className}})))});
   const separation=await p.evaluate(()=>{
     const rect=q=>document.querySelector(q).getBoundingClientRect().toJSON(),label=document.querySelector('#intent small');
-    return {intent:rect('#intent'),text:rect('#intent small'),foe:rect('#foe .model-mesh'),name:rect('#ename'),hp:rect('#ehp'),stage:rect('#stage'),end:rect('#endBtn'),caption:label.textContent};
+    return {intent:rect('#intent'),text:rect('#intent small'),hero:rect('#hero .model-mesh'),tag:document.querySelector('#ename .tier').scrollWidth-document.querySelector('#ename .tier').offsetWidth,foe:rect('#foe .model-mesh'),name:rect('#ename'),hp:rect('#ehp'),stage:rect('#stage'),end:rect('#endBtn'),caption:label.textContent};
   });
   A.match(separation.caption,/Attack.*Block/);
   A.ok(separation.text.bottom<=separation.name.top+1&&separation.text.right<=separation.stage.right+1,'complete boss intent text above the nameplate '+JSON.stringify(separation));
   A.ok((separation.foe.right<=separation.intent.left+3||separation.foe.top>=separation.intent.bottom+1)&&separation.foe.top>=separation.stage.top-1&&separation.foe.bottom<=separation.hp.top+1,'boss silhouette stays clear '+JSON.stringify(separation));
   A.ok(separation.foe.right<=separation.name.left+1||separation.foe.bottom<=separation.name.top+1,'no boss pixels over its name');
+  A.ok(separation.hero.right<=separation.foe.left+1,'the boss stands across from the hero, not on top '+JSON.stringify(separation));
+  A.ok(separation.tag<=0,'the whole word Boss inside its tag, off the name');
   A.ok(separation.end.bottom<=height+1,'actual boss state leaves End Turn available');
   await p.screenshot({path:path.join(OUT,engine+'-'+width+'-witch-atkblock.png')});
 }
