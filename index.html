@@ -356,7 +356,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .hpick .hn{font-size:11.5px;font-weight:800;height:16px;display:flex;align-items:center}.hpick .hn svg{width:14px;height:14px;color:var(--mute)}
 .hpick.on{border-color:var(--gold);background:linear-gradient(180deg,#3a2a18,#1a1208);box-shadow:0 0 14px #ffae4244}
 .hpick.on .hn{color:var(--gold)}
-.hpick.locked .hs{filter:brightness(0) opacity(.45)}
+.hpick.locked .hs{filter:brightness(0) invert(.3)}
 .hpick:active{transform:scale(.95)}
 .hinfo{margin-top:8px;min-height:38px;font-size:12.5px;line-height:1.45;color:#d8cde6}.hinfo b{color:var(--gold)}.hinfo span{color:var(--mute);font-size:11.5px}
 .score{margin:10px 0 2px}.score b{display:block;font-family:var(--disp);font-weight:400;font-size:44px;line-height:1;color:var(--gold);text-shadow:0 2px 0 #3a2410,0 0 18px #ffb34766}.score span{font-size:12.5px;color:var(--mute)}
@@ -1498,7 +1498,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 
 /* ---------- improvement round 5 ---------- */
 /* long sheets keep their way out in sight */
-.sheet>.row2.stay{position:sticky;bottom:-18px;z-index:3;margin:14px -18px -18px;padding:10px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 14px)}
+.sheet>.row2.stay{position:sticky;bottom:-18px;z-index:3;margin:4px -18px -18px;padding:20px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 17px)}
 /* keys and pads only for people who have them */
 @media (hover:none) and (pointer:coarse){.help .keys{display:none}}
 /* the carved corner of the arena never covers what the foe is wearing */
@@ -1532,7 +1532,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   #app:has(>.stage)>.tray .die-controls #autoPlace{min-height:44px}
 }
 /* upright phones: a gap between the dice and the button under them */
-@media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card:not(:has(.vd)) .cd:has(.mini){margin-bottom:2px}}
+@media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card .cd:has(.mini){margin-bottom:2px}}
 @media (max-width:600px) and (orientation:portrait){#app>.tray .die.sel{transform:translateY(-3px) scale(1.06)}#app>.tray .die-controls{padding-top:2px}}
 /* title on a phone's side: the picture is as tall as the window, the menu beside it scrolls by itself */
 @media (min-width:700px) and (max-height:619px) and (min-height:340px) and (orientation:landscape){
@@ -1584,6 +1584,224 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 @media (min-width:1700px) and (min-height:900px){
   #app,#ov{zoom:1.28}#app,#app:has(>.stage){min-height:calc(100dvh/1.28)}
   .title.t2 .menu{zoom:1.08}
+}
+
+/* ---------- improvement round 8 ---------- */
+/* a phone on its side: the weekly challenge shows its rule and its Start button at once, and the three blessings stand side by side */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){
+  .sheet.week{max-width:620px;padding:12px 18px 0}.sheet.week .over-ic{display:none}.sheet.week h2{font-size:22px;margin:0 0 2px}.sheet.week p{font-size:13px;line-height:1.4;margin:4px 0}.sheet.week .mut{margin:6px auto;padding:7px 16px}
+  .sheet.week .row2{position:sticky;bottom:0;z-index:2;margin:8px -18px 0;padding:8px 18px 12px;background:#1b1521}
+  .sheet:has([data-boon]){max-width:720px;padding:12px 16px}.sheet:has([data-boon]) h2{font-size:22px;margin:0}.sheet:has([data-boon]) p{margin:2px 0;font-size:13px}
+  .sheet:has([data-boon]) .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.sheet [data-boon]{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:6px;height:100%;padding:12px 8px}
+}
+/* a big monitor: the choice after a fight is read from the sofa too */
+@media (min-width:1700px) and (min-height:900px){#ov{zoom:1.6}.achs{max-height:36vh}}
+
+/* ---------- improvement round 9 ---------- */
+/* a phone on its side */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){
+  /* the lesson stands beside the foe's plan, never over it, and its bright ring goes round the dice alone */
+  #coach:not(.low){inset:7px auto auto 7px;transform:none;width:min(calc(100% - 132px),270px)}
+  #app>.tray .dice.coach-t{margin-right:96px;padding-right:2px}
+  /* two rows of cards end with their own lower edge */
+  #app>.cards{gap:3px}#app>.cards>.card{min-height:45px}
+  /* with a present waiting, every door of the menu still stands on the screen; taken, the present steps aside */
+  .title .menu .gbgift{margin-top:5px;padding:2px 5px 2px 12px;font-size:12px;line-height:1.25;max-width:none}.title .menu .gbgift>div:first-child{display:flex;align-items:baseline;gap:8px}.title .menu .gbgift b{font-size:12.5px}.title .menu .gbgift .gbdots{display:none}.title .menu .gbgift button{min-height:34px;padding:3px 12px}
+  .title .menu .gbgift.done{display:none}.title .menu:has(>.gbgift:not(.done)) .tchips{display:none}
+}
+/* an upright phone with browser bars: the last row of the menu stands on the screen, with a present too */
+@media (min-width:361px) and (max-width:480px) and (min-height:621px) and (max-height:700px) and (orientation:portrait){
+  .title.t2 .scene{height:184px;min-height:0}.title.t2 .tchips{margin-top:8px}.title.t2 .menu .btn.play{min-height:66px;margin-top:9px}
+  .title.t2 .tgrid{row-gap:4px}
+  .title.t2:has(.gbgift) .scene{height:148px}.title.t2:has(.gbgift) .logo .tag{display:none}.title.t2:has(.gbgift) .logo h1{font-size:36px}
+  .title .menu .gbgift{margin-top:8px;padding:3px 6px 3px 12px;min-height:30px}.title .menu .gbgift>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}.title .menu .gbgift .gbdots{display:none}.title .menu .gbgift button{min-height:36px;padding:4px 12px}
+}
+/* ---------- improvement round 10 ---------- */
+/* the words under the name keep clear of the die: on a phone's low picture it is smaller and lies on the floor */
+@media(max-width:719px) and (min-height:431px){.title.t2 .bigdie{top:80%;width:54px;height:54px;margin:-27px 0 0 -27px}}
+/* after a lost run: map, upgrades and sharing stand in one row, so nothing hangs over the edge of the window */
+.sover .row2 #shareBtn{width:auto;margin:0}.sover .row2:has(#shareBtn) .btn{flex:1 1 0;min-width:0;padding-inline:4px;gap:5px;white-space:nowrap}
+/* the map keeps its way out in sight; on a phone held sideways the picture and what it says stand side by side */
+.smapSide>.row2{position:sticky;bottom:-18px;z-index:3;margin:10px -18px -18px;padding:8px 18px 14px;background:linear-gradient(180deg,#1a142000,#1a1420 12px)}
+@media (max-height:600px) and (orientation:landscape) and (min-width:500px){
+  .sheet.smap{max-width:760px;padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;gap:0 16px}
+  .smap>.chsel{grid-area:1/1}.smap>.sfield{grid-area:2/1;align-self:center;max-width:min(100%,64vh);margin:4px auto 0}.smapSide{grid-area:1/2/span 2;min-width:0;align-self:safe center}.smap>.chsel b{font-size:17px;line-height:1.15}
+  .smap .sdet{margin-top:0;padding:6px 10px}.smap .sgoals{margin:4px 0 0;gap:1px}.smap .sgoals div{font-size:12px}
+  .smap .srun{margin-top:6px;padding:6px 10px 8px}.smap .srun>p:first-child,.smap .srun .bonus:not(.sea) small,.smap .srun .bonus:not(.sea) br{display:none}.smap .srun p{margin:0 0 3px}.smap .srun .btn{min-height:42px;padding-block:6px}
+  .smapSide>.row2{bottom:-10px;margin:4px 0 -10px;padding:4px 0 8px}.smapSide>.row2 .btn{min-height:40px;padding-block:6px}
+}
+/* wider than a phone: the lesson stands at the left of the arena and leaves the foe's plan, at the right, whole */
+@media (min-width:601px) and (min-height:431px){#coach,#coach.low{inset:7px auto auto 10px;transform:none;width:min(calc(100% - 140px),370px)}}
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){#coach.low{inset:7px auto auto 7px;transform:none;width:min(calc(100% - 132px),270px)}}
+/* an ordinary laptop window: the menu beside the big picture is read from a chair */
+@media (min-width:1300px) and (max-width:1699px) and (min-height:760px){.title.t2 .menu{zoom:1.18}}
+/* a computer window with a run to go on with and a present waiting: every door of the menu on one screen. The way back stands in the picture's corner, and the run, which the big button names already, takes one line */
+@media (min-width:1000px) and (min-height:620px) and (max-height:1049px) and (orientation:landscape){
+  .title.t2:has(>.gamebox-back-row){grid-template-rows:minmax(0,1fr)}.title.t2:has(>.gamebox-back-row) .scene{grid-area:1/1}.title.t2:has(>.gamebox-back-row) .menu{grid-area:1/2}
+  .title.t2>.gamebox-back-row{grid-area:1/1;z-index:4;width:auto;justify-self:start;margin:12px 0 0 12px}
+  .title.t2 .menu{padding-block:8px}.title.t2 .foot{margin-top:4px}.title.t2 .tchips{margin-top:0}
+  .title.t2 .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2 :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}.title.t2 .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2 .checkpoint-main strong{font-size:13px}
+}
+@media (min-width:1000px) and (min-height:620px) and (max-height:699px) and (orientation:landscape){.title.t2 .gbgift .gbdots{display:none}.title.t2 .menu .gbgift{margin-top:7px;padding-block:3px}.title.t2 .heroes,.title.t2 .tgrid{margin-top:8px}}
+/* a phone with browser bars: the map is a little lower so that start and upgrades stand above the way out */
+@media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield{max-width:200px;margin-top:4px}.smap .chsel{margin:0}.smap .srun .bonus{margin-bottom:4px}html.lang-en .smap .sfield{max-width:158px}html.lang-en .smap .snode{scale:.82}html.lang-en .smap .srun p{line-height:1.35}html.lang-en .smap .srun{padding-block:6px}html.lang-en .smap .sgoals{margin-top:4px;gap:1px}html.lang-en .smap .sdet{padding-block:5px}}
+@media (max-width:480px) and (max-height:620px) and (orientation:portrait){
+  :is(html,html.lang-en) .smap .sfield{max-width:150px}:is(html,html.lang-en) .smap .snode{scale:.76}html.lang-en .smap .chsel b{font-size:16px}.smap .sdet{margin-top:4px;padding-block:5px}.smap .sgoals{margin-top:2px;gap:0}.smap .srun{margin-top:5px;padding-block:6px}.smapSide>.row2{margin-top:6px;padding-block:4px 10px}.smap .srun>p:first-child,.smap .srun .bonus:not(.sea) small,.smap .srun .bonus:not(.sea) br{display:none}
+  /* the result of a run: news, the way on and the three doors on one small screen */
+  .sheet.sover{padding-top:10px}.sover>:is(.plaque,h2+p){display:none}.sover>.stats,.sover>.mscore{margin-block:6px 0}
+}
+/* a low window, such as a games site's player: the result stands in two columns as it does on a phone held sideways */
+@media (min-height:431px) and (max-height:600px) and (orientation:landscape) and (min-width:700px){
+  .sheet.sover{max-width:760px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;align-content:start}
+  .sover>*{grid-column:1}.sover>:is(.saveinfo,#adRes){grid-column:1/-1}
+  .sover>#againBtn{grid-area:1/2/span 3;align-self:end;margin:0}.sover>.row2{grid-area:4/2;align-self:center;margin:8px 0 0}.sover>.goal{grid-area:5/2/span 3;align-self:start}
+}
+.smap .row2 .upgbtn{margin-top:0}@media (max-width:480px){.smap .row2 .btn{padding-inline:6px}.smap .row2 .upgbtn{gap:5px;font-size:14px}.smap .row2 .upgbtn span{white-space:nowrap}}
+
+/* ---- improvement round 11 ---- */
+/* the hand's name sits up on the rim of the tray, so it covers no dice, and when it is locked it grows to the right only: it used to swing out past the left edge of a phone */
+.handb{transform-origin:0 50%}.handb.bump{animation:handbump .35s}@keyframes handbump{40%{transform:scale(1.12)}}
+@media (max-width:720px) and (max-height:740px), (max-height:619px) and (orientation:landscape){#app>.tray .handb.on{top:-5px}}
+/* a long card name on a phone's side: the three faces it asks for stay three separate dice */
+@media (max-height:619px) and (orientation:landscape){#app>.cards .card.tight .cd{gap:1.5px}#app>.cards .card.tight .cd .mini{width:10.5px;height:10.5px;padding:1px;border-radius:2.5px}#app>.cards .card.tight .cd .mini i{width:2.3px;height:2.3px}}
+/* a computer: the menu stands on the page itself, not on a loose strip, and the heroes keep clear of the big button */
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape){.title.t2 .menu{border:0;background:none}.title.t2 .menu:not(:has(:is(.gbgift,.checkpoint))) .heroes{margin-top:16px}}
+
+/* the chapter map keeps every place and its three stars inside its frame: a low upright phone gets a wide, shallow map, because the
+   small square one laid the places over each other and cut the stars of the first three off */
+.sfield>svg{transform:translateY(calc(var(--cy,50%) - 50%)) scaleY(var(--sy,1))}
+@media (max-height:700px){.sfield{--sy:.88;--cy:47.5%}}
+@media (max-width:480px) and (max-height:700px) and (orientation:portrait){.smap .sfield,html.lang-en .smap .sfield{--sy:.82;--cy:46.5%;max-width:340px;aspect-ratio:auto;height:160px}.smap .snode,html.lang-en .smap .snode{scale:.88}html.lang-en .smap .sfield{height:150px}html.lang-en .smap .snode{scale:.82}}
+@media (max-width:480px) and (max-height:620px) and (orientation:portrait){:is(html,html.lang-en) .smap .sfield{height:123px;max-width:340px}:is(html,html.lang-en) .smap .snode{scale:.72}}
+/* an English chapter name always takes two lines, so its first needs no dot at the end */
+html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{display:block}
+
+/* ---------- improvement round 12 ---------- */
+/* a low computer window or an upright tablet: with five or six cards the trait fell off the bottom of its card, so it is the one gold line here too */
+@media (min-width:560px) and (min-height:431px) and (max-height:719px),(orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){
+  #app>.cards:has(>.card:nth-child(5)) .card :is(.vd-full,.effect-kicker,.vp,.fine){display:none}#app>.cards:has(>.card:nth-child(5)) .card .vd-short{display:block}
+  #app>.cards:has(>.card:nth-child(5)) .card .vd{color:#ffd98a;font-weight:700;margin-top:1px}#app>.cards:has(>.card:nth-child(5)) .card .nm{letter-spacing:-.2px}
+  /* the trait runs on after the effect */
+  #app>.cards:has(>.card:nth-child(5)) .card .cb{font-size:11px;line-height:1.26}
+  #app>.cards:has(>.card:nth-child(5)) .card :is(.ds,.vd,.vd-short){display:inline;line-height:1.26}#app>.cards:has(>.card:nth-child(5)) .card .vd::before{content:" "}
+}
+/* ... and where the picture shows, the level dots stand under it, so a long name keeps one line */
+@media (min-width:1000px) and (min-height:620px) and (max-height:719px){#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;left:-35px;top:33px;width:30px;margin:0;display:flex;justify-content:center}}
+/* the window of a game site (907x510): words of 10px stood over empty floor */
+@media (min-width:800px) and (min-height:480px) and (max-height:619px) and (orientation:landscape){#app>.cards.cards>.card.card :is(.ds,.vd,.vd-short,.cd em){font-size:11.5px;line-height:1.22}#app>.cards.cards>.card.card .nm{font-size:13px}}
+/* the opening hand of four in a low computer window: both rows stand whole above Reroll and End turn */
+@media (min-width:1000px) and (min-height:620px) and (max-height:719px){#app>.cards:not(:has(>.card:nth-child(5))){gap:8px 12px}#app>.cards:not(:has(>.card:nth-child(5)))>.card{min-height:80px;padding:7px 9px}#app>.cards:has(>.card:nth-child(5))>.card{min-height:84px;padding-block:6px}#app:has(>.cards>.card:nth-child(5))>.battle-readout{margin-top:6px}#app:has(>.cards>.card:nth-child(5))>.tray{margin-top:6px}#app>.cards.cards:has(>.card:nth-child(5)){margin-top:4px}#app>.cards.cards:has(>.card:nth-child(5)) .card :is(.cb,.ds,.vd,.vd-short){line-height:1.18}#app>.cards.cards:has(>.card:nth-child(5)) .card .cd{margin-top:2px}}
+/* the smallest phones: the arena gives one line to the cards, whose trait was cut through the middle */
+@media (max-width:559px) and (min-height:500px) and (max-height:620px) and (orientation:portrait){#app:has(>.cards>.card:nth-child(5))>.stage{height:clamp(96px,calc(var(--battle-h) * .185),156px)}}
+/* and a usual phone, where the longest English effects lost the foot of their last line in Safari */
+@media (max-width:600px) and (orientation:portrait) and (min-height:625px){#app:has(>.cards>.card:nth-child(5))>.stage{height:clamp(150px,calc(var(--battle-h) - 484px),400px)}}
+/* a phone on its side: the empty strip under the cards goes to the cards, for the same line */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){#app:has(>.cards>.card:nth-child(5)){padding-bottom:3px}#app:has(>.cards>.card:nth-child(5))>.battle-readout{padding-block:0;gap:0 4px;line-height:1.25}#app:has(>.cards>.card:nth-child(5))>.battle-readout .turn-forecast{padding-block:1px;margin-top:0}#app>.cards:has(>.card:nth-child(5)){padding-bottom:0;gap:2px 3px}#app>.cards:has(>.card:nth-child(5)) .card :is(.cb,.ds,.vd,.vd-short){line-height:1.12}#app>.cards:has(>.card:nth-child(5))>.card{padding-block:1px}}
+/* the first two lessons lie over the whole sky of an upright phone: what the foe plans waits behind them instead of showing one edge, and the third lesson speaks of it */
+@media (max-width:600px) and (orientation:portrait){#stage:has(#coach:not(.low)) #intentW{visibility:hidden}}
+/* an upright tablet with five or six cards: the arena gives way, or half of Reroll and End turn hung below the window */
+@media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){#app:has(>.cards>.card:nth-child(5))>.stage{min-height:136px}}
+
+/* ---------- improvement round 13 ---------- */
+/* an upright phone: somebody coming back has a saved run, a present or both, and the last rows of the menu hung under the window.
+   The picture now takes just the room that is left, and what stands in it follows its height */
+@media (max-width:759px) and (max-height:940px) and (orientation:portrait){
+  .title.t2{flex:none;min-height:0;height:calc(100vh - 18px);height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-bottom:0}
+  .title.t2>.gamebox-back-row{flex:none;margin-bottom:8px}
+  .title.t2 .scene{flex:0 1 min(32vh,270px);height:auto;min-height:112px;container-type:size}
+  .title.t2 .menu{flex:none;margin-top:10px}.title.t2 .foot{margin-top:6px}
+  .title.t2:has(.gbgift) .checkpoint{margin:7px 0 0;padding:5px 12px}
+  .title.t2:has(.gbgift) :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2:has(.gbgift) .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2:has(.gbgift) .checkpoint-main strong{flex:none;font-size:13px}
+}
+@container (max-height:210px){
+  .title.t2 .scene .logo{top:12px}.title.t2 .scene .logo .plaque{display:none}
+  .title.t2 .scene .logo h1{font-size:min(44px,25cqh)}html.lang-en .title.t2 .scene .logo h1{font-size:min(34px,20cqh)}
+  .title.t2 .scene .heroT{width:min(28%,56cqh)}.title.t2 .scene .foeT{width:min(24%,48cqh)}
+}
+@container (max-height:165px){.title.t2 .scene .logo{top:9px}.title.t2 .scene .logo .tag{display:none}.title.t2 .scene .bigdie{top:73%;scale:.78}}
+@media (max-width:719px) and (max-height:760px) and (orientation:portrait){
+  /* the run, which the big button names already, takes one line */
+  .title.t2 .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2 :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2 .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2 .checkpoint-main strong{flex:none;font-size:13px}
+  .title.t2:has(.checkpoint) .tchips{display:none}.title.t2 .menu .gbgift.done{display:none}
+  .title.t2 .menu .gbgift{margin-top:8px;padding:3px 6px 3px 12px;min-height:30px}.title.t2 .menu .gbgift>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}.title.t2 .menu .gbgift .gbdots{display:none}.title.t2 .menu .gbgift button{min-height:36px;padding:4px 12px}
+  .title.t2:has(.gbgift:not(.done)):has(.checkpoint) .repeat-goal{display:none}
+}
+@media (max-width:719px) and (max-height:620px) and (orientation:portrait){
+  .title.t2>.gamebox-back-row{margin-bottom:4px}.title.t2 .menu{margin-top:7px}
+  .title.t2 .menu .btn.play{min-height:56px;margin-top:8px;padding-block:6px}.title.t2 .tchips{margin-top:4px}
+  .title.t2 .heroes{margin-top:8px;grid-template-columns:repeat(4,48px)}.title.t2 .hinfo{margin-top:4px;min-height:17px}
+  .title.t2 .tgrid{margin-top:7px;gap:4px 6px}.title.t2 .tic{gap:3px}.title.t2 .tic .ti{width:42px;height:42px}.title.t2 .repeat-goal{display:none}
+  .title.t2:has(.gbgift:not(.done)) :is(.tchips,.hinfo){display:none}.title.t2 .foot{margin-top:2px}
+}
+/* a computer: the fighters stand on the floor in front of the names, not behind them */
+@media (min-width:1000px) and (min-height:620px){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
+/* an upright tablet in the same way */
+@media (min-width:760px) and (min-height:900px) and (orientation:portrait){
+  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
+  .title.t2 .scene{flex:0 1 min(40vh,340px);height:auto;min-height:150px;container-type:size}.title.t2 .menu{flex:none}
+  .title.t2:has(.gbgift) .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2:has(.gbgift) :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2:has(.gbgift) .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2:has(.gbgift) .checkpoint-main strong{flex:none;font-size:13px}
+}
+/* a low window, sideways: the saved run is named by the big button already, so its card gives the room to the doors */
+@media (max-height:430px) and (orientation:landscape){.title.t2 .checkpoint,.title.t2 .play .save-label{display:none}}
+@media (min-height:431px) and (max-height:619px) and (orientation:landscape){
+  .title.t2 .checkpoint{margin:6px 0 0;padding:4px 12px}.title.t2 :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
+  .title.t2 .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2 .checkpoint-main strong{flex:none;font-size:13px}
+  .title.t2:has(.checkpoint) .tchips{display:none}.title.t2 .menu .gbgift .gbdots{display:none}.title.t2 .menu .gbgift{margin-top:6px;padding-block:3px}
+}
+/* a small phone in English: the season stays in the row of the other three */
+@media (max-width:380px){html.lang-en .tchips{gap:4px}html.lang-en .tchip{padding:5px 8px 5px 6px;gap:4px;font-size:12.5px}html.lang-en .tchip.sea{font-size:12.5px}}
+/* a low upright window: the way back to the game box stands in the picture's corner, as it does sideways, and its row goes to the menu's last doors */
+@media (max-width:759px) and (max-height:700px) and (orientation:portrait){
+  .title.t2>.gamebox-back-row{position:absolute;top:20px;left:16px;z-index:6;width:auto;margin:0}.title.t2>.gamebox-back-row .gamebox-back{width:44px;padding:0;justify-content:center}.title.t2>.gamebox-back-row .gamebox-back span{display:none}
+}
+
+/* ---------- improvement round 14 ---------- */
+/* cards that a die in hand can go to: they used to climb 2 px, over the edge of a hand that scrolls, and lost their upper line there */
+#app>.cards:not(.pick)>.card.ok{transform:none}
+/* both health bars on one line, with a badge beside the foe's name or without; their ends stand clear of the carved corners */
+.stage .plates .pname{min-height:18px}.stage .plates .pname .tier{line-height:14px;padding-block:0}
+@media (max-width:600px) and (orientation:portrait){#app>.stage .plates{padding-inline:12px}#app>.stage .plates .plate.r .chips{padding-right:4px}#app>.stage .plates .plate:not(.r) .chips{padding-left:4px}}
+
+/* ---------- improvement round 15 ---------- */
+/* the arena's inner line and carved corners run behind the names and health bars: they used to cut off the bars' ends and cross the numbers */
+.stage .table-frame{z-index:5}
+/* the big word of a kill or a new wave fades out to both sides; it stood in a hard dark box */
+.banner .bx{padding:8px 64px 10px;background:linear-gradient(90deg,#130e1700,#130e17e8 34%,#130e17e8 66%,#130e1700);border-image:linear-gradient(90deg,#b9915f00,#b9915f99 34%,#b9915f99 66%,#b9915f00) 1}
+/* a list inside a sheet fades at its lower edge, so that a row cut by it reads as "there is more" */
+.achs{padding-bottom:18px;-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),#0000);mask-image:linear-gradient(#000 calc(100% - 20px),#0000)}
+/* a phone on its side: the last line of the menu stood half below the window */
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){.title.t2 .hinfo{margin-block:1px}.title.t2 .heroes{margin-block:3px}.title.t2 .tic{min-height:44px}.title.t2 .foot{margin-top:1px;line-height:1.1}}
+/* a run that won much news: the way on stays in sight above the lower edge while the news is read */
+@media (orientation:portrait){.sover>#againBtn{position:sticky;bottom:4px;z-index:3}}
+/* a fight won while a lesson note is still open: the note steps aside for the win */
+#stage:has(#foe.dead) #coach{visibility:hidden}
+
+/* ---------- improvement round 17 ---------- */
+/* In an upright five- or six-card hand, levels stay in the name flow so their space is reserved before the condition and effect. */
+@media (orientation:portrait) and (max-width:600px){
+  #app>.cards:has(>.card:nth-child(5)) .card .nm{position:relative;flex-wrap:wrap;white-space:normal}#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:static;flex:none;margin:0 0 0 2px}
+  #app>.cards:has(>.card:nth-child(5)) .card .nm .lv.big{margin:0;line-height:15px}
+  #app>.cards:has(>.card:nth-child(5)) .card .cd+.ds{margin-top:2px}
+}
+/* the narrowest phones in English: a card with a trait can need four lines, and the last one stood 3px under the edge */
+@media (orientation:portrait) and (max-width:374px) and (max-height:639px){#app>.cards:has(>.card:nth-child(5)) .card.card:has(.vd) :is(.cb,.ds,.vd,.vd-short){line-height:1.13}}
+
+.storage-save-notice{margin:0;padding:5px 8px;border:1px solid #f3c470;border-radius:8px;background:#382617;color:#fff1cf;font-size:12px;line-height:1.25;text-align:center;overflow-wrap:anywhere;flex:none}
+.actions:has(>.storage-save-notice){flex-wrap:wrap;align-content:end;gap:4px 8px}
+.actions>.storage-save-notice{flex:0 0 100%;width:100%}
+.actions:has(>.storage-save-notice)>.btn{flex-basis:0}
+.title>.storage-save-notice{grid-column:1/-1;width:100%}
+
+#app:has(>.actions>.storage-save-notice)>.cards{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+
+/* On roomy desktop maps, the picture and controls share two columns: the sticky exit row must not cover Start. */
+@media (min-width:1000px) and (min-height:601px){
+  .sheet.smap{max-width:850px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;gap:0 20px}
+  .smap>.chsel{grid-area:1/1}.smap>.sfield{grid-area:2/1;align-self:center;max-width:100%;margin:8px auto}.smap>.smapSide{grid-area:1/2/span 2;min-width:0;align-self:center}
+  .smapSide>.row2{position:static;margin:10px 0 0;padding:0;background:none}
 }
 
 </style>
@@ -1744,11 +1962,15 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   var SLOTS = Object.freeze({ free: RUN_KEY, stage: MAP_KEY, daily: 'diceDungeon.dailyRun',
     weekly: 'diceDungeon.weeklyRun', challenge: 'diceDungeon.challengeRun' });
   var SAVE_KEYS = Object.freeze([KEY].concat(Object.values(SLOTS)));
+  var GIFT_KEY = 'gamebox:gift:dice';
+  var BACKUP_KEYS = Object.freeze(SAVE_KEYS.concat(GIFT_KEY));
   var SCHEMA = 7;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
   var KEEP_DAYS = 120;
   var KEEP_WEEKS = 60;
+  // Supported stable hero IDs; a parity test compares the native engine table.
+  var HERO_IDS = Object.freeze(['wanderer','guardian','gambler','alchemist']);
 
   function defaults() {
     return {
@@ -1758,6 +1980,13 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     };
   }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  // The documented round-4 compatibility fixture includes a 'knight' selection,
+  // which is no longer playable. Preserve its historical records, not the invalid selection.
+  function legacyKnight(d) {
+    return isObj(d) && d.hero === 'knight' && (d.schema === undefined || d.schema === 1) &&
+      ['best','wins','runs'].every(k => Object.hasOwn(d,k)) &&
+      isObj(d.heroBest) && Object.hasOwn(d.heroBest,'knight');
+  }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
   var MIGRATIONS = {
@@ -1841,25 +2070,128 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   }
 
   // A backup is plain JSON text, readable by people and by any future version.
+  var MAX_SAVE_CHARS = 2e6, MAX_BACKUP_BYTES = 4e6;
+  function byteLength(text) {
+    var n = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if (c < 0x80) n++; else if (c < 0x800) n += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) { n += 4; i++; }
+      else n += 3;
+    }
+    return n;
+  }
+  // A gift is one coupled (count, local-day) record. Never synthesize a new pair.
+  function giftRecord(raw) {
+    var d; try { d = JSON.parse(raw); } catch (_) { return null; }
+    if (!d || typeof d !== 'object' || Array.isArray(d) || !Number.isSafeInteger(d.n) || d.n < 0 || !Number.isSafeInteger(d.last)) return null;
+    if (d.n === 0) return d.last === 0 ? d : null;
+    var y = Math.floor(d.last / 10000), m = Math.floor(d.last / 100) % 100, day = d.last % 100, date = new Date(0);
+    date.setFullYear(y, m - 1, day); date.setHours(0, 0, 0, 0);
+    return y >= 1000 && y <= 9999 && date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === day ? d : null;
+  }
+  function mergeGift(current, incoming) {
+    var next = giftRecord(incoming); if (!next) return null;
+    if (current === null) return incoming;
+    var prior = giftRecord(current); if (!prior) return null;
+    if (next.n >= prior.n && next.last >= prior.last) return incoming;
+    if (next.n <= prior.n && next.last <= prior.last) return current;
+    return null; // independent/contradictory histories need an explicit choice, not guessed progress
+  }
   function makeBackup(get, now) {
     var data = {};
-    SAVE_KEYS.forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
-    return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+    BACKUP_KEYS.forEach(function (k) {
+      var v = get(k);
+      if (v != null) {
+        v = String(v);
+        if (v.length > MAX_SAVE_CHARS) throw new RangeError('backup-size');
+        data[k] = v;
+      }
+    });
+    var text = JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+    if (byteLength(text) > MAX_BACKUP_BYTES) throw new RangeError('backup-size');
+    return text;
   }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }. Also takes a whole games-box backup.
-  function readBackup(text) {
+  function readBackup(text, validateCheckpoint) {
     var b;
+    if (byteLength(String(text || '')) > MAX_BACKUP_BYTES) return { ok: false, err: 'value' };
     try { b = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, err: 'json' }; }
     if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
     var entries = {}, n = 0;
     for (var k in b.data) {
-      if (!SAVE_KEYS.includes(k)) continue;
-      if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
+      if (!BACKUP_KEYS.includes(k)) continue;
+      if (typeof b.data[k] !== 'string' || b.data[k].length > MAX_SAVE_CHARS) return { ok: false, err: 'value' };
       entries[k] = b.data[k]; n++;
     }
     if (!n) return { ok: false, err: 'empty' };
-    if (entries[KEY] != null) entries[KEY] = JSON.stringify(migrate(entries[KEY]));
+    // Normal loading can recover damaged data with defaults. A deliberate import
+    // must instead reject malformed profiles, not silently erase a healthy record.
+    for (var key in entries) {
+      var parsed;
+      try { parsed = JSON.parse(entries[key]); } catch (e) { return { ok: false, err: 'value' }; }
+      if (!isObj(parsed)) return { ok: false, err: 'value' };
+      if (key === GIFT_KEY) {
+        if (!giftRecord(entries[key])) return { ok: false, err: 'value' };
+      } else if (key === KEY) {
+        var def = defaults(), recognized = Object.keys(def).filter(function (k) { return k !== 'schema' && Object.hasOwn(parsed, k); });
+        if (!recognized.length || recognized.some(function (k) {
+          return parsed[k] == null || typeof parsed[k] !== typeof def[k] || Array.isArray(parsed[k]) !== Array.isArray(def[k]) || (typeof parsed[k] === 'number' && (!Number.isFinite(parsed[k]) || parsed[k] < 0));
+        })) return { ok: false, err: 'value' };
+        if (['heroBest','heroScore','stages','upg','heroXp','handBest','seasons'].some(function (k) { return Object.hasOwn(parsed,k) && Object.values(parsed[k]).some(function (v) { return !Number.isFinite(v) || v < 0; }); })) return { ok: false, err: 'value' };
+        if (Object.hasOwn(parsed,'hero') && !HERO_IDS.includes(parsed.hero) && !legacyKnight(parsed)) return { ok: false, err: 'value' };
+        if (parsed.schema !== undefined && (!Number.isInteger(parsed.schema) || parsed.schema < 1 || parsed.schema > SCHEMA)) return { ok: false, err: 'value' };
+        entries[KEY] = JSON.stringify(parsed);
+      } else {
+        try { if (typeof validateCheckpoint !== 'function' || !validateCheckpoint(entries[key], key)) return { ok: false, err: 'value' }; }
+        catch (_) { return { ok: false, err: 'value' }; }
+      }
+    }
     return { ok: true, entries: entries, createdAt: b.createdAt || '' };
+  }
+
+  // Apply only fields present in a valid partial profile. Migration is performed
+  // on the incoming document separately, never on an invented combination of versions.
+  function mergeProfile(current, incoming) {
+    var original = current;
+    if (typeof original === 'string') { try { original = JSON.parse(original); } catch (_) { original = null; } }
+    var raw = typeof incoming === 'string' ? JSON.parse(incoming) : incoming;
+    if (isObj(original) && original.schema !== undefined && (!Number.isInteger(original.schema) || original.schema < 1 || original.schema > SCHEMA)) return null;
+    if (!isObj(original) && !['best','wins','runs'].every(function (k) { return Object.hasOwn(raw,k); })) return null;
+    var prior = migrate(original), next = migrate(raw);
+    var supplied = Object.fromEntries(Object.keys(raw).filter(function (k) { return k !== 'schema'; }).map(function (k) { return [k, next[k]]; }));
+    var merged = { ...prior, ...supplied, schema: Math.max(prior.schema, next.schema) };
+    if (merged.hero === 'knight' && (legacyKnight(raw) || !Object.hasOwn(raw,'hero') && legacyKnight(original))) merged.hero = defaults().hero;
+    return HERO_IDS.includes(merged.hero) ? merged : null;
+  }
+
+  // localStorage has no transaction. Snapshot first and attempt to roll back any partial write
+  // on quota/storage failure; omitted keys are never touched.
+  function applyBackupEntries(storage, entries, expected) {
+    var keys = BACKUP_KEYS.filter(function (k) { return Object.hasOwn(entries, k); }), before = {}, written = [];
+    try {
+      if (expected) Object.keys(expected).forEach(function (k) { if (storage.getItem(k) !== expected[k]) throw new Error('changed since preview'); });
+      keys.forEach(function (k) {
+        before[k] = storage.getItem(k);
+        if (expected && Object.hasOwn(expected, k) && expected[k] !== before[k]) throw new Error('changed since preview');
+      });
+      var values = { ...entries };
+      if (keys.includes(GIFT_KEY)) {
+        values[GIFT_KEY] = mergeGift(before[GIFT_KEY], entries[GIFT_KEY]);
+        if (values[GIFT_KEY] === null) throw new Error('conflicting gift history');
+      }
+      keys.forEach(function (k) {
+        written.push(k);
+        storage.setItem(k, values[k]);
+        if (storage.getItem(k) !== values[k]) throw new Error('not persisted');
+      });
+      return true;
+    } catch (_) {
+      written.reverse().forEach(function (k) {
+        try { if (before[k] === null) storage.removeItem(k); else storage.setItem(k, before[k]); } catch (_) {}
+      });
+      return false;
+    }
   }
 
   // A token is a scoped checkpoint plus the exact value last read/written by this run.
@@ -1921,7 +2253,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     }
     return { find, start, write, clear };
   }
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
+  var api = { MAX_SAVE_CHARS, MAX_BACKUP_BYTES, GIFT_KEY, BACKUP_KEYS, giftRecord, mergeGift, KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, HERO_IDS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -2801,7 +3133,12 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     try {
       const o = typeof json === 'string' ? JSON.parse(json) : json;
       if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
-      if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk)) return null; // a single-stage try from round 7
+      // These values cannot be reconstructed from a seed or a later phase. Never
+      // turn an incomplete checkpoint into a different deterministic expedition.
+      if (!Number.isInteger(o.rngState) || o.rngState < 0 || o.rngState > 0xffffffff) return null;
+      if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk ||
+          !Number.isInteger(o.stage.i) || o.stage.i < 0 || o.stage.i >= stageAt(o.stage.id).fights.length ||
+          !o.pw || ['atk','hp','def','heal','rune'].some(k => !Number.isFinite(o.pw[k])))) return null; // a single-stage try from round 7
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
       if (s.stage && s.stage.routes !== undefined && (s.stage.routes !== 1 || (s.stage.route != null && s.stage.route !== 0 && s.stage.route !== 1))) return null;
       if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;
@@ -3315,6 +3652,86 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   G.DDBuildAdvice = { profile, card };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Pure checkpoint resume contract shared by Dice Dungeon and the Game Box importer. */
+(function (root, factory) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory;
+  else root.DDCHECK = factory(root.DD, root.DDSAVE);
+})(typeof window !== 'undefined' ? window : globalThis, function (DD, SV) {
+  'use strict';
+  // Legacy restore fills optional fields and deliberately tolerates unknown fields.
+  // Require just the live phase's rendering dependencies before offering a resume.
+  const known = (table, id) => typeof id === 'string' && Object.hasOwn(table, id);
+  const each = (xs, valid) => Array.isArray(xs) && xs.every(valid);
+  const dieFace = v => Number.isInteger(v) && v >= 1 && v <= 6;
+  const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const numbers = (v, fields) => fields.every(k => Number.isFinite(v[k]));
+  const enemyKinds = new Set(['atk','multi','atkblock','block','buff','heal','poison','seal']);
+  const maxEnemyHits = Math.max(...Object.values(DD.ENEMIES).flatMap(d => d.pat.filter(p => p[0] === 'multi').map(p => p[2])));
+  function liveIntent(it) {
+    return object(it) && enemyKinds.has(it.t) && Number.isFinite(it.v) && it.v >= 0 &&
+      (it.t !== 'multi' || Number.isInteger(it.n) && it.n >= 1 && it.n <= maxEnemyHits) &&
+      (it.t !== 'atkblock' || Number.isFinite(it.b) && it.b >= 0) &&
+      (it.tactic == null || ['open','shield'].includes(it.tactic));
+  }
+  function playableTurn(s) {
+    const e = s.e, h = s.hand;
+    return object(e) && liveIntent(e.intent) && typeof e.name === 'string' &&
+      Number.isSafeInteger(e.step) && e.step >= 0 && e.hp > 0 && e.maxHp > 0 &&
+      numbers(e,['block','str','poison','weak']) &&
+      numbers(s.p,['block','str','charge','thornsTurn','poison','sealNext']) &&
+      numbers(s,['rerolls','chain','turn','floor','asc','gold','fightHp0']) &&
+      numbers(s.stats,['dmg','turns','kills','gold','bestChain']) &&
+      each(s.path, t => typeof t === 'string') && Array.isArray(s.unlocked) &&
+      s.dice.length > 0 && s.cards.length > 0 &&
+      (s.lastV == null || dieFace(s.lastV)) &&
+      (h == null || object(h) && known(DD.HANDS,h.id) && (h.values == null || each(h.values,dieFace))) &&
+      (!s.stage && s.pw == null || object(s.pw) && numbers(s.pw,['atk','hp','def','heal','rune']));
+  }
+  function completePhase(s) {
+    if (!s || !Number.isSafeInteger(s.seed) || !Number.isFinite(s.p.hp) ||
+        !Number.isFinite(s.p.maxHp) || s.p.maxHp <= 0 ||
+        !each(s.dice, d => d && dieFace(d.v)) ||
+        !each(s.cards, c => c && known(DD.CARDS,c.id) && Number.isFinite(c.lv) && c.lv >= 1) ||
+        !each(s.relics, id => known(DD.RELICS,id)) ||
+        (s.syn != null && !each(s.syn, id => known(DD.SYN,id))) ||
+        (s.e && (!known(DD.ENEMIES,s.e.id) || !Number.isFinite(s.e.hp) || !Number.isFinite(s.e.maxHp)))) return false;
+    const item = o => o && (o.kind === 'card' ? known(DD.CARDS,o.id) : o.kind === 'relic' ? known(DD.RELICS,o.id) : o.kind === 'heal' && Number.isFinite(o.v));
+    if (s.phase === 'turn') return playableTurn(s);
+    if (s.phase === 'boon') return each(s.boons, k => known(DD.BOONS,k)) && s.boons.length > 0;
+    if (s.phase === 'reward') return each(s.rewards, o => item(o) || !!o && (o.kind === 'hand' && known(DD.HANDS,o.id) ||
+      o.kind === 'vigor' && !!s.stage && o.v > 0 && Number.isFinite(o.v) ||
+      o.kind === 'upgrade' && Number.isInteger(o.ci) && !!s.cards[o.ci]));
+    if (s.phase === 'map') return each(s.doors, o => o && known(DD.ROOM_NAMES,o.t) &&
+      (!['fight','elite'].includes(o.t) || known(DD.ENEMIES,o.enemy)));
+    if (s.phase === 'shop') return !!s.shop && each(s.shop.items, o => item(o) || !!o && ['upgrade','remove'].includes(o.kind));
+    if (s.phase === 'event') return !!s.event && known(DD.EVENTS,s.event.id) && (!s.event.roll || dieFace(s.event.roll));
+    return s.phase === 'rest';
+  }
+  function runKind(s) {
+    if (!completePhase(s)) return '';
+    if (s.challenge != null) {
+      const c = s.challenge;
+      return typeof c.spec === 'string' && c.spec.length <= 1024 && Number.isFinite(c.score) &&
+        !!DD.runFor(c.ver, c.spec) ? 'challenge' : '';
+    }
+    if (s.stage) return s.daily || s.weekly ? '' : 'stage';
+    if (s.daily) return !s.weekly && Number.isInteger(s.dayKey) && DD.validDay(s.dayKey) &&
+      DD.daySeed(s.dayKey) === s.seed ? 'daily' : '';
+    if (s.weekly) return Number.isInteger(s.weekKey) && DD.isMonday(s.weekKey) &&
+      DD.hashStr('dd-weekly-' + s.weekKey) === s.seed && DD.weekMut(s.weekKey) === s.mut ? 'weekly' : '';
+    return 'free';
+  }
+  function validateCheckpoint(raw, key) {
+    try {
+      const kind = runKind(DD.restore(raw));
+      if (!kind) return false;
+      const probe = SV.checkpoints({ getItem: k => k === key ? raw : null }, DD.restore, runKind);
+      return probe.find(kind)?.key === key;
+    } catch (_) { return false; }
+  }
+  return { runKind, validateCheckpoint };
+});
+
 </script>
 <script id="i18n">
 /* English game data for 주사위 던전 (Dice Dungeon).
@@ -3723,7 +4140,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     '첫 주사위를 놓기 전에 다시 굴려 족보를 바꿀 수 있어요.': 'Reroll before placing a die to change this hand.',
     '이번 턴 확정': 'LOCKED THIS TURN',
     '예상 족보': 'PREVIEW',
-    '방패를 올렸어요. 다음 턴이 공격 기회': 'SHIELD up. Next turn: opening',
+    '방패를 올렸어요. 다음 턴이 공격 기회': 'Shield up. Strike next turn',
     '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패': 'OPENING · direct damage ×1.30. Next: shield',
 
     '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.': 'No dice can be placed. Reroll or end your turn.',
@@ -3882,6 +4299,9 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     '시작 보너스: 아직 없어요': 'Starting bonus: none yet',
     '시작 보너스:': 'Starting bonus:',
     '시작 보너스: {0}': 'Starting bonus: {0}',
+    '시작 보너스가 늘었어요:': 'Starting bonus went up:',
+    '시작 보너스가 늘었어요: {0}': 'Starting bonus went up: {0}',
+    '시작 보너스가 늘었어요: 최대 체력 +{0}': 'Starting bonus went up: +{0} max HP',
     '별 {0}개 더 모으면 최대 체력 +{1}': '{0} more stars for +{1} max HP',
     '{0}장 보스를 처음 쓰러뜨리면 카드 강화 하나 더': 'Beat the Chapter {0} boss for the first time for one more card upgrade',
     '{0}장 보스를 처음 쓰러뜨리면 유물 하나 더': 'Beat the Chapter {0} boss for the first time for one more relic',
@@ -4055,7 +4475,6 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     '룬 찾기 Lv {0}: 룬 {1}개': 'Rune Finder Lv {0}: {1} runes',
     '유물 칸 Lv {0}: 룬 {1}개': 'Relic Slots Lv {0}: {1} runes',
     '시작 보너스: 최대 체력 +{0}': 'Starting bonus: +{0} max HP',
-    '늘었어요': 'went up',
     '{0}-{1}부터 다시': 'Try again from {0}-{1}',
     '{0} Lv {1} → Lv {2}': '{0} Lv {1} → Lv {2}',
     '한 방 피해': 'Big hit',
@@ -4311,7 +4730,8 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 (function (G) {
   'use strict';
   const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/;
-  const NUM = '\\d[\\d,]*(?:\\.\\d+)?(?:e\\+?\\d+|[KMBTQ][a-z]?|[만억조경해자양구간정재극](?![가-힣]))?';
+  // a comma belongs to the number only between its digits: "방어 8, 힘 +1" is 8 and 1
+  const NUM = '\\d+(?:,\\d+)*(?:\\.\\d+)?(?:e\\+?\\d+|[KMBTQ][a-z]?|[만억조경해자양구간정재극](?![가-힣]))?';
   const I = { lang: 'ko', missing: new Set(), ready: false };
 
   function prefers() {
@@ -4374,9 +4794,10 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       if (!(k in d)) d[k] = v; };
     if (D && E) {
       for (const id in D.COND) put(D.COND[id].label, E.cond[id]);
-      for (const id in D.CARDS) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
-      for (const id in E.cardsw) if (D.CARDS[id].dw) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].dw(lv), E.cardsw[id](lv));
-      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
+      // from the top level down, so that the words kept are the ones for many ("+2 rerolls"); one() below makes 1 of them single
+      for (const id in D.CARDS) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
+      for (const id in E.cardsw) if (D.CARDS[id].dw) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].dw(lv), E.cardsw[id](lv));
+      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
       for (const id in E.relics3) put(D.RELICS[id].d3, E.relics3[id]);
       for (const id in E.syn3) put(D.SYN[id].d3, E.syn3[id]);
       for (const id in E.perks3) put(D.HEROES[id].p3, E.perks3[id]);
@@ -4415,6 +4836,9 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   }
   // one piece of text into English (Korean stays as it is in Korean)
   const cache = new Map();
+  // English counts of one: "1 waves" reads "1 wave"
+  const ONE = /(^|[^\w.,\/-])1 (more |extra |new |heart |card )?(attack|ball|board|brick|burst|card|chest|coin|copie|day|elite|ember|enemie|fight|floor|foe|friend|fuse|guest|hour|item|kill|lantern|letter|level|light|memorie|merge|minute|monster|neighbour|pair|piece|record|relic|reroll|reward|ring|rune|run|second|shard|shot|slot|soul|stage|star|stone|target|tile|time|tree|trie|trip|turn|upgrade|wave|win)s\b/g;
+  function one(s) { return s.replace(ONE, function (m, a, b, c) { return a + '1 ' + (b || '') + (/(cop|memor|enem|tr)ie$/.test(c) ? c.slice(0, -2) + 'y' : c); }); }
   function t(text) {
     if (I.lang !== 'en' || text == null) return text;
     text = String(text);
@@ -4424,7 +4848,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const lead = text.match(/^\s*/)[0], tail = text.match(/\s*$/)[0], core = text.trim();
     let out = tr(core);
     if (out == null) out = core;
-    out = lead + out + tail;
+    out = lead + one(out) + tail;
     if (cache.size > 5000) cache.clear();
     cache.set(text, out);
     return out;
@@ -5013,14 +5437,16 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     var box = doc.getElementById('dice'), tr = box && box.closest('.tray'); if (!D3.on || !tr) { trayGoing = false; return; } if (now > until) trayGoing = false; else root.requestAnimationFrame(roll);
     var R = tr.getBoundingClientRect(), W0 = tr.clientWidth, H0 = tr.clientHeight; if (!W0) return; if (T.canvas.parentNode !== tr) { T.canvas.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; tr.insertBefore(T.canvas, tr.firstChild); T.at = ''; } if (T.at !== W0 + 'x' + H0) { T.at = W0 + 'x' + H0; dense(T, tr);
       // the eye stands back in step with the wider side: beside a low, wide tray it was so near that the outer dice leaned over and into each other
-      var D = Math.max(H0 * 3.56, W0 * 2) / 50; T.camera.fov = 2 * Math.atan(H0 / 100 / D) * 180 / Math.PI; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
+      var D = T.D = Math.max(H0 * 3.56, W0 * 2) / 50; T.camera.fov = 2 * Math.atan(H0 / 100 / D) * 180 / Math.PI; T.size(W0, H0); T.canvas.style.pointerEvents = 'none'; T.cam(G.V(0, 0, D), G.V(0, 0, 0), true); }
     T.begin(.016); var css = root.getComputedStyle(box), ink = css.getPropertyValue('--p2').trim() || '#2a2030', skin = css.getPropertyValue('--d2').trim() || '#fff4de', Q = T.quads, sx = (R.width || W0) / W0;
     if (!/^#[0-9a-f]{3,8}$/i.test(skin)) skin = '#fff4de'; if (!/^#[0-9a-f]{3,8}$/i.test(ink)) ink = '#2a2030';
     Array.prototype.forEach.call(box.children, function (el, i) {
       var r = el.getBoundingClientRect(), d = dice[i], f = d && FACE[d.v] || FACE[1], cl = el.classList, x = ((r.left + r.width / 2 - R.left) / sx - W0 / 2) / 50, y = (H0 / 2 - (r.top + r.height / 2 - R.top) / sx) / 50, size = Math.min(r.width, r.height) / sx / 50 * .86, u = d && d.t ? clamp((now - d.t) / 720) : 1, e = Math.pow(1 - u, 2.2), used = cl.contains('used');
       m0.makeTranslation(x, y + Math.sin(Math.PI * Math.min(1, u * 1.15)) * .22 * (u < .87 ? 1 : 0), .3); m0.multiply(m1.makeRotationX(.26)); m0.multiply(m1.makeRotationY(-.19)); m0.multiply(m1.makeRotationX(-e * 9.2)); m0.multiply(m1.makeRotationZ(e * (3 + i % 2 * 2))); m0.multiply(m1.makeRotationX(f[0])); m0.multiply(m1.makeRotationY(f[1])); m0.multiply(m1.makeScale(size, size, size));
       var col = used ? '#4a4450' : cl.contains('lock') ? '#ffc94a' : cl.contains('seal') ? '#8ad0f4' : skin; tray.die.putM(m0, { color: col }); tray.pip.putM(m0, { color: used ? '#2a2630' : d && d.v === 1 ? '#e83a4a' : ink });
-      Q.face(7, x, y - size * .62, -.6, size * .72, '#000000', used ? .2 : .55, .1, 0, size * .2); if (used) return; if (cl.contains('sel')) { Q.face(3, x, y, -.7, size * .8, '#ffe08a', 1, .1, 1); Q.glow(x, y, -.8, size * 1.25, '#ffc84a', .8); } else if (cl.contains('chainable')) { Q.face(3, x, y, -.7, size * .76, '#ff9a3a', .9, .08, 1); Q.glow(x, y, -.8, size * 1.05, '#ff9a3a', .45); }
+      Q.face(7, x, y - size * .62, -.6, size * .72, '#000000', used ? .2 : .55, .1, 0, size * .2); if (used) return;
+      // the frame of a die in hand, or of one that chains on, stands in front of the die: behind it the die itself hid most of the line, and the eye saw it off to one side
+      var pick = cl.contains('sel'), chain = !pick && cl.contains('chainable'); if (pick || chain) { var zf = .3 + size * .8, near = (T.D - zf) / (T.D - .3), gx = x * (T.D + .8) / (T.D - .3), gy = y * (T.D + .8) / (T.D - .3); Q.glow(gx, gy, -.8, size * (pick ? 1.35 : 1.1), pick ? '#ffc84a' : '#ff9a3a', pick ? .85 : .5); var rs = size * (pick ? .8 : .77), lo = Math.max(y - rs, -H0 / 100 + .05), hi = Math.min(y + rs, H0 / 100 - .05); Q.face(3, (x + size * .03) * near, (lo + hi) / 2 * near, zf, rs * near, pick ? '#ffc21f' : '#ff8a1f', 1, pick ? .11 : .08, 0, (hi - lo) / 2 * near); /* whole inside a low tray */ }
     }); T.end(.016);
   }
   // ------------------------------------------------------------ called by ui.js
@@ -5179,70 +5605,41 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   if (!HEADLESS && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && (HUB || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
-  const save = () => { try { LS && LS.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
-  // Legacy restore fills optional fields and deliberately tolerates unknown fields.
-  // Require just the live phase's rendering dependencies before offering a resume.
-  const known = (table, id) => typeof id === 'string' && Object.hasOwn(table, id);
-  const each = (xs, valid) => Array.isArray(xs) && xs.every(valid);
-  const dieFace = v => Number.isInteger(v) && v >= 1 && v <= 6;
-  const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  const numbers = (v, fields) => fields.every(k => Number.isFinite(v[k]));
-  const enemyKinds = new Set(['atk','multi','atkblock','block','buff','heal','poison','seal']);
-  const maxEnemyHits = Math.max(...Object.values(DD.ENEMIES).flatMap(d => d.pat.filter(p => p[0] === 'multi').map(p => p[2])));
-  function liveIntent(it) {
-    return object(it) && enemyKinds.has(it.t) && Number.isFinite(it.v) && it.v >= 0 &&
-      (it.t !== 'multi' || Number.isInteger(it.n) && it.n >= 1 && it.n <= maxEnemyHits) &&
-      (it.t !== 'atkblock' || Number.isFinite(it.b) && it.b >= 0) &&
-      (it.tactic == null || ['open','shield'].includes(it.tactic));
+  const saveProblems = new Set();
+  function saveStatus(kind, failed) {
+    if (failed) saveProblems.add(kind); else saveProblems.delete(kind);
+    refreshSaveNotice();
   }
-  function playableTurn(s) {
-    const e = s.e, h = s.hand;
-    return object(e) && liveIntent(e.intent) && typeof e.name === 'string' &&
-      Number.isSafeInteger(e.step) && e.step >= 0 && e.hp > 0 && e.maxHp > 0 &&
-      numbers(e,['block','str','poison','weak']) &&
-      numbers(s.p,['block','str','charge','thornsTurn','poison','sealNext']) &&
-      numbers(s,['rerolls','chain','turn','floor','asc','gold','fightHp0']) &&
-      numbers(s.stats,['dmg','turns','kills','gold','bestChain']) &&
-      each(s.path, t => typeof t === 'string') && Array.isArray(s.unlocked) &&
-      s.dice.length > 0 && s.cards.length > 0 &&
-      (s.lastV == null || dieFace(s.lastV)) &&
-      (h == null || object(h) && known(DD.HANDS,h.id) && (h.values == null || each(h.values,dieFace))) &&
-      (s.pw == null || object(s.pw) && numbers(s.pw,['atk','hp','def','heal','rune']));
+  let saveLayoutWatch = null;
+  function reserveSaveNoticeSpace() {
+    const cards = $('cards'), dock = app.querySelector('.actions');
+    if (!cards || !dock || !saveProblems.size) return;
+    // Some compact layouts have a minimum card row larger than the remaining
+    // grid track. Clip the hand to the dock's actual edge and keep it scrollable.
+    const limit = Math.max(0, Math.floor(dock.getBoundingClientRect().top - cards.getBoundingClientRect().top - 3));
+    cards.style.maxHeight = limit + 'px';
   }
-  function completePhase(s) {
-    if (!s || !Number.isSafeInteger(s.seed) || !Number.isFinite(s.p.hp) ||
-        !Number.isFinite(s.p.maxHp) || s.p.maxHp <= 0 ||
-        !each(s.dice, d => d && dieFace(d.v)) ||
-        !each(s.cards, c => c && known(DD.CARDS,c.id) && Number.isFinite(c.lv) && c.lv >= 1) ||
-        !each(s.relics, id => known(DD.RELICS,id)) ||
-        (s.syn != null && !each(s.syn, id => known(DD.SYN,id))) ||
-        (s.e && (!known(DD.ENEMIES,s.e.id) || !Number.isFinite(s.e.hp) || !Number.isFinite(s.e.maxHp)))) return false;
-    const item = o => o && (o.kind === 'card' ? known(DD.CARDS,o.id) : o.kind === 'relic' ? known(DD.RELICS,o.id) : o.kind === 'heal' && Number.isFinite(o.v));
-    if (s.phase === 'turn') return playableTurn(s);
-    if (s.phase === 'boon') return each(s.boons, k => known(DD.BOONS,k)) && s.boons.length > 0;
-    if (s.phase === 'reward') return each(s.rewards, o => item(o) || !!o && (o.kind === 'hand' && known(DD.HANDS,o.id) ||
-      o.kind === 'vigor' && !!s.stage && o.v > 0 && Number.isFinite(o.v) ||
-      o.kind === 'upgrade' && Number.isInteger(o.ci) && !!s.cards[o.ci]));
-    if (s.phase === 'map') return each(s.doors, o => o && known(DD.ROOM_NAMES,o.t) &&
-      (!['fight','elite'].includes(o.t) || known(DD.ENEMIES,o.enemy)));
-    if (s.phase === 'shop') return !!s.shop && each(s.shop.items, o => item(o) || !!o && ['upgrade','remove'].includes(o.kind));
-    if (s.phase === 'event') return !!s.event && known(DD.EVENTS,s.event.id) && (!s.event.roll || dieFace(s.event.roll));
-    return s.phase === 'rest';
-  }
-  function runKind(s) {
-    if (!completePhase(s)) return '';
-    if (s.challenge != null) {
-      const c = s.challenge;
-      return typeof c.spec === 'string' && c.spec.length <= 1024 && Number.isFinite(c.score) &&
-        !!DD.runFor(c.ver, c.spec) ? 'challenge' : '';
+  window.addEventListener('resize', reserveSaveNoticeSpace);
+  function refreshSaveNotice() {
+    let notice = $('storageSaveNotice');
+    if (saveLayoutWatch) { saveLayoutWatch.disconnect(); saveLayoutWatch = null; }
+    const cards = $('cards');
+    if (!saveProblems.size) { if (notice) notice.remove(); if (cards) cards.style.removeProperty('max-height'); return; }
+    const host = app.querySelector('.actions') || app.querySelector('.title') || app;
+    if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); host.prepend(notice); }
+    else if (notice.parentNode !== host) host.prepend(notice);
+    notice.textContent = EN() ? 'Could not save on this device. Keep this tab open; closing it may lose progress.' : '이 기기에 저장하지 못했어요. 닫으면 진행을 잃을 수 있으니 이 창을 열어 두세요.';
+    if (cards && host.classList.contains('actions')) {
+      reserveSaveNoticeSpace();
+      if (window.ResizeObserver) { saveLayoutWatch = new ResizeObserver(reserveSaveNoticeSpace); saveLayoutWatch.observe(host); saveLayoutWatch.observe(app); }
     }
-    if (s.stage) return s.daily || s.weekly ? '' : 'stage';
-    if (s.daily) return !s.weekly && Number.isInteger(s.dayKey) && DD.validDay(s.dayKey) &&
-      DD.daySeed(s.dayKey) === s.seed ? 'daily' : '';
-    if (s.weekly) return Number.isInteger(s.weekKey) && DD.isMonday(s.weekKey) &&
-      DD.hashStr('dd-weekly-' + s.weekKey) === s.seed && DD.weekMut(s.weekKey) === s.mut ? 'weekly' : '';
-    return 'free';
   }
+  const save = () => {
+    let ok = false;
+    try { const raw = JSON.stringify(store); if (LS) { LS.setItem(KEY, raw); ok = LS.getItem(KEY) === raw; } } catch (_) {}
+    saveStatus('profile', !ok); return ok;
+  };
+  const { runKind, validateCheckpoint } = window.DDCHECK;
   const checkpoints = SV.checkpoints(LS, DD.restore, runKind);
   let checkpointOwner = null;
   const savedMode = kind => checkpoints.find(kind)?.state || null;
@@ -5250,7 +5647,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   const clearRun = () => checkpoints.clear(checkpointOwner);
   // heroes open from a Daily/Weekly 10-floor run (best floor, a clear; the free 10-floor mode is retired) or from a chapter boss on the stage map
   const HERO_STAGE = { guardian: '1-8', gambler: '2-8', alchemist: '3-8' };
-  const unlocked = id => { const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins) || !!(HERO_STAGE[id] && store.stages[HERO_STAGE[id]]); };
+  const unlocked = id => { if (!Object.hasOwn(DD.HEROES,id)) return false; const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins) || !!(HERO_STAGE[id] && store.stages[HERO_STAGE[id]]); };
   if (!unlocked(store.hero)) store.hero = 'wanderer';
   // ---------- achievements: checked when a run ends; some add a new card to the reward pool ----------
   const ACH = [
@@ -5766,7 +6163,14 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     }
     if (ch) save();
   }
-  const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (e) {} };
+  const persist = () => {
+    if (!S) return;
+    if (S.phase === 'won' || S.phase === 'lost') return clearRun();
+    let ok = false;
+    try { ok = checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (_) {}
+    saveStatus('run', !ok);
+    return ok;
+  };
   let coach = -1; // first-run tutorial step, -1 when off
   const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
@@ -5961,7 +6365,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   function cardHtml(c, i, attr, upgradeNote = '') {
     const C = DD.CARDS[c.id];
     let cls = 'card ' + C.kind;
-    const wide = (EN() ? I18N.t(C.name) : C.name).length; if (C.cond !== 'any' && DD.COND[C.cond].faces.length > 2 && wide > (EN() ? 9 : 5)) cls += wide > 12 ? ' tight tighter' : ' tight';
+    const wide = (EN() ? I18N.t(C.name) : C.name).length; if (C.cond === 'any') { if (wide > (EN() ? 11 : 7)) cls += ' tight'; } else if (DD.COND[C.cond].faces.length > 2 && wide > (EN() ? 9 : 5)) cls += wide > 13 ? ' tight tighter' : ' tight';
     const preview = attr === 'data-card' && mode === 'play' ? placementHtml(i) : '';
     if (attr === 'data-card' && mode === 'play') {
       if (c.used) cls += ' used';
@@ -6035,7 +6439,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1); if (D3) { D3.set(store.hero, 1); D3.enter(sc); }
-    drawGift();
+    refreshSaveNotice(); drawGift();
     ADS.home(true); tune();
   }
   // the daily present: runes for coming back, under the big button
@@ -6072,6 +6476,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
+    refreshSaveNotice();
     fx.attach($('stage'), 0);
     sizeStage(); watchStage();
     $('foe').dataset.id = '';
@@ -6160,7 +6565,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     }
     big = String(big).replace(/\d{5,}/g, m => fmt(+m));
     const tip = `${V.e.name}의 다음 행동: ${sm} ${big}${DD.isAttackIntent(it) ? ' 피해' : ''}`;
-    const tactic = it.tactic ? `<span class="boss-tactic">${it.tactic === 'shield' ? (EN() ? 'SHIELD up. Next turn: opening' : '방패를 올렸어요. 다음 턴이 공격 기회') : (EN() ? 'OPENING · direct damage ×1.30. Next: shield' : '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패')}</span>` : '';
+    const tactic = it.tactic ? `<span class="boss-tactic">${it.tactic === 'shield' ? (EN() ? 'Shield up. Strike next turn' : '방패를 올렸어요. 다음 턴이 공격 기회') : (EN() ? 'OPENING · direct damage ×1.30. Next: shield' : '공격 기회 · 타격 피해 ×1.30. 다음 턴 방패')}</span>` : '';
     return `${tactic}<div class="intent ${cls}" id="intent" title="다음 행동" data-tip="${esc(tip)}"><span class="ii">${ic}</span><span class="il"><b>${big}</b><small>${sm}</small></span></div>`;
   }
   function chip(cls, icon, txt, title) { return `<span class="chip ${cls}"${title ? ` title="${esc(title)}" data-tip="${esc(title)}"` : ''}>${icon}${txt}</span>`; }
@@ -6316,7 +6721,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     cube.style.transform = `rotateX(${a.x}deg) rotateY(${a.y}deg)`;
   }
   function updateCards() {
-    const box = $('cards'); if (!box) return;
+    const box = $('cards'); if (!box || !S) return;   // a late picture may ask for the hand after the run was put away
     const focus = box.contains(document.activeElement) ? document.activeElement.dataset.card : null;
     box.innerHTML = S.cards.map((c, i) => cardHtml(c, i, 'data-card')).join('');
     // 7+ cards: smaller cards and a shorter scene so both buttons still fit on a phone screen
@@ -6686,6 +7091,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const raw = DD.serialize(S);
     try {
       if (!checkpoints.write(checkpointOwner, raw)) throw new Error('save verification failed');
+      saveStatus('run', false);
     } catch (_) {
       const notice = $('lobbySaveNotice');
       if (notice) notice.textContent = EN() ? 'Could not save. Your expedition is still open here.' : '저장하지 못했어요. 원정은 이 화면에 그대로 있어요.';
@@ -6704,7 +7110,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       ${inRun && mode === 'play' ? `<details class="reward-details deck-details"><summary>${EN() ? 'Card effects and requirements' : '카드 효과와 조건'}</summary>${S.cards.map(c => { const C=DD.CARDS[c.id], V=c.vt && DD.VARIANTS[c.vt]; return `<p><b>${esc(I18N.t(C.name))}</b> · ${esc(I18N.t(DD.COND[C.cond].label))}<br>${esc(I18N.t(DD.cardDesc(S, C, c.lv)))}${V ? ` · ${esc(I18N.t(V.d))}` : ''}</p>`; }).join('')}</details>` : ''}
       <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${live3() ? '' : tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
-      ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
+      ${inRun ? `<p class="saveinfo">${saveProblems.size ? (EN() ? 'Autosave failed. Keep this tab open until saving recovers.' : '자동 저장하지 못했어요. 이 창을 열어 두세요.') : '진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.'}</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
       ${CGM ? '' : '<p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>'}
       ${inRun ? '' : '<div class="pause-resume end"><button class="btn pri" id="closeMenu">닫기</button></div>'}</div>`;
@@ -6773,7 +7179,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   function weekHtml() {
     const resume = savedMode('weekly');
     const now = DD.weekKey(), wk = resume ? resume.weekKey : now, M = DD.MUTS[DD.weekMut(wk)], rec = store.weekly[wk], older = wk !== now;
-    return `<div class="sheet" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>${older ? (EN() ? 'Saved Weekly Challenge' : '저장된 주간 도전') : '이번 주 도전'}</h2>
+    return `<div class="sheet week" style="text-align:center"><div class="over-ic">${UIC.boon}</div><h2>${older ? (EN() ? 'Saved Weekly Challenge' : '저장된 주간 도전') : '이번 주 도전'}</h2>
       <p>${older ? (EN() ? 'Resume with the original weekly rule. The current challenge will be available once this run ends.' : '저장한 판의 규칙으로 이어 해요. 이 판을 마치면 이번 주 도전을 할 수 있어요.') : '이번 주에는 모두가 같은 던전을 같은 규칙으로 돌아요. 모험가로 시작하고, 몇 번이든 다시 할 수 있어요.'}</p>
       <div class="mut"><b>${esc(M.name)}</b><span>${esc(M.desc)}</span></div>
       ${older ? '' : `<p class="saveinfo">${rec && rec.s ? `이번 주 최고 ${rec.s}점 · ${rec.won ? '클리어' : rec.floor + '층'}. ` : ''}${dayLabel(weekEnd(wk))}까지 이 규칙이에요. 월요일에 새 규칙으로 바뀌고, 놓쳐도 잃는 건 없어요.</p>`}
@@ -6799,12 +7205,12 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const s = totalStars(), b = bossesBeaten(), o = [];
     o.push(`별 ${4 - s % 4}개 더 모으면 최대 체력 +1`);
     if (b < NCH) o.push(`${b + 1}장 보스를 처음 쓰러뜨리면 ${b % 2 ? '유물' : '카드 강화'} 하나 더`);
-    return o.join(', ');
+    return o.join(' · ');
   }
   // where the map opens: the saved run's stage, or the stage after the best record
   const hereId = () => { const sm = savedMap(), d = sm && DD.stageAt(sm.stage.id); return d && !d.tower ? d.id : STG[Math.min(sm ? STG.length : store.chainBest, STG.length - 1)].id; };
   // the path on the map is the same for every chapter: from the bottom left up to the boss at the top
-  const NODE_XY = [[14, 82], [39, 86], [65, 80], [85, 62], [61, 50], [34, 46], [16, 30], [50, 15]];
+  const NODE_XY = [[14, 82], [39, 86], [64, 84], [86, 64], [66, 44], [36, 46], [16, 30], [50, 15]];
   const STAR_TXT = g => ['깨기', '체력 3분의 1 이상 남기고 깨기', DD.stageGoalText(g)];
   function starsHtml(b, cls) { return `<span class="stars${cls ? ' ' + cls : ''}">${[1, 2, 4].map(k => `<i class="${b & k ? 'on' : ''}">${UIC.star}</i>`).join('')}</span>`; }
   function openMap(ch, sel) {
@@ -6828,21 +7234,21 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     const nodes = ds.map((d, k) => {
       const sb = stStars(d.id), on = reached(d), boss = d.n === 8;
       const cls = ['snode', boss ? 'boss' : '', on ? '' : 'locked', sb ? 'clear' : '', d.id === D.id ? 'sel' : '', d.id === here ? 'next' : ''].join(' ');
-      return `<button class="${cls}" data-stage="${d.id}" style="left:${NODE_XY[k][0]}%;top:${NODE_XY[k][1]}%" aria-label="${d.id} 스테이지${on ? ', 별 ' + starN(sb) + '개' : ', 아직 못 가 봤어요'}"><span class="sn">${on ? (boss ? UIC.crown : d.n) : UIC.lock}</span>${on ? starsHtml(sb) : ''}</button>`;
+      return `<button class="${cls}" data-stage="${d.id}" style="left:${NODE_XY[k][0]}%;top:calc(var(--cy,50%) + ${NODE_XY[k][1] - 50}% * var(--sy,1))" aria-label="${d.id} 스테이지${on ? ', 별 ' + starN(sb) + '개' : ', 아직 못 가 봤어요'}"><span class="sn">${on ? (boss ? UIC.crown : d.n) : UIC.lock}</span>${on ? starsHtml(sb) : ''}</button>`;
     }).join('');
     const detail = `<div class="sdet"><div class="sdh"><b>${D.id}${D.n === 8 ? ' · 보스' : ''}</b><span>${seen ? (D.fights.length > 1 ? '전투 ' + D.fights.length + '번 · ' : '') + esc(enemyNames(D)) : '아직 못 가 본 곳이에요'}</span></div>
         <div class="sgoals">${STAR_TXT(D.goal).map((t, k) => `<div class="${b & (1 << k) ? 'on' : ''}">${UIC.star}<span>${esc(t)}</span></div>`).join('')}</div></div>`;
     const B = runBonus(), bt = bonusText(B), H = DD.HEROES[store.hero];
     const sk = sm ? sm.stage.ss : DD.seasonOf().key, seaLine = sk && DD.SEASONS[sk] ? `<p class="bonus sea">${SEA_IC[sk]}<span><b>${esc(DD.SEASONS[sk].name)}</b> · <span>${esc(DD.SEASONS[sk].d)}</span>${store.mapBest ? ` · <span>최고 ${fmt(store.mapBest)}점</span>` : ''}</span></p>` : '';
     const run = sm ? `<div class="srun"><p>진행 중 · <b>${DD.stageName(sm.stage.id)}</b> · ${esc(DD.HEROES[sm.hero].name)} · 체력 ${fmt(sm.p.hp)}/${fmt(sm.p.maxHp)} · 깬 스테이지 ${sm.stage.done.length}</p>
-        ${seaLine}<button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button>${upgBtnHtml()}</div>`
+        ${seaLine}<button class="btn pri" id="stPlay">이어하기 · ${DD.stageName(sm.stage.id)}</button></div>`
       : `<div class="srun"><p>${store.chainBest ? `최고 기록 <b>${bestId()}</b> ${store.chainBest > STG.length ? '· 지도를 다 깨고 끝없는 탑까지' : `· <span>스테이지 ${store.chainBest}/${STG.length}</span>`}` : '1-1부터 시작해 쓰러질 때까지 이어서 가요. 체력과 카드, 유물이 계속 이어져요.'}</p>
         <p class="bonus">${UIC.upgrade}<span>시작 보너스: ${bt ? '<b>' + esc(bt) + '</b>' : '아직 없어요'}${bonusHint() ? '<br><small>' + esc(bonusHint()) + '</small>' : ''}</span></p>
-        ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button>${upgBtnHtml()}</div>`;
+        ${seaLine}<button class="btn pri" id="stPlay">도전 시작 · 1-1부터 · ${esc(H.name)} Lv ${fmt(heroLv(store.hero).lv)}</button></div>`;
     return `<div class="sheet smap"><div class="chsel"><button class="ib" id="chPrev" aria-label="앞 장"${ch > 1 ? '' : ' disabled'}>‹</button><span><b><span class="chn">${EN() ? 'Chapter ' + ch : ch + '장'}</span><span class="chs"> · </span><span>${esc(C.name)}</span></b><small>${UIC.star}${chStars(ch)} / 24</small></span><button class="ib" id="chNext" aria-label="다음 장"${ch < NCH ? '' : ' disabled'}>›</button></div>
       <div class="sfield z${C.zone}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${path}</svg>${nodes}</div>
-      ${detail}${run}
-      <div class="row2"><button class="btn" id="mapClose">닫기</button></div></div>`;
+      <div class="smapSide">${detail}${run}
+      <div class="row2">${upgBtnHtml()}<button class="btn" id="mapClose">닫기</button></div></div></div>`;
   }
   // stars, runes and hero XP are written the moment a stage is cleared, so they are kept even if the run ends later
   let stageNote = null; // { id, bits, fresh, heal, unlocks, runes, lv } for the stage just cleared (shown on the reward sheet)
@@ -6903,12 +7309,12 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       ${R.newBest && R.n ? `<div class="near hot">최고 기록이에요!</div>` : R.score > (R.mapBest0 || 0) && R.mapBest0 ? `<div class="near hot">지도 최고 점수예요!</div>` : ''}
       ${R.lv > R.lv0 ? `<div class="near hot">${esc(DD.HEROES[S.hero].name)} Lv ${fmt(R.lv0)} → Lv ${fmt(R.lv)}</div>` : ''}
       ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
-      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>시작 보너스: ${bt ? esc(bt) + (grew ? ' · 늘었어요' : '') : '아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
+      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>${bt ? (grew ? '시작 보너스가 늘었어요: ' : '시작 보너스: ') + esc(bt) : '시작 보너스: 아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.heroPerk(null, DD.HEROES[id]))}</span></div>`).join('')}
       ${achUnlockHtml(R.ach)}
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
-      <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button></div>
-      ${R.n ? `<button class="btn wide" id="shareBtn">${SHARE_IC}기록 공유하기</button>${R.code && !CGM ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
+      <div class="row2"><button class="btn" id="stMap">${UIC.stageMap}지도</button><button class="btn" id="upgBtn">${UIC.upgrade}강화</button>${R.n ? `<button class="btn" id="shareBtn">${SHARE_IC}공유하기</button>` : ''}</div>
+      ${R.n ? `${R.code && !CGM ? `<p class="saveinfo">공유한 기록은 받은 사람이 처음부터 다시 돌려 봐서 진짜인지 확인할 수 있어요.</p>` : ''}` : ''}
       <div id="adRes"></div></div>`;
   }
   // ---------- permanent upgrades and hero levels (round 9): no top level ----------
@@ -7028,7 +7434,14 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     return null; // ascension opened only from the retired free 10-floor mode, so it is no longer a goal
   }
   // ---------- backup: the same JSON format as the games box backup ----------
-  function backupText() { return SV.makeBackup(k => { try { return LS && LS.getItem(k); } catch (e) { return null; } }); }
+  function backupText() {
+    if (!LS) throw new Error('storage-unavailable');
+    return SV.makeBackup(k => LS.getItem(k));
+  }
+  function backupExportError() {
+    backup.msg = EN() ? 'Could not create a restorable backup. The save is too large or storage is unavailable. Nothing was changed; keep this tab open.' : '복원 가능한 백업을 만들지 못했어요. 저장 크기나 기기 저장소를 확인해 주세요. 데이터는 바꾸지 않았으니 이 창을 열어 두세요.';
+    renderOverlay();
+  }
   function backupHtml() {
     const b = backup;
     if (b.view === 'paste') return `<div class="sheet"><h2>글자로 불러오기</h2><p>복사해 둔 백업 글자를 아래에 붙여 넣으세요. 작은 게임 상자의 전체 백업도 돼요.</p>
@@ -7036,8 +7449,9 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
       <div class="row2"><button class="btn" id="bkBack">뒤로</button><button class="btn pri" id="bkRead">확인</button></div></div>`;
     if (b.view === 'confirm') {
       const d = b.preview;
-      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2><p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>
-        <div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
+      const scope = b.hasProfile ? '' : (EN() ? 'Only the supplied saved runs will be restored. Existing records and other saved runs stay unchanged.' : '\uC774 \uBC31\uC5C5\uC5D0 \uC788\uB294 \uD310\uB9CC \uBCF5\uC6D0\uD574\uC694. \uAE30\uC874 \uAE30\uB85D\uACFC \uB2E4\uB978 \uD310\uC740 \uADF8\uB300\uB85C \uB0A8\uC544\uC694.');
+      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2>${scope ? '' : '<p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>'}
+        ${scope ? '<p class="bk-scope">' + scope + '</p>' : ''}<div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
         <p class="saveinfo">${b.when ? '백업한 때: ' + esc(b.when) + ' · ' : ''}업적 ${Object.keys(d.ach || {}).length}개${b.hasRun ? ' · 진행 중인 판 포함' : ''}</p>
         <div class="row2"><button class="btn" id="bkBack">취소</button><button class="btn pri" id="bkApply">바꾸기</button></div></div>`;
     }
@@ -7049,34 +7463,40 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   }
   const BK_ERR = { json: '백업 글자를 읽지 못했어요. 처음부터 끝까지 다 복사됐는지 확인해 주세요.', shape: '주사위 던전이나 작은 게임 상자의 백업이 아니에요.', value: '백업 안의 내용이 망가져 있어요.', empty: '이 백업에는 주사위 던전 기록이 없어요.' };
   function readBackupText(text) {
-    const r = SV.readBackup(text);
+    const r = SV.readBackup(text, validateCheckpoint);
     if (!r.ok) { backup.msg = BK_ERR[r.err] || BK_ERR.json; return renderOverlay(); }
-    const d = r.entries[KEY] ? JSON.parse(r.entries[KEY]) : SV.defaults();
+    let snapshot;
+    try { snapshot = Object.fromEntries(SV.BACKUP_KEYS.map(k => [k, LS.getItem(k)])); }
+    catch (_) { backup.msg = BK_ERR.value; return renderOverlay(); }
+    const d = r.entries[KEY] ? SV.mergeProfile(snapshot[KEY], r.entries[KEY]) : SV.migrate(store);
+    if (!d) { backup.msg = BK_ERR.value; return renderOverlay(); }
     const when = r.createdAt && !isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toLocaleString(EN() ? 'en-US' : 'ko-KR') : '';
-    backup = { view: 'confirm', entries: r.entries, preview: d, when, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
+    backup = { view: 'confirm', entries: r.entries, preview: d, snapshot, when, hasProfile: r.entries[KEY] != null, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
     renderOverlay();
   }
   function applyBackup() {
-    const e = backup.entries;
-    try {
-      if (e[KEY] != null) LS.setItem(KEY, e[KEY]);
-      SV.SAVE_KEYS.forEach(k => {
-        if (k === KEY) return;
-        if (e[k] != null) LS.setItem(k, e[k]);
-        // Older backups cannot contain challenge slots; don't erase them by omission.
-        else if (k === SV.RUN_KEY || k === SV.MAP_KEY) LS.removeItem(k);
-      });
-    } catch (err) { backup = { view: 'menu', msg: '이 브라우저에 저장하지 못했어요. 개인 정보 보호 모드인지 확인해 주세요.' }; return renderOverlay(); }
-    const d = SV.migrate(e[KEY] != null ? e[KEY] : null);
-    Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
-    if (!unlocked(store.hero)) store.hero = 'wanderer';
-    save(); applySkin();
+    const e = { ...backup.entries };
+    if (e[KEY] != null) {
+      const profile = SV.mergeProfile(backup.snapshot[KEY], e[KEY]);
+      if (!profile) { backup = { view: 'menu', msg: BK_ERR.value }; return renderOverlay(); }
+      e[KEY] = JSON.stringify(profile);
+    }
+    if (!SV.applyBackupEntries(LS, e, backup.snapshot)) { backup = { view: 'menu', msg: EN() ? 'Your save changed or could not be fully stored. Check your records, then reopen the backup and try again.' : '기록이 바뀌었거나 저장하지 못했어요. 백업을 다시 열어 시도해 주세요.' }; return renderOverlay(); }
+    // Checkpoint-only backups carry no replacement profile. Keep both the
+    // in-memory record and its exact stored bytes in that case.
+    if (e[KEY] != null) {
+      const d = SV.migrate(e[KEY]);
+      Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
+      if (!unlocked(store.hero)) store.hero = 'wanderer';
+      save(); applySkin();
+    }
     backup = null; menu = false; checkpointOwner = null; S = null; mode = 'title'; renderOverlay(); buildTitle();
     updateHintTitle('기록을 불러왔어요');
   }
   function updateHintTitle(msg) { const f = app.querySelector('.foot'); if (f) f.insertAdjacentHTML('afterbegin', `<b class="bkok">${esc(msg)}</b><br>`); }
   function bkDownload() {
-    const text = backupText(), d = new Date();
+    let text; try { text = backupText(); } catch (_) { return backupExportError(); }
+    const d = new Date();
     const name = `dice-dungeon-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
     try {
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -7087,7 +7507,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
     renderOverlay();
   }
   async function bkCopy() {
-    const text = backupText();
+    let text; try { text = backupText(); } catch (_) { return backupExportError(); }
     try { await navigator.clipboard.writeText(text); backup.msg = '복사했어요. 메모나 메일에 붙여 넣어 두세요.'; return renderOverlay(); } catch (e) {}
     backup.msg = ''; renderOverlay();
     const sh = ov.querySelector('.sheet'); const ta = document.createElement('textarea'); ta.className = 'sharebox'; ta.readOnly = true; ta.value = text; ta.setAttribute('aria-label', '백업 글자');
@@ -7197,13 +7617,18 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   }
   function float(id, text, color, size) {
     const box = $('floats'); if (!box) return;
-    text = String(text).replace(/\d{5,}(\.\d+)?(e\+?\d+)?/g, m => fmt(+m));
+    text = String(text).replace(/\d{5,}(\.\d+)?(e\+?\d+)?/g, m => fmt(+m)); if (EN()) text = I18N.t(text);
     const p = unitPt(id, 0.12);
-    const lane = box.querySelectorAll('[data-actor="' + id + '"]').length % 3;
+    const live = [...box.querySelectorAll('[data-actor="' + id + '"]')];
     const f = document.createElement('div');
     f.dataset.actor = id; f.className = 'fl' + (size ? ' ' + size : ''); f.textContent = text; f.style.color = color;
-    f.style.left = Math.max(44, Math.min(box.clientWidth - 44, p.x + (lane - 1) * 14)) + 'px'; f.style.top = Math.max(76, p.y - lane * 24) + 'px'; f.style.setProperty('--dx', '0px');
-    box.appendChild(f); setTimeout(() => f.remove(), 1100);
+    f.style.setProperty('--dx', '0px'); box.appendChild(f); setTimeout(() => f.remove(), 1100);
+    // two words at once stand side by side, the later one toward the middle: they used to land on each other while the first was still rising
+    const W = box.clientWidth, w = f.offsetWidth || 44, h = f.offsetHeight || 30, dir = p.x < W / 2 ? 1 : -1, edge = v => Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, v));
+    let x = edge(p.x), y = Math.max(76, p.y);
+    for (const l of live.map(e => e._at).filter(Boolean).sort((a, b) => (a.x - b.x) * dir)) if (Math.abs(l.y - y) < h && Math.abs(l.x - x) < (l.w + w) / 2 + 4) x = l.x + dir * ((l.w + w) / 2 + 4);
+    if ((x - W / 2) * dir > W * .1) { x = edge(p.x); y += h + 4; }
+    f._at = { x, y, w }; f.style.left = x + 'px'; f.style.top = y + 'px';
   }
   // Only the most recent actor action owns its pose; terminal poses are independent.
   function anim(id, cls) {

@@ -871,7 +871,12 @@
     try {
       const o = typeof json === 'string' ? JSON.parse(json) : json;
       if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
-      if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk)) return null; // a single-stage try from round 7
+      // These values cannot be reconstructed from a seed or a later phase. Never
+      // turn an incomplete checkpoint into a different deterministic expedition.
+      if (!Number.isInteger(o.rngState) || o.rngState < 0 || o.rngState > 0xffffffff) return null;
+      if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk ||
+          !Number.isInteger(o.stage.i) || o.stage.i < 0 || o.stage.i >= stageAt(o.stage.id).fights.length ||
+          !o.pw || ['atk','hp','def','heal','rune'].some(k => !Number.isFinite(o.pw[k])))) return null; // a single-stage try from round 7
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
       if (s.stage && s.stage.routes !== undefined && (s.stage.routes !== 1 || (s.stage.route != null && s.stage.route !== 0 && s.stage.route !== 1))) return null;
       if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;

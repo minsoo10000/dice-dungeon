@@ -66,13 +66,13 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
 
 // ---------- 3. backup ----------
 {
-  const store = { 'diceDungeon.v1': fx('save-v1-round4.json'), 'diceDungeon.run': '{"v":3}', 'diceDungeon.map': '{"v":3,"m":1}' };
+  const store = { 'diceDungeon.v1': fx('save-v1-round4.json'), 'diceDungeon.run': DD.serialize(DD.newRun(37,{hero:'wanderer'})), 'diceDungeon.map': DD.serialize(DD.newChain({hero:'wanderer',seed:84})) };
   const text = SV.makeBackup(k => store[k], Date.UTC(2040, 1, 29, 12));
   const j = JSON.parse(text);
   check(j.app === 'dice-dungeon' && j.format === 1 && j.schema === SV.SCHEMA && j.createdAt === '2040-02-29T12:00:00.000Z', 'backup has app, format, schema and date');
-  const r = SV.readBackup(text);
-  check(r.ok && JSON.parse(r.entries['diceDungeon.v1']).hero === 'knight' && r.entries['diceDungeon.run'] === '{"v":3}' && r.entries['diceDungeon.map'] === '{"v":3,"m":1}', 'our own backup reads back, with both runs in progress');
-  const g = SV.readBackup(fx('games-box-backup.json'));
+  const r = SV.readBackup(text,raw=>!!DD.restore(raw));
+  check(r.ok && JSON.parse(r.entries['diceDungeon.v1']).hero === 'knight' && r.entries['diceDungeon.run'] === store['diceDungeon.run'] && r.entries['diceDungeon.map'] === store['diceDungeon.map'], 'our own backup reads back, with both runs in progress');
+  const g = SV.readBackup(fx('games-box-backup.json'),raw=>!!DD.restore(raw));
   check(g.ok && JSON.parse(g.entries['diceDungeon.v1']).best === 7 && !('lantern-garden:v1' in g.entries), 'a games box backup reads, and only the dice dungeon keys are taken');
   check(SV.readBackup('nope').err === 'json' && SV.readBackup('{"a":1}').err === 'shape' && SV.readBackup('{"data":{"x":"1"}}').err === 'empty', 'broken backups are refused with a reason');
   check(SV.readBackup(text.slice(0, -20)).ok === false, 'a backup cut short is refused');
@@ -81,7 +81,7 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   for (let t = 0; t < 4000 && m.phase !== 'won' && m.phase !== 'lost' && m.stage.done.length < 2; t++) { if (m.phase === 'turn') botTurn(DD, m); else if (m.phase === 'reward') botReward(DD, m); else botRoom(DD, m); DD.drain(m); }
   const rec = Object.assign(SV.defaults(), { mapBest: 340, chainBest: 3, stages: { '1-1': 3 }, seasons: { '2026wi': 2 }, hands: { five: '2026-12-18' } });
   const st2 = { 'diceDungeon.v1': JSON.stringify(rec), 'diceDungeon.map': DD.serialize(m) };
-  const back = SV.readBackup(SV.makeBackup(k => st2[k]));
+  const back = SV.readBackup(SV.makeBackup(k => st2[k]),raw=>!!DD.restore(raw));
   const m2 = back.ok && DD.restore(back.entries['diceDungeon.map']), r2 = back.ok && SV.migrate(back.entries['diceDungeon.v1']);
   check(m2 && m2.stage && m2.stage.ss === 'wi' && m.stage.done.length === 2 && m2.stage.done.length === 2 && m2.p.hp === m.p.hp && m2.phase === m.phase && DD.serialize(DD.restore(DD.serialize(m2))) === DD.serialize(m2), 'an adventure-map run in progress survives the game\'s own backup and restore');
   check(r2 && r2.mapBest === 340 && r2.seasons['2026wi'] === 2 && r2.hands.five === '2026-12-18' && r2.stages['1-1'] === 3, 'map records, season badges and the hand codex survive the backup');

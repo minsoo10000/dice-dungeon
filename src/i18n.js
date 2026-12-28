@@ -9,7 +9,8 @@
 (function (G) {
   'use strict';
   const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/;
-  const NUM = '\\d[\\d,]*(?:\\.\\d+)?(?:e\\+?\\d+|[KMBTQ][a-z]?|[만억조경해자양구간정재극](?![가-힣]))?';
+  // a comma belongs to the number only between its digits: "방어 8, 힘 +1" is 8 and 1
+  const NUM = '\\d+(?:,\\d+)*(?:\\.\\d+)?(?:e\\+?\\d+|[KMBTQ][a-z]?|[만억조경해자양구간정재극](?![가-힣]))?';
   const I = { lang: 'ko', missing: new Set(), ready: false };
 
   function prefers() {
@@ -72,9 +73,10 @@
       if (!(k in d)) d[k] = v; };
     if (D && E) {
       for (const id in D.COND) put(D.COND[id].label, E.cond[id]);
-      for (const id in D.CARDS) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
-      for (const id in E.cardsw) if (D.CARDS[id].dw) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].dw(lv), E.cardsw[id](lv));
-      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 1; lv <= 12; lv++) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
+      // from the top level down, so that the words kept are the ones for many ("+2 rerolls"); one() below makes 1 of them single
+      for (const id in D.CARDS) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].desc(lv), E.cards[id].desc(lv));
+      for (const id in E.cardsw) if (D.CARDS[id].dw) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].dw(lv), E.cardsw[id](lv));
+      for (const id in E.cards3) if (D.CARDS[id].d3) for (let lv = 12; lv >= 1; lv--) put(D.CARDS[id].d3(lv), E.cards3[id](lv));
       for (const id in E.relics3) put(D.RELICS[id].d3, E.relics3[id]);
       for (const id in E.syn3) put(D.SYN[id].d3, E.syn3[id]);
       for (const id in E.perks3) put(D.HEROES[id].p3, E.perks3[id]);
@@ -113,6 +115,9 @@
   }
   // one piece of text into English (Korean stays as it is in Korean)
   const cache = new Map();
+  // English counts of one: "1 waves" reads "1 wave"
+  const ONE = /(^|[^\w.,\/-])1 (more |extra |new |heart |card )?(attack|ball|board|brick|burst|card|chest|coin|copie|day|elite|ember|enemie|fight|floor|foe|friend|fuse|guest|hour|item|kill|lantern|letter|level|light|memorie|merge|minute|monster|neighbour|pair|piece|record|relic|reroll|reward|ring|rune|run|second|shard|shot|slot|soul|stage|star|stone|target|tile|time|tree|trie|trip|turn|upgrade|wave|win)s\b/g;
+  function one(s) { return s.replace(ONE, function (m, a, b, c) { return a + '1 ' + (b || '') + (/(cop|memor|enem|tr)ie$/.test(c) ? c.slice(0, -2) + 'y' : c); }); }
   function t(text) {
     if (I.lang !== 'en' || text == null) return text;
     text = String(text);
@@ -122,7 +127,7 @@
     const lead = text.match(/^\s*/)[0], tail = text.match(/\s*$/)[0], core = text.trim();
     let out = tr(core);
     if (out == null) out = core;
-    out = lead + out + tail;
+    out = lead + one(out) + tail;
     if (cache.size > 5000) cache.clear();
     cache.set(text, out);
     return out;
