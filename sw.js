@@ -36,6 +36,15 @@ self.addEventListener('fetch', e => {
     const cache = await caches.open(CACHE);
     try {
       const res = await Promise.race([fetch(req), timeout(req.mode === 'navigate' ? 4000 : 8000)]);
+      // A temporary server failure must not replace this exact page's healthy cached copy.
+      // Do not mask 404s, other URLs/query variants, subresources, or cached error responses.
+      if (req.mode === 'navigate' && res && res.status >= 500 && res.status <= 599) {
+        try {
+          const hit = await cache.match(req);
+          if (hit && hit.status === 200 && hit.type === 'basic' &&
+              /^text\/html(?:;|$)/i.test(hit.headers.get('Content-Type') || '')) return hit;
+        } catch (_) { /* If cache storage fails, preserve the server response. */ }
+      }
       if (res && res.ok && res.type === 'basic') cache.put(req, res.clone());
       return res;
     } catch (err) {
