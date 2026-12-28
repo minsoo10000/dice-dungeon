@@ -754,12 +754,12 @@
       opts: s => [{ t: '굴린다 · 1~2 체력 −8, 3~4 골드 +40, 5~6 유물', ok: true }, { t: '지나간다', ok: true }],
       pick: (s, i) => {
         if (i !== 0) return '주사위를 두고 지나갔어요.';
-        const r = 1 + s.rng.int(6); s.event.roll = r;
-        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}이 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
-        if (r <= 4) { gainGold(s, 40); return `${r}이 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
+        const r = 1 + s.rng.int(6), IGA = ['', '이', '가', '이', '가', '가', '이']; s.event.roll = r;   // 1이, 2가, 3이 …
+        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}${IGA[r]} 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
+        if (r <= 4) { gainGold(s, 40); return `${r}${IGA[r]} 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
         const rp = Object.keys(RELICS).filter(x => !s.relics.includes(x));
-        if (!rp.length) { gainGold(s, 60); return `${r}이 나왔어요. 골드 60을 얻었어요.`; }
-        const id = s.rng.pick(rp); addRelic(s, id); return `${r}이 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
+        if (!rp.length) { gainGold(s, 60); return `${r}${IGA[r]} 나왔어요. 골드 60을 얻었어요.`; }
+        const id = s.rng.pick(rp); addRelic(s, id); return `${r}${IGA[r]} 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
       } },
     altar: { name: '피의 제단', text: '붉은 제단이 조용히 맥박처럼 빛나요.',
       opts: s => [{ t: '체력 7을 바쳐 카드 둘을 강화', ok: s.p.hp > 7 && altarHasTwoUpgrades(s) }, { t: '지나간다', ok: true }],

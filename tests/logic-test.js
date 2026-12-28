@@ -516,5 +516,14 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   const old = DD.newChain({ seed: 79 }); check(!/\.1$/.test(DD.specOf(old)) && DD.fromMapSpec(DD.specOf(old)), 'specs without the mark still read as before');
 }
 
+{ // the dice of fate reads its number the Korean way: 1이 2가 3이 4가 5가 6이
+  const seen = {};
+  for (let k = 0; k < 200; k++) {
+    const s = DD.newChain({ seed: k + 1 }); s.event = {}; const t = DD.EVENTS.fate.pick(s, 0), m = /^([1-6])(이|가) 나왔어요/.exec(t);
+    check(!!m && m[2] === '이가이가가이'[m[1] - 1], 'fate text: ' + t); if (m) seen[m[1]] = 1;
+  }
+  check(Object.keys(seen).length === 6, 'every face of the dice of fate was read');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
 process.exit(failures ? 1 : 0);
