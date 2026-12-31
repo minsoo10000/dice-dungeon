@@ -611,7 +611,7 @@
     const g = DD.stageAt(S.stage.id).goal; if (!g) return '';
     const v = DD.stageGoalNow(S), G = DD.GOALS[g.k];
     const ok = G.under ? v <= g.v : v >= g.v;
-    return `<span class="gchip${ok ? ' ok' : G.under ? ' warn' : ''}" title="${esc(DD.stageGoalText(g))}" data-tip="별 목표: ${esc(DD.stageGoalText(g))}">${UIC.star}${GOAL_SHORT[g.k]} ${Math.min(v, 99)}/${g.v}</span>`;
+    return `<span class="gchip${ok ? ' ok' : G.under ? ' warn' : ''}" title="${esc(DD.stageGoalText(g))}" data-tip="별 목표: ${esc(DD.stageGoalText(g))}">${UIC.star}${G.under && !ok ? `${g.v}턴 넘음` : `${GOAL_SHORT[g.k]} ${Math.min(v, 99)}/${g.v}`}</span>`;
   }
   function intentDmg(it) {
     if (!DD.isAttackIntent(it)) return 0;
