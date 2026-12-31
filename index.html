@@ -1831,7 +1831,8 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* the word of a kill stands alone: the damage and the chain it came from step back */
 #floats .fl.off{animation:none;opacity:0;transition:opacity .12s}
 /* a phone on its side: the last line of the menu stands whole */
-@media (max-height:430px) and (orientation:landscape) and (min-width:500px){.title.t2 .tgrid{margin-top:3px}.title.t2 .foot a{padding-block:1px}}
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){.title.t2 .tgrid{margin-top:3px}}
+@media (max-height:430px) and (orientation:landscape) and (min-width:500px){.title.t2 .tgrid:has(>:nth-child(7):last-child)+.foot:not(:has(.bkok)){margin-top:-36px;height:36px;display:flex;align-items:center;justify-content:flex-end}}   /* ... in the free place beside the seventh door */
 /* the smallest phones with six cards: a long name ran into the gold corner of a card that can be used; its bright edge says it already */
 @media (max-width:380px) and (orientation:portrait){.cards:not(.pick):has(>.card:nth-child(5))>.card.ok::after{display:none}}
 /* an upright tablet: the fighters stand on the floor over their names, as on a computer, and with a saved run and a present the last doors keep their names in the window */
