@@ -40,70 +40,41 @@
   if (!HEADLESS && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && (HUB || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
-  const save = () => { try { LS && LS.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
-  // Legacy restore fills optional fields and deliberately tolerates unknown fields.
-  // Require just the live phase's rendering dependencies before offering a resume.
-  const known = (table, id) => typeof id === 'string' && Object.hasOwn(table, id);
-  const each = (xs, valid) => Array.isArray(xs) && xs.every(valid);
-  const dieFace = v => Number.isInteger(v) && v >= 1 && v <= 6;
-  const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  const numbers = (v, fields) => fields.every(k => Number.isFinite(v[k]));
-  const enemyKinds = new Set(['atk','multi','atkblock','block','buff','heal','poison','seal']);
-  const maxEnemyHits = Math.max(...Object.values(DD.ENEMIES).flatMap(d => d.pat.filter(p => p[0] === 'multi').map(p => p[2])));
-  function liveIntent(it) {
-    return object(it) && enemyKinds.has(it.t) && Number.isFinite(it.v) && it.v >= 0 &&
-      (it.t !== 'multi' || Number.isInteger(it.n) && it.n >= 1 && it.n <= maxEnemyHits) &&
-      (it.t !== 'atkblock' || Number.isFinite(it.b) && it.b >= 0) &&
-      (it.tactic == null || ['open','shield'].includes(it.tactic));
+  const saveProblems = new Set();
+  function saveStatus(kind, failed) {
+    if (failed) saveProblems.add(kind); else saveProblems.delete(kind);
+    refreshSaveNotice();
   }
-  function playableTurn(s) {
-    const e = s.e, h = s.hand;
-    return object(e) && liveIntent(e.intent) && typeof e.name === 'string' &&
-      Number.isSafeInteger(e.step) && e.step >= 0 && e.hp > 0 && e.maxHp > 0 &&
-      numbers(e,['block','str','poison','weak']) &&
-      numbers(s.p,['block','str','charge','thornsTurn','poison','sealNext']) &&
-      numbers(s,['rerolls','chain','turn','floor','asc','gold','fightHp0']) &&
-      numbers(s.stats,['dmg','turns','kills','gold','bestChain']) &&
-      each(s.path, t => typeof t === 'string') && Array.isArray(s.unlocked) &&
-      s.dice.length > 0 && s.cards.length > 0 &&
-      (s.lastV == null || dieFace(s.lastV)) &&
-      (h == null || object(h) && known(DD.HANDS,h.id) && (h.values == null || each(h.values,dieFace))) &&
-      (s.pw == null || object(s.pw) && numbers(s.pw,['atk','hp','def','heal','rune']));
+  let saveLayoutWatch = null;
+  function reserveSaveNoticeSpace() {
+    const cards = $('cards'), dock = app.querySelector('.actions');
+    if (!cards || !dock || !saveProblems.size) return;
+    // Some compact layouts have a minimum card row larger than the remaining
+    // grid track. Clip the hand to the dock's actual edge and keep it scrollable.
+    const limit = Math.max(0, Math.floor(dock.getBoundingClientRect().top - cards.getBoundingClientRect().top - 3));
+    cards.style.maxHeight = limit + 'px';
   }
-  function completePhase(s) {
-    if (!s || !Number.isSafeInteger(s.seed) || !Number.isFinite(s.p.hp) ||
-        !Number.isFinite(s.p.maxHp) || s.p.maxHp <= 0 ||
-        !each(s.dice, d => d && dieFace(d.v)) ||
-        !each(s.cards, c => c && known(DD.CARDS,c.id) && Number.isFinite(c.lv) && c.lv >= 1) ||
-        !each(s.relics, id => known(DD.RELICS,id)) ||
-        (s.syn != null && !each(s.syn, id => known(DD.SYN,id))) ||
-        (s.e && (!known(DD.ENEMIES,s.e.id) || !Number.isFinite(s.e.hp) || !Number.isFinite(s.e.maxHp)))) return false;
-    const item = o => o && (o.kind === 'card' ? known(DD.CARDS,o.id) : o.kind === 'relic' ? known(DD.RELICS,o.id) : o.kind === 'heal' && Number.isFinite(o.v));
-    if (s.phase === 'turn') return playableTurn(s);
-    if (s.phase === 'boon') return each(s.boons, k => known(DD.BOONS,k)) && s.boons.length > 0;
-    if (s.phase === 'reward') return each(s.rewards, o => item(o) || !!o && (o.kind === 'hand' && known(DD.HANDS,o.id) ||
-      o.kind === 'vigor' && !!s.stage && o.v > 0 && Number.isFinite(o.v) ||
-      o.kind === 'upgrade' && Number.isInteger(o.ci) && !!s.cards[o.ci]));
-    if (s.phase === 'map') return each(s.doors, o => o && known(DD.ROOM_NAMES,o.t) &&
-      (!['fight','elite'].includes(o.t) || known(DD.ENEMIES,o.enemy)));
-    if (s.phase === 'shop') return !!s.shop && each(s.shop.items, o => item(o) || !!o && ['upgrade','remove'].includes(o.kind));
-    if (s.phase === 'event') return !!s.event && known(DD.EVENTS,s.event.id) && (!s.event.roll || dieFace(s.event.roll));
-    return s.phase === 'rest';
-  }
-  function runKind(s) {
-    if (!completePhase(s)) return '';
-    if (s.challenge != null) {
-      const c = s.challenge;
-      return typeof c.spec === 'string' && c.spec.length <= 1024 && Number.isFinite(c.score) &&
-        !!DD.runFor(c.ver, c.spec) ? 'challenge' : '';
+  window.addEventListener('resize', reserveSaveNoticeSpace);
+  function refreshSaveNotice() {
+    let notice = $('storageSaveNotice');
+    if (saveLayoutWatch) { saveLayoutWatch.disconnect(); saveLayoutWatch = null; }
+    const cards = $('cards');
+    if (!saveProblems.size) { if (notice) notice.remove(); if (cards) cards.style.removeProperty('max-height'); return; }
+    const host = app.querySelector('.actions') || app.querySelector('.title') || app;
+    if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); host.prepend(notice); }
+    else if (notice.parentNode !== host) host.prepend(notice);
+    notice.textContent = EN() ? 'Could not save on this device. Keep this tab open; closing it may lose progress.' : '이 기기에 저장하지 못했어요. 닫으면 진행을 잃을 수 있으니 이 창을 열어 두세요.';
+    if (cards && host.classList.contains('actions')) {
+      reserveSaveNoticeSpace();
+      if (window.ResizeObserver) { saveLayoutWatch = new ResizeObserver(reserveSaveNoticeSpace); saveLayoutWatch.observe(host); saveLayoutWatch.observe(app); }
     }
-    if (s.stage) return s.daily || s.weekly ? '' : 'stage';
-    if (s.daily) return !s.weekly && Number.isInteger(s.dayKey) && DD.validDay(s.dayKey) &&
-      DD.daySeed(s.dayKey) === s.seed ? 'daily' : '';
-    if (s.weekly) return Number.isInteger(s.weekKey) && DD.isMonday(s.weekKey) &&
-      DD.hashStr('dd-weekly-' + s.weekKey) === s.seed && DD.weekMut(s.weekKey) === s.mut ? 'weekly' : '';
-    return 'free';
   }
+  const save = () => {
+    let ok = false;
+    try { const raw = JSON.stringify(store); if (LS) { LS.setItem(KEY, raw); ok = LS.getItem(KEY) === raw; } } catch (_) {}
+    saveStatus('profile', !ok); return ok;
+  };
+  const { runKind, validateCheckpoint } = window.DDCHECK;
   const checkpoints = SV.checkpoints(LS, DD.restore, runKind);
   let checkpointOwner = null;
   const savedMode = kind => checkpoints.find(kind)?.state || null;
@@ -111,7 +82,7 @@
   const clearRun = () => checkpoints.clear(checkpointOwner);
   // heroes open from a Daily/Weekly 10-floor run (best floor, a clear; the free 10-floor mode is retired) or from a chapter boss on the stage map
   const HERO_STAGE = { guardian: '1-8', gambler: '2-8', alchemist: '3-8' };
-  const unlocked = id => { const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins) || !!(HERO_STAGE[id] && store.stages[HERO_STAGE[id]]); };
+  const unlocked = id => { if (!Object.hasOwn(DD.HEROES,id)) return false; const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins) || !!(HERO_STAGE[id] && store.stages[HERO_STAGE[id]]); };
   if (!unlocked(store.hero)) store.hero = 'wanderer';
   // ---------- achievements: checked when a run ends; some add a new card to the reward pool ----------
   const ACH = [
@@ -262,7 +233,14 @@
     }
     if (ch) save();
   }
-  const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (e) {} };
+  const persist = () => {
+    if (!S) return;
+    if (S.phase === 'won' || S.phase === 'lost') return clearRun();
+    let ok = false;
+    try { ok = checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (_) {}
+    saveStatus('run', !ok);
+    return ok;
+  };
   let coach = -1; // first-run tutorial step, -1 when off
   const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
@@ -532,7 +510,7 @@
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1); if (D3) { D3.set(store.hero, 1); D3.enter(sc); }
-    drawGift();
+    refreshSaveNotice(); drawGift();
     ADS.home(true); tune();
   }
   // the daily present: runes for coming back, under the big button
@@ -569,6 +547,7 @@
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
+    refreshSaveNotice();
     fx.attach($('stage'), 0);
     sizeStage(); watchStage();
     $('foe').dataset.id = '';
@@ -688,7 +667,7 @@
       foe.className = 'unit foe' + (e.boss ? ' boss' : e.elite ? ' elite' : '');
       if (anim === 'enter') { restart(foe, 'enter'); if (D3) D3.act('foe', 'enter'); }
     }
-    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
+    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}<span class="who">${esc(e.name)}</span>`;
     setBar($('ehp'), e.hp, e.maxHp, e.poison > 0);
     const d = DD.ENEMIES[e.id];
     const traits = Object.keys(DD.TRAITS).filter(k => d[k]).filter(k => !(k === 'enrage' && e.enraged)).map(k => chip('trait', UIC[k] || '', '', DD.TRAITS[k](DD.traitN(S, k)))).join('');
@@ -898,7 +877,7 @@
       if (S.lastV != null && S.dice.some((d, di) => DD.chainFor(S, d.v) && S.cards.some((c, ci) => DD.canPlace(S, di, ci)))) t = '같은 눈이나 다음 눈을 이어 놓으면 연계 효과가 커져요.';
       else if (S.floor === 1 && S.turn <= 2) t = sel < 0 ? '주사위를 눌러 고른 뒤 카드를 누르세요. 끌어다 놓아도 돼요.' : '빛나는 카드에 놓을 수 있어요. 같은 주사위를 한 번 더 누르면 잠가요.';
       else if (sel >= 0) t = '빛나는 카드에 놓거나, 한 번 더 눌러 잠그세요';
-      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = `방금 ${S.lastV}을 놓았어요. ${S.lastV}이나 ${Math.min(6, S.lastV + 1)}을 이어 놓으면 연계로 효과가 커져요.`;
+      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = S.lastV < 6 ? `방금 놓은 눈: ${S.lastV}. 이어서 ${S.lastV} 또는 ${S.lastV + 1} 주사위를 놓으면 연계로 효과가 커져요.` : `방금 놓은 눈: ${S.lastV}. 같은 눈을 이어 놓으면 연계로 효과가 커져요.`;
       const playable = S.dice.some((d, di) => S.cards.some((c, ci) => DD.canPlace(S, di, ci)));
       const canRoll = S.cards.some(c => !c.used) && S.rerolls > 0 && S.dice.some(d => !d.used && !d.lock && !d.seal);
       if (!playable) t = canRoll ? '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.' : '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.';
@@ -961,8 +940,15 @@
     return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(gain)} 회복`,
       d: gain ? `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` : '이미 최대 체력이에요', dis: !gain && alternative };
   }
+  // With every card place taken, a new card throws out one that may have been levelled. It is still offered, but last: a player who
+  // takes the top line each time gets about twice as far when that line is not a swap back to Lv 1.
+  const deckFull = () => S.cards.length >= DD.MAX_SLOTS;
+  function rewardOrder() {
+    const all = S.rewards.map((o, i) => i), swap = i => deckFull() && S.rewards[i].kind === 'card';
+    return all.filter(i => !swap(i)).concat(all.filter(swap));
+  }
   function rewardOpt(o) {
-    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${DD.cardDesc(S, C, 1)}`, vp: V && V.name, vd: V && V.d, advice: buildAdviceText({id:o.id,lv:1,vt:o.vt}) }; }
+    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind] + (deckFull() ? ' · 하나와 바꿔요' : ''), t: C.name, d: `[${DD.COND[C.cond].label}] ${DD.cardDesc(S, C, 1)}`, vp: V && V.name, vd: V && V.d, advice: buildAdviceText({id:o.id,lv:1,vt:o.vt}) }; }
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: DD.itemDesc(S, R) + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(DD.cardDesc(S, C, c.lv)) + ' → ' + I18N.t(DD.cardDesc(S, C, c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
@@ -1046,7 +1032,7 @@
       const advice = S.rewards.map((o,i) => { const r=rewardOpt(o); return r.advice ? `<p><b>${esc(r.t)}</b><br>${esc(r.advice)}</p>` : ''; }).join('');
       return showOv(`<div class="sheet spoils reward-first"><div class="spoils-lead"><span class="spoils-seal" aria-hidden="true">${UIC.trophy}</span><div><small class="plaque">전투 보상</small><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2></div></div><div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>
         <p class="choice-step">${S.stage && S.stage.routes===1 && sc && [2,4,6].includes(DD.stageAt(S.stage.id).n) ? next : (EN()?'Pick one reward before continuing.':'보상 하나를 고르면 계속해요.')}</p>
-        <div class="opts reward-options">${S.rewards.map((o, i) => { const r=rewardOpt(o); delete r.advice; return optHtml('data-rew', i, r); }).join('')}</div>
+        <div class="opts reward-options">${rewardOrder().map(i => { const r=rewardOpt(S.rewards[i]); delete r.advice; return optHtml('data-rew', i, r); }).join('')}</div>
         <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div>
         <details class="reward-details"><summary>${EN()?'Build, coverage & clear details':'내 구성·눈별 활용·클리어 상세'}</summary>${S.rewards.some(o=>o.kind==='card') ? buildProfileHtml() : ''}${advice}${sc ? stageClearHtml(sc) : ''}</details></div>`);
     }
@@ -1183,6 +1169,7 @@
     const raw = DD.serialize(S);
     try {
       if (!checkpoints.write(checkpointOwner, raw)) throw new Error('save verification failed');
+      saveStatus('run', false);
     } catch (_) {
       const notice = $('lobbySaveNotice');
       if (notice) notice.textContent = EN() ? 'Could not save. Your expedition is still open here.' : '저장하지 못했어요. 원정은 이 화면에 그대로 있어요.';
@@ -1201,7 +1188,7 @@
       ${inRun && mode === 'play' ? `<details class="reward-details deck-details"><summary>${EN() ? 'Card effects and requirements' : '카드 효과와 조건'}</summary>${S.cards.map(c => { const C=DD.CARDS[c.id], V=c.vt && DD.VARIANTS[c.vt]; return `<p><b>${esc(I18N.t(C.name))}</b> · ${esc(I18N.t(DD.COND[C.cond].label))}<br>${esc(I18N.t(DD.cardDesc(S, C, c.lv)))}${V ? ` · ${esc(I18N.t(V.d))}` : ''}</p>`; }).join('')}</details>` : ''}
       <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${live3() ? '' : tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
-      ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
+      ${inRun ? `<p class="saveinfo">${saveProblems.size ? (EN() ? 'Autosave failed. Keep this tab open until saving recovers.' : '자동 저장하지 못했어요. 이 창을 열어 두세요.') : '진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.'}</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
       ${CGM ? '' : '<p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>'}
       ${inRun ? '' : '<div class="pause-resume end"><button class="btn pri" id="closeMenu">닫기</button></div>'}</div>`;
@@ -1525,7 +1512,14 @@
     return null; // ascension opened only from the retired free 10-floor mode, so it is no longer a goal
   }
   // ---------- backup: the same JSON format as the games box backup ----------
-  function backupText() { return SV.makeBackup(k => { try { return LS && LS.getItem(k); } catch (e) { return null; } }); }
+  function backupText() {
+    if (!LS) throw new Error('storage-unavailable');
+    return SV.makeBackup(k => LS.getItem(k));
+  }
+  function backupExportError() {
+    backup.msg = EN() ? 'Could not create a restorable backup. The save is too large or storage is unavailable. Nothing was changed; keep this tab open.' : '복원 가능한 백업을 만들지 못했어요. 저장 크기나 기기 저장소를 확인해 주세요. 데이터는 바꾸지 않았으니 이 창을 열어 두세요.';
+    renderOverlay();
+  }
   function backupHtml() {
     const b = backup;
     if (b.view === 'paste') return `<div class="sheet"><h2>글자로 불러오기</h2><p>복사해 둔 백업 글자를 아래에 붙여 넣으세요. 작은 게임 상자의 전체 백업도 돼요.</p>
@@ -1533,8 +1527,9 @@
       <div class="row2"><button class="btn" id="bkBack">뒤로</button><button class="btn pri" id="bkRead">확인</button></div></div>`;
     if (b.view === 'confirm') {
       const d = b.preview;
-      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2><p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>
-        <div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
+      const scope = b.hasProfile ? '' : (EN() ? 'Only the supplied saved runs will be restored. Existing records and other saved runs stay unchanged.' : '\uC774 \uBC31\uC5C5\uC5D0 \uC788\uB294 \uD310\uB9CC \uBCF5\uC6D0\uD574\uC694. \uAE30\uC874 \uAE30\uB85D\uACFC \uB2E4\uB978 \uD310\uC740 \uADF8\uB300\uB85C \uB0A8\uC544\uC694.');
+      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2>${scope ? '' : '<p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>'}
+        ${scope ? '<p class="bk-scope">' + scope + '</p>' : ''}<div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
         <p class="saveinfo">${b.when ? '백업한 때: ' + esc(b.when) + ' · ' : ''}업적 ${Object.keys(d.ach || {}).length}개${b.hasRun ? ' · 진행 중인 판 포함' : ''}</p>
         <div class="row2"><button class="btn" id="bkBack">취소</button><button class="btn pri" id="bkApply">바꾸기</button></div></div>`;
     }
@@ -1546,34 +1541,40 @@
   }
   const BK_ERR = { json: '백업 글자를 읽지 못했어요. 처음부터 끝까지 다 복사됐는지 확인해 주세요.', shape: '주사위 던전이나 작은 게임 상자의 백업이 아니에요.', value: '백업 안의 내용이 망가져 있어요.', empty: '이 백업에는 주사위 던전 기록이 없어요.' };
   function readBackupText(text) {
-    const r = SV.readBackup(text);
+    const r = SV.readBackup(text, validateCheckpoint);
     if (!r.ok) { backup.msg = BK_ERR[r.err] || BK_ERR.json; return renderOverlay(); }
-    const d = r.entries[KEY] ? JSON.parse(r.entries[KEY]) : SV.defaults();
+    let snapshot;
+    try { snapshot = Object.fromEntries(SV.BACKUP_KEYS.map(k => [k, LS.getItem(k)])); }
+    catch (_) { backup.msg = BK_ERR.value; return renderOverlay(); }
+    const d = r.entries[KEY] ? SV.mergeProfile(snapshot[KEY], r.entries[KEY]) : SV.migrate(store);
+    if (!d) { backup.msg = BK_ERR.value; return renderOverlay(); }
     const when = r.createdAt && !isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toLocaleString(EN() ? 'en-US' : 'ko-KR') : '';
-    backup = { view: 'confirm', entries: r.entries, preview: d, when, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
+    backup = { view: 'confirm', entries: r.entries, preview: d, snapshot, when, hasProfile: r.entries[KEY] != null, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
     renderOverlay();
   }
   function applyBackup() {
-    const e = backup.entries;
-    try {
-      if (e[KEY] != null) LS.setItem(KEY, e[KEY]);
-      SV.SAVE_KEYS.forEach(k => {
-        if (k === KEY) return;
-        if (e[k] != null) LS.setItem(k, e[k]);
-        // Older backups cannot contain challenge slots; don't erase them by omission.
-        else if (k === SV.RUN_KEY || k === SV.MAP_KEY) LS.removeItem(k);
-      });
-    } catch (err) { backup = { view: 'menu', msg: '이 브라우저에 저장하지 못했어요. 개인 정보 보호 모드인지 확인해 주세요.' }; return renderOverlay(); }
-    const d = SV.migrate(e[KEY] != null ? e[KEY] : null);
-    Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
-    if (!unlocked(store.hero)) store.hero = 'wanderer';
-    save(); applySkin();
+    const e = { ...backup.entries };
+    if (e[KEY] != null) {
+      const profile = SV.mergeProfile(backup.snapshot[KEY], e[KEY]);
+      if (!profile) { backup = { view: 'menu', msg: BK_ERR.value }; return renderOverlay(); }
+      e[KEY] = JSON.stringify(profile);
+    }
+    if (!SV.applyBackupEntries(LS, e, backup.snapshot)) { backup = { view: 'menu', msg: EN() ? 'Your save changed or could not be fully stored. Check your records, then reopen the backup and try again.' : '기록이 바뀌었거나 저장하지 못했어요. 백업을 다시 열어 시도해 주세요.' }; return renderOverlay(); }
+    // Checkpoint-only backups carry no replacement profile. Keep both the
+    // in-memory record and its exact stored bytes in that case.
+    if (e[KEY] != null) {
+      const d = SV.migrate(e[KEY]);
+      Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
+      if (!unlocked(store.hero)) store.hero = 'wanderer';
+      save(); applySkin();
+    }
     backup = null; menu = false; checkpointOwner = null; S = null; mode = 'title'; renderOverlay(); buildTitle();
     updateHintTitle('기록을 불러왔어요');
   }
   function updateHintTitle(msg) { const f = app.querySelector('.foot'); if (f) f.insertAdjacentHTML('afterbegin', `<b class="bkok">${esc(msg)}</b><br>`); }
   function bkDownload() {
-    const text = backupText(), d = new Date();
+    let text; try { text = backupText(); } catch (_) { return backupExportError(); }
+    const d = new Date();
     const name = `dice-dungeon-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
     try {
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -1584,7 +1585,7 @@
     renderOverlay();
   }
   async function bkCopy() {
-    const text = backupText();
+    let text; try { text = backupText(); } catch (_) { return backupExportError(); }
     try { await navigator.clipboard.writeText(text); backup.msg = '복사했어요. 메모나 메일에 붙여 넣어 두세요.'; return renderOverlay(); } catch (e) {}
     backup.msg = ''; renderOverlay();
     const sh = ov.querySelector('.sheet'); const ta = document.createElement('textarea'); ta.className = 'sharebox'; ta.readOnly = true; ta.value = text; ta.setAttribute('aria-label', '백업 글자');
@@ -2472,7 +2473,7 @@
     if (mode === 'boon' && /^[1-3]$/.test(k)) return pickBoon(+k - 1);
     if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return primaryStart(); }
     if (mode === 'over' && (k === 'enter' || k === 'r')) return again();
-    if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(+k - 1);
+    if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(rewardOrder()[+k - 1]);   // the numbers follow the lines on the screen
     if (mode === 'map' && /^[1-2]$/.test(k)) { if (DD.chooseDoor(S, +k - 1)) afterRoom(); return; }
     if (mode !== 'play') return;
     if (/^[1-6]$/.test(k)) return selectDie(+k - 1);

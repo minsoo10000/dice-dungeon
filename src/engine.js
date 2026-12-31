@@ -754,12 +754,12 @@
       opts: s => [{ t: '굴린다 · 1~2 체력 −8, 3~4 골드 +40, 5~6 유물', ok: true }, { t: '지나간다', ok: true }],
       pick: (s, i) => {
         if (i !== 0) return '주사위를 두고 지나갔어요.';
-        const r = 1 + s.rng.int(6); s.event.roll = r;
-        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}이 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
-        if (r <= 4) { gainGold(s, 40); return `${r}이 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
+        const r = 1 + s.rng.int(6), IGA = ['', '이', '가', '이', '가', '가', '이']; s.event.roll = r;   // 1이, 2가, 3이 …
+        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}${IGA[r]} 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
+        if (r <= 4) { gainGold(s, 40); return `${r}${IGA[r]} 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
         const rp = Object.keys(RELICS).filter(x => !s.relics.includes(x));
-        if (!rp.length) { gainGold(s, 60); return `${r}이 나왔어요. 골드 60을 얻었어요.`; }
-        const id = s.rng.pick(rp); addRelic(s, id); return `${r}이 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
+        if (!rp.length) { gainGold(s, 60); return `${r}${IGA[r]} 나왔어요. 골드 60을 얻었어요.`; }
+        const id = s.rng.pick(rp); addRelic(s, id); return `${r}${IGA[r]} 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
       } },
     altar: { name: '피의 제단', text: '붉은 제단이 조용히 맥박처럼 빛나요.',
       opts: s => [{ t: '체력 7을 바쳐 카드 둘을 강화', ok: s.p.hp > 7 && altarHasTwoUpgrades(s) }, { t: '지나간다', ok: true }],
@@ -871,7 +871,12 @@
     try {
       const o = typeof json === 'string' ? JSON.parse(json) : json;
       if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
-      if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk)) return null; // a single-stage try from round 7
+      // These values cannot be reconstructed from a seed or a later phase. Never
+      // turn an incomplete checkpoint into a different deterministic expedition.
+      if (!Number.isInteger(o.rngState) || o.rngState < 0 || o.rngState > 0xffffffff) return null;
+      if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk ||
+          !Number.isInteger(o.stage.i) || o.stage.i < 0 || o.stage.i >= stageAt(o.stage.id).fights.length ||
+          !o.pw || ['atk','hp','def','heal','rune'].some(k => !Number.isFinite(o.pw[k])))) return null; // a single-stage try from round 7
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
       if (s.stage && s.stage.routes !== undefined && (s.stage.routes !== 1 || (s.stage.route != null && s.stage.route !== 0 && s.stage.route !== 1))) return null;
       if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;

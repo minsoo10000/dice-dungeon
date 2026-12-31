@@ -27,7 +27,7 @@ window.DD_ADS = { client: '', slots: { home: '', result: '' }, h5: false, test: 
 /* Repeated taps are game input, not browser double-tap zoom. Keep pan and pinch zoom available; drag boards retain their own touch-action. */
 html { touch-action: manipulation; }
 :where(body, body *) { touch-action: manipulation; }
-:root{--bg0:#0b0810;--bg1:#151019;--stone:#211a29;--stone2:#2d2436;--line:#43374f;--ink:#f4ead6;--mute:#a698b3;--gold:#ffd36b;--gold2:#e8a33a;--torch:#ffae42;--atk:#ff5b4f;--def:#4db3ff;--heal:#46e08f;--util:#ffc94a;--psn:#9fe23a;--wk:#8fd8ff;--disp:'Black Han Sans','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+:root{--bg0:#0b0810;--bg1:#151019;--stone:#211a29;--stone2:#2d2436;--line:#43374f;--ink:#f4ead6;--mute:#b4a7c0;--gold:#ffd36b;--gold2:#e8a33a;--torch:#ffae42;--atk:#ff5b4f;--def:#4db3ff;--heal:#46e08f;--util:#ffc94a;--psn:#9fe23a;--wk:#8fd8ff;--disp:'Black Han Sans','Apple SD Gothic Neo','Noto Sans KR',sans-serif;
   --wall:#222b26;--wall2:#2b362f;--mortar:#121814;--floor1:#1c2219;--floor2:#0f130d;--glow:#ffb347;--mist:#6fbf73;--arch:#060805}
 .z2{--wall:#232238;--wall2:#2c2b45;--mortar:#12111e;--floor1:#1b1a2b;--floor2:#0d0c17;--glow:#9fb6ff;--mist:#8a7fff;--arch:#05040b}
 .z3{--wall:#3a1d17;--wall2:#4a241b;--mortar:#1c0c09;--floor1:#2a130d;--floor2:#140806;--glow:#ff7a2f;--mist:#ff5a2a;--arch:#120402}
@@ -136,8 +136,9 @@ svg{display:block}
 .plate{flex:1;display:flex;flex-direction:column;gap:3px}
 .plate.r{align-items:flex-end;text-align:right}
 .pname{font-size:12.5px;font-weight:700;display:flex;gap:5px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.pname .tier{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffd36b;color:#2a1a08}
+.pname .tier{flex:none;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:#ffd36b;color:#2a1a08}
 .pname .tier.boss{background:#ff5b4f;color:#fff}
+.pname .who{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .hp{position:relative;width:100%;height:14px;border-radius:8px;background:#0a070d;border:1px solid #00000090;box-shadow:inset 0 1px 3px #000,0 0 0 1px #ffffff14;overflow:hidden}
 .hp i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
 .hp .lag{background:#fff6d8;transition:width .45s .35s}
@@ -249,7 +250,7 @@ svg{display:block}
 .btn{flex:1;min-height:50px;padding:12px 14px;border-radius:14px;font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(180deg,#352a40,#231b2b);border:1px solid #00000090;box-shadow:inset 0 1px 0 #ffffff1e,0 3px 0 #000a;color:var(--ink);transition:transform .08s,filter .15s,opacity .2s}
 .btn svg{width:18px;height:18px}
 .btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff1e,0 1px 0 #000a}
-.btn.pri{background:linear-gradient(180deg,#ffd77a,#e89a2e 55%,#b8661a);color:#2a1606;text-shadow:0 1px 0 #ffffff60;box-shadow:inset 0 1px 0 #fff9,0 3px 0 #6a3a0a,0 0 18px #ffae4240}
+.btn.pri{background:linear-gradient(180deg,#ffd77a,#eba23a 55%,#cf8129);color:#2a1606;text-shadow:0 1px 0 #ffffff60;box-shadow:inset 0 1px 0 #fff9,0 3px 0 #6a3a0a,0 0 18px #ffae4240}
 .btn:disabled{opacity:.38;filter:grayscale(.6)}
 .btn .cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;font-size:12px;background:#0006;padding:0 5px}
 .btn.pri .cnt{background:#5a2a0644;color:#2a1606}
@@ -334,7 +335,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .ascsel{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;font-size:14px;color:var(--mute)}
 .ascsel b{color:var(--ink);font-family:var(--disp);font-weight:400;font-size:18px}
 .ascsel button{width:40px;height:40px;border-radius:12px;background:#2d2436;border:1px solid var(--line);font-size:18px;font-weight:800}
-.foot{margin-top:12px;font-size:11.5px;color:#6f6380}
+.foot{margin-top:12px;font-size:12px;color:#a99bbd}.foot a,.saveinfo a{display:inline-block;padding:8px 4px}
 
 .over-ic{width:86px;height:86px;margin:0 auto 6px;color:var(--gold)}
 .over-ic svg{width:100%;height:100%;filter:drop-shadow(0 0 14px #ffb34788)}
@@ -376,7 +377,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .btn.danger{color:#ffb0a8;border-color:#5a1a14}
 #coach{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);z-index:9;width:min(calc(100% - 22px),370px);padding:8px 12px 6px;border-radius:16px;background:linear-gradient(180deg,#fff3d0,#f2d9a0);color:#2a1606;box-shadow:0 10px 30px #000c,0 0 0 2px #ffae42;pointer-events:none}
 #coach p{margin:2px 0 4px;font-size:13px;line-height:1.35;font-weight:700}
-#coach .cstep{font-size:11px;font-weight:800;color:#8a5a1a}
+#coach .cstep{font-size:11.5px;font-weight:800;color:#744609}
 #coach .crow{display:flex;justify-content:flex-end;gap:8px}
 #coach button{pointer-events:auto;min-height:36px;padding:0 14px;border-radius:10px;font-weight:800;font-size:13.5px;color:#6a4a2a;background:#0000}
 #coach button.cn{background:#2a1606;color:#ffd36b}
@@ -388,7 +389,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .foot a,.saveinfo a{color:inherit;text-decoration:underline}
 .adunit{max-width:540px;margin:6px auto calc(env(safe-area-inset-bottom) + 14px);padding:0 10px;text-align:center}
 .adunit[hidden]{display:none}
-.adunit small{display:block;font-size:10px;letter-spacing:.5px;color:#6f6380;margin-bottom:4px}
+.adunit small{display:block;font-size:10px;letter-spacing:.5px;color:#a99bbd;margin-bottom:4px}
 .adfake-box{display:flex;align-items:center;justify-content:center;min-height:100px;border:1.5px dashed #5a4b6a;border-radius:12px;color:#8a7c99;font-size:12.5px;background:#ffffff06}
 .adfake{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:#000e;padding:20px}
 .adfake-b{width:100%;max-width:360px;padding:24px 18px;border-radius:18px;border:1.5px dashed #6a5a7a;text-align:center;display:flex;flex-direction:column;gap:10px;color:var(--mute)}
@@ -397,7 +398,9 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 /* v4: achievements */
 .unlock.ach{background:#1d1630;border-color:#b993ff66}.unlock.ach svg,.unlock.ach b{color:#cdb4ff}
 .achs{display:flex;flex-direction:column;gap:6px;margin-top:12px;max-height:52vh;overflow:auto;text-align:left}
-.achr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#15121f;border:1px solid #ffffff14;opacity:.62}
+/* 목록이 둘 이상인 도감은 창 하나만 넘긴다. 목록마다 따로 넘기면 어디가 움직일지 알 수 없다. */
+.sheet:has(.achs~.achs) .achs{max-height:none;overflow:visible}
+.achr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#15121f;border:1px solid #ffffff14;opacity:.8}
 .achr.on{opacity:1;background:#2a1f0c;border-color:#ffd36b55}
 .achr i{flex:none;width:22px;height:22px;color:var(--mute,#9a92b0)}.achr.on i{color:var(--gold)}.achr i svg{width:22px;height:22px}
 .achr b{display:block;font-size:14px;color:var(--ink)}.achr small{display:block;font-size:12px;color:#b9b2cc;line-height:1.35}
@@ -502,16 +505,16 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 @media (max-height:700px){.urow{padding:6px 9px}.hlv{padding:7px 10px 8px}}
 .card .lv.big{font:700 10px/1 var(--ui,inherit);color:var(--gold);margin-left:4px;letter-spacing:0}
 /* round 10: dice hands, the score reveal, relic slots and pairs */
-.handb{position:absolute;left:10px;top:-11px;z-index:3;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#eaf6ff;background:linear-gradient(180deg,#3f6fd6,#284a9e);padding:2px 9px 3px;border-radius:10px;border:1.5px solid #142a5c;box-shadow:0 3px 8px #000a;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
+.handb{position:absolute;left:10px;top:-11px;z-index:3;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#f2f9ff;background:linear-gradient(180deg,#3560bd,#24438f);padding:2px 9px 3px;border-radius:10px;border:1.5px solid #142a5c;box-shadow:0 3px 8px #000a;transform:scale(0);transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
 .handb svg{width:14px;height:14px}
-.handb small{font:700 10px/1 var(--ui,inherit);opacity:.85}
-.handb span{font:700 11px/1 var(--ui,inherit);opacity:.95}
-.handb span em{font-style:normal;color:#9fe0ff}
+.handb small{font:700 11px/1 var(--ui,inherit)}
+.handb span{font:700 11px/1 var(--ui,inherit)}
+.handb span em{font-style:normal;color:#c9edff}
 .handb.on{transform:scale(1)}
 .handb.h-none{background:linear-gradient(180deg,#4a4458,#332e40);border-color:#1c1826;color:#cfc8de}
 .handb.set{box-shadow:0 0 0 2px #ffd36b,0 3px 8px #000a}
-.handb.h-three,.handb.h-run4,.handb.h-full{background:linear-gradient(180deg,#9b4fe0,#6a2fae);border-color:#3a1466}
-.handb.h-run5,.handb.h-four,.handb.h-five{background:linear-gradient(180deg,#ff7a3a,#d6402a);border-color:#6a1a0e}
+.handb.h-three,.handb.h-run4,.handb.h-full{background:linear-gradient(180deg,#8443c6,#5f2a9e);border-color:#3a1466}
+.handb.h-run5,.handb.h-four,.handb.h-five{background:linear-gradient(180deg,#c4491d,#a93019);border-color:#6a1a0e}
 .handb.bump{animation:bump .35s}
 .score{position:absolute;left:50%;top:-46px;z-index:5;display:flex;align-items:center;gap:6px;transform:translate(-50%,6px) scale(.8);opacity:0;pointer-events:none;transition:opacity .15s,transform .2s;font-family:var(--disp)}
 .score.on{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -558,7 +561,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .btn.play svg{width:30px;height:30px;flex:none}
 .btn.play span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
 .btn.play b{font-family:var(--disp);font-weight:400;font-size:26px}
-.btn.play small{font-size:12.5px;font-weight:800;opacity:.8}
+.btn.play small{font-size:12.5px;font-weight:800}
 .btn.play:active{transform:translateY(3px);box-shadow:0 2px 0 #b4521a}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
 .t2 .heroes{grid-template-columns:repeat(4,56px);justify-content:center;gap:10px;margin-top:14px}
@@ -571,7 +574,7 @@ kbd{font-size:11px;background:#2d2436;border:1px solid var(--line);border-radius
 .tic{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;color:var(--ink);padding:2px 0}
 .tic .ti{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#4a3a52,#2a2032);border:1.5px solid #ffffff18;box-shadow:0 3px 0 #120c16;transition:transform .12s}
 .tic .ti svg{width:25px;height:25px}
-.tic .ti em{position:absolute;top:-6px;right:-10px;padding:1px 6px;border-radius:999px;background:#ffcf5a;color:#3a1a06;font-style:normal;font-size:10.5px;font-weight:900;white-space:nowrap}
+.tic .ti em{position:absolute;top:-6px;right:-10px;padding:1px 6px;border-radius:999px;background:#ffcf5a;color:#3a1a06;font-style:normal;font-size:11px;font-weight:900;white-space:nowrap}
 .tic{border-radius:12px}
 .tic .tl{font-size:11.5px;font-weight:800;color:#d8cde6}
 .tic:active .ti{transform:scale(.92)}
@@ -727,7 +730,7 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .battle-readout p{min-width:0;margin:0;color:#ffe3aa;font-weight:700;overflow-wrap:anywhere}
 .turn-forecast{flex-basis:100%;font:600 11px/1.45 system-ui;color:#edc9a9;border-top:1px solid #b3966a35;padding-top:3px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .turn-forecast[hidden]{display:none}.turn-forecast.danger{color:#ffaaa5}.turn-forecast.safe{color:#bce8ca}
-.tic .repeat-goal{display:block;color:#dfc494;font:600 10px/1.25 system-ui;max-width:100%;overflow-wrap:anywhere}
+.tic .repeat-goal{display:block;color:#dfc494;font:600 11px/1.25 system-ui;max-width:100%;overflow-wrap:anywhere}
 .checkpoint-warning{margin:7px 0 0;padding:6px 8px;border-left:2px solid #e4b766;color:#fff0c6;font:600 12px/1.4 system-ui}
 .hint{margin-top:4px;color:#c5b6c2}
 .cards:not(.pick)> .card{background:
@@ -764,7 +767,7 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .title .menu .btn.play{border:1px solid #ffe4ac;border-radius:12px;background:linear-gradient(165deg,#ffe5ad,#dfaa61 68%,#c78a45);
   box-shadow:inset 0 0 0 3px #80502f66,0 4px 0 #7d462b,0 10px 18px #07030a8c;animation:none}
 .title .menu .btn.play:active{box-shadow:inset 0 0 0 3px #80502f66,0 1px 0 #7d462b,0 4px 10px #07030aa8}
-.btn.play .save-label{font-size:10px;text-transform:uppercase;letter-spacing:.11em;margin-bottom:3px}
+.btn.play .save-label{font-size:11px;text-transform:uppercase;letter-spacing:.11em;margin-bottom:3px}
 .t2 .tic .ti{border-radius:13px;border-color:#b49a764d;background:radial-gradient(circle at 28% 18%,#473640,#241b25 83%);
   box-shadow:inset 0 0 0 2px #c1936933,0 3px 0 #120c16}
 .spoils,.dossier{background:radial-gradient(ellipse at 50% -16%,#49352d,#201720 52%,#17131c 90%);
@@ -798,7 +801,7 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 .checkpoint-mark{width:42px;height:48px;flex:none;color:#e8c08a;display:grid;place-items:center;border-right:1px solid #ab8b5255;padding-right:10px}
 .checkpoint-mark svg{width:32px;height:32px}.checkpoint-main{min-width:0;flex:1;display:grid;gap:6px}.checkpoint-main small{font-size:10px;letter-spacing:1.6px;color:#d6bb92}.checkpoint-main strong{font-size:15px;line-height:1.35;color:#fff1d6;overflow-wrap:anywhere}.checkpoint-main span{font-size:11px;color:#d9cbb9;line-height:1.4}.checkpoint-hp{height:4px;background:#100e15;border-radius:2px;overflow:hidden}.checkpoint-hp i{display:block;height:100%;background:linear-gradient(90deg,#68966e,#c4db92)}
 .pause-dossier{display:grid;gap:8px;border-block:1px solid #d4b87e55;background:#19141d;padding:18px;margin:12px 0;text-align:center}.pause-dossier b{font-size:18px;color:#ffe4b1}.pause-dossier span{font-size:15px;color:#f5ebd9}.pause-dossier small{font-size:12px;color:#d3c3ad}.lobby-save{width:100%;display:grid;gap:5px;border:1px solid #bfaa7a;background:linear-gradient(#514936,#2c2928);color:#fff1cc}.lobby-save small{font-size:11px;font-weight:400;line-height:1.4}.screen-mode{width:100%;margin-bottom:12px;min-height:44px}#lobbySaveNotice:empty{display:none}#lobbySaveNotice{color:#ffd8ad;font-size:13px;line-height:1.5}
-@media(min-width:1000px){
+@media(min-width:1000px) and (orientation:landscape){
   #app:has(.title){max-width:1160px;width:calc(100% - 48px);margin:auto}
   .title.t2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);align-items:stretch;gap:24px;padding:24px 0;min-height:min(760px,calc(100dvh - 18px))}
   .title.t2:has(>.gamebox-back-row){grid-template-rows:auto 1fr;row-gap:12px;padding-block:12px}
@@ -869,7 +872,7 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
 
 /* The expedition is a stage-and-hand composition on a PC, not a stretched phone column. */
 .chapter-dais{pointer-events:none}.stage .unit .shadow{background:radial-gradient(ellipse,#020307 14%,#020307a8 44%,transparent 72%);filter:none}
-@media(min-width:1000px) and (min-height:620px){
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape){
   #app:has(>.stage){max-width:1180px;width:calc(100% - 56px);display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-template-rows:44px auto auto auto auto 1fr auto;column-gap:28px;align-content:start;min-height:100dvh;padding-top:18px;padding-bottom:18px}
   #app>.top{grid-column:1/-1;grid-row:1;margin-bottom:0}
   #app>.stage{grid-column:1;grid-row:2/8;align-self:stretch;min-height:min(560px,80dvh);max-height:none;margin-top:12px;background:#080a0b}
@@ -922,7 +925,7 @@ a.gamebox-back:hover{background:#2c333d;border-color:#84909f}
 a.gamebox-back:focus-visible{outline:2px solid #b6e4ff;outline-offset:3px}
 
 /* Tactical cues remain in flow, never over the dice hit area. */
-.handb.on{position:relative;top:auto;left:auto;max-width:100%;width:fit-content;flex-wrap:wrap;margin:-4px 0 6px}.handb .hand-state{font:700 10px/1.4 system-ui;letter-spacing:.02em}.handb .hand-source{flex-basis:100%;font:600 11px/1.4 system-ui;color:#e6e2df}.boss-tactic{display:block;max-width:250px;padding:5px 8px;margin:0 0 6px;border:1px solid #c6a86b;border-radius:8px;background:#201926;color:#fff0c7;font:600 11px/1.45 system-ui;text-align:center}
+.handb.on{position:relative;top:auto;left:auto;max-width:100%;width:fit-content;flex-wrap:wrap;margin:-4px 0 6px}.handb .hand-state{font:700 11px/1.4 system-ui;letter-spacing:.02em}.handb .hand-source{flex-basis:100%;font:600 11px/1.4 system-ui;color:#e6e2df}.boss-tactic{display:block;max-width:250px;padding:5px 8px;margin:0 0 6px;border:1px solid #c6a86b;border-radius:8px;background:#201926;color:#fff0c7;font:600 11px/1.45 system-ui;text-align:center}
 
 /* Detail pass: scrollable controls never cover the card they are confirming. */
 #app>.actions{position:relative;bottom:auto}
@@ -984,8 +987,10 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 .reward-first .row2{margin-top:10px}
 .reward-details{margin-top:12px;border-top:1px solid #b9915f55;padding-top:10px;color:var(--mute);font-size:13px}
 .reward-details summary{cursor:pointer;min-height:36px;padding:5px 0;color:var(--gold)}
+.reward-details summary{display:flex;align-items:center;gap:8px;min-height:44px;list-style:none}.reward-details summary::-webkit-details-marker{display:none}
+.reward-details summary::after{content:"";width:7px;height:7px;margin-top:-3px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.reward-details[open] summary::after{margin-top:3px;transform:rotate(225deg)}
 .reward-details[open]{padding-bottom:12px}
-.die-controls{display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding-top:4px;font-size:11px;color:var(--mute)}
+.die-controls{display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding-top:4px;font-size:11px;color:#dbe6dc}
 .die-controls button{border:1px solid #b9915f88;border-radius:8px;background:#211a29;color:var(--ink);padding:5px 7px;min-height:30px;font-size:11px}
 .die-controls button:disabled{opacity:.4}
 .die-controls [hidden]{display:none!important}
@@ -1070,7 +1075,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.cards:has(>.card:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
   #app>.cards:has(>.card:nth-child(5)) .card .ci{display:none}
 }
-@media(min-width:1000px) and (min-height:620px) and (max-height:850px){
+@media(min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:850px){
   #app>.cards>.card{min-height:92px;padding:9px}
 }
 @media (max-width:360px) and (max-height:620px) and (orientation:portrait){
@@ -1119,7 +1124,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.cards .card .cd{min-height:0}
   #app>.relics .rslot{width:20px;height:20px}
 }
-@media (min-width:1000px) and (min-height:620px) and (max-height:850px){
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:850px){
   #app>.cards:has(>.card:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   #app>.cards:has(>.card:nth-child(5)) .card{gap:6px;padding:7px}
   #app>.cards:has(>.card:nth-child(5)) .card .ci{width:28px;height:28px}
@@ -1368,9 +1373,9 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app>.cards{grid-area:5/2/6/3;overflow:auto;align-content:start}#app>.actions{grid-area:6/2/7/3;margin-top:2px}
   #app>.hint:not(.hot){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #app>.hint.hot{position:absolute;left:18px;bottom:64px;width:auto;max-width:42%;z-index:10;padding:5px 9px;border-radius:7px;background:#18111df5;border:1px solid #97794d}
-  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:21%}
+  #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit,#app>.stage .unit.foe.boss,#app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:21%}
   #app>.stage .unit.hero{left:5%;width:min(36%,calc(var(--sh,200px)*.44))}
-  #app>.stage .unit.foe{right:4%;width:min(42%,calc(var(--sh,200px)*.52))}#app>.stage .unit.foe.boss{width:min(48%,calc(var(--sh,200px)*.6))}
+  #app>.stage .unit.foe{right:4%;width:min(42%,calc(var(--sh,200px)*.52))}#app>.stage .unit.foe.boss{right:3%;width:min(48%,calc(var(--sh,200px)*.6))}
   #app>.stage .plates{bottom:6px;left:8px;right:8px}#app>.stage .plates .pname{font-size:13px}#app>.stage .intent{transform:none}
   #app:has(.title){max-width:none;width:100%;padding:6px 14px}
   .title.t2{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,1fr);gap:4px 16px;align-items:stretch;min-height:0;height:calc(100dvh - 12px);padding:0}
@@ -1388,7 +1393,7 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
   #app:has(>.stage)>.tray .die-controls{position:absolute;right:8px;top:4px;width:auto;z-index:4;padding:0}#app:has(>.stage)>.tray .die-controls button{min-height:28px;padding:2px 7px}
   #app>.tray{position:relative}#app>.cards{gap:4px}#app>.cards>.card{min-height:48px}#app>.actions>.btn{min-height:42px;padding:6px}
 }
-@media (min-width:1000px) and (min-height:620px) and (max-height:850px){
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:850px){
   /* long English card texts scroll inside the hand instead of pushing the buttons below the window */
   #app:has(>.stage){height:100dvh;min-height:0;grid-template-rows:44px auto auto auto auto minmax(0,1fr) auto}
   /* stretch, not start: only a hand that is as tall as its row scrolls; with align-self:start six cards grew past the row
@@ -1426,7 +1431,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 #intentW{position:absolute;inset:0;z-index:8;pointer-events:none}#intentW>*{pointer-events:auto}
 .stage .intent small{color:#efe3d2}
 /* the helper that places the rest: a button, not a dark lump on the felt */
-.die-controls #autoPlace{border:1px solid #e7c583;border-radius:12px;color:#fff0cc;font-weight:700;background:linear-gradient(180deg,#4d7a63,#2c5142);box-shadow:inset 0 1px 0 #ffffff33,0 2px 0 #12241c}
+.die-controls #autoPlace{border:1px solid #e7c583;border-radius:12px;color:#fff0cc;font-weight:700;background:linear-gradient(180deg,#436c57,#2c5142);box-shadow:inset 0 1px 0 #ffffff33,0 2px 0 #12241c}
 .die-controls #autoPlace.on{background:linear-gradient(180deg,#8a5a34,#5c3820)}
 /* doors show who waits behind them */
 .door .di.who{width:112px;height:104px;border-radius:0;margin:-4px 0 -2px;background:radial-gradient(ellipse at 50% 62%,#ffcf8a3d,transparent 68%)}
@@ -1487,7 +1492,7 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 }
 .nb{white-space:nowrap}
 /* a computer window has the height for a hand that can be read from a chair */
-@media (min-width:1000px) and (min-height:720px){
+@media (min-width:1000px) and (min-height:720px) and (orientation:landscape){
   #app>.cards{grid-auto-rows:minmax(104px,auto)}
   #app>.cards .card .nm{font-size:16px}#app>.cards .card .ds,#app>.cards .card .vd{font-size:13.5px;line-height:1.35}
   #app>.cards:has(>.card:nth-child(5)) .card{padding:10px 9px}#app>.cards:has(>.card:nth-child(5)) .card .nm{font-size:15px}
@@ -1572,21 +1577,31 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
   .title.t2 .foot{margin-top:4px}.title.t2 .checkpoint{padding:6px;margin-block:4px}
 }
 @media (max-height:400px) and (orientation:landscape) and (min-width:500px) and (max-width:699px),(max-height:339px) and (orientation:landscape) and (min-width:700px){#app:has(>.stage){grid-template-rows:44px 46px minmax(48px,auto) auto auto 1fr}}
+/* in the same low windows the picture takes the height the left side has over, instead of a strip above an empty corner */
+@media (max-height:400px) and (orientation:landscape) and (min-width:500px) and (max-width:699px),(max-height:339px) and (orientation:landscape) and (min-width:700px){
+  #app:has(>.stage){--low-stage:clamp(82px,calc(100dvh - 195px),190px)}
+  #app>.stage{height:var(--low-stage)}#app>.tray .die-controls{top:calc(var(--low-stage) + 46px)}
+  #app>.stage .unit.hero{left:7%}
+}
 /* an opened foldable: the whole hand and the way on in one window */
-@media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){
+@media (orientation:portrait) and (min-width:601px) and (min-height:600px){
   #app:has(>.stage){max-width:660px}.cards .card.used::after{bottom:3px}#app>.stage{flex:1 1 0;min-height:200px}
   #app>.cards:not(:has(>.card:nth-child(5))){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+/* The window's height for the zoomed layouts below. Safari does not scale dvh inside a zoomed element and Chrome does, so dvh/1.35 left a quarter
+   of an iPad empty. A registered length is worked out here, outside the zoom, and means the same pixels in both. */
+@property --win-h{syntax:'<length>';inherits:true;initial-value:0px}
+:root{--win-h:100dvh}
 /* an upright tablet and a big monitor: the same table, read from further away */
 @media (orientation:portrait) and (min-width:760px) and (min-height:900px){
-  #app,#ov{zoom:1.35}#app{min-height:calc(100dvh/1.35)}
+  #app,#ov{zoom:1.35}#app{min-height:calc(var(--win-h)/1.35)}
 }
 /* ... but not from so far that a small upright tablet with its browser bars has no room left for the fight itself */
 @media (orientation:portrait) and (min-width:760px) and (min-height:900px) and (max-height:1059px){
-  #app{zoom:1.15;min-height:calc(100dvh/1.15)}
+  #app:has(>.stage){zoom:1.15;min-height:calc(var(--win-h)/1.15)}
 }
 @media (min-width:1700px) and (min-height:900px){
-  #app,#ov{zoom:1.28}#app,#app:has(>.stage){min-height:calc(100dvh/1.28)}
+  #app,#ov{zoom:1.28}#app,#app:has(>.stage){min-height:calc(var(--win-h)/1.28)}
   .title.t2 .menu{zoom:1.08}
 }
 
@@ -1682,7 +1697,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 
 /* ---------- improvement round 12 ---------- */
 /* a low computer window or an upright tablet: with five or six cards the trait fell off the bottom of its card, so it is the one gold line here too */
-@media (min-width:560px) and (min-height:431px) and (max-height:719px),(orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){
+@media (min-width:560px) and (min-height:431px) and (max-height:719px),(orientation:portrait) and (min-width:601px) and (min-height:600px){
   #app>.cards:has(>.card:nth-child(5)) .card :is(.vd-full,.effect-kicker,.vp,.fine){display:none}#app>.cards:has(>.card:nth-child(5)) .card .vd-short{display:block}
   #app>.cards:has(>.card:nth-child(5)) .card .vd{color:#ffd98a;font-weight:700;margin-top:1px}#app>.cards:has(>.card:nth-child(5)) .card .nm{letter-spacing:-.2px}
   /* the trait runs on after the effect */
@@ -1690,11 +1705,11 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   #app>.cards:has(>.card:nth-child(5)) .card :is(.ds,.vd,.vd-short){display:inline;line-height:1.26}#app>.cards:has(>.card:nth-child(5)) .card .vd::before{content:" "}
 }
 /* ... and where the picture shows, the level dots stand under it, so a long name keeps one line */
-@media (min-width:1000px) and (min-height:620px) and (max-height:719px){#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;left:-35px;top:33px;width:30px;margin:0;display:flex;justify-content:center}}
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:719px){#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;left:-35px;top:33px;width:30px;margin:0;display:flex;justify-content:center}}
 /* the window of a game site (907x510): words of 10px stood over empty floor */
 @media (min-width:800px) and (min-height:480px) and (max-height:619px) and (orientation:landscape){#app>.cards.cards>.card.card :is(.ds,.vd,.vd-short,.cd em){font-size:11.5px;line-height:1.22}#app>.cards.cards>.card.card .nm{font-size:13px}}
 /* the opening hand of four in a low computer window: both rows stand whole above Reroll and End turn */
-@media (min-width:1000px) and (min-height:620px) and (max-height:719px){#app>.cards:not(:has(>.card:nth-child(5))){gap:8px 12px}#app>.cards:not(:has(>.card:nth-child(5)))>.card{min-height:80px;padding:7px 9px}#app>.cards:has(>.card:nth-child(5))>.card{min-height:84px;padding-block:6px}#app:has(>.cards>.card:nth-child(5))>.battle-readout{margin-top:6px}#app:has(>.cards>.card:nth-child(5))>.tray{margin-top:6px}#app>.cards.cards:has(>.card:nth-child(5)){margin-top:4px}#app>.cards.cards:has(>.card:nth-child(5)) .card :is(.cb,.ds,.vd,.vd-short){line-height:1.18}#app>.cards.cards:has(>.card:nth-child(5)) .card .cd{margin-top:2px}}
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape) and (max-height:719px){#app>.cards:not(:has(>.card:nth-child(5))){gap:8px 12px}#app>.cards:not(:has(>.card:nth-child(5)))>.card{min-height:80px;padding:7px 9px}#app>.cards:has(>.card:nth-child(5))>.card{min-height:84px;padding-block:6px}#app:has(>.cards>.card:nth-child(5))>.battle-readout{margin-top:6px}#app:has(>.cards>.card:nth-child(5))>.tray{margin-top:6px}#app>.cards.cards:has(>.card:nth-child(5)){margin-top:4px}#app>.cards.cards:has(>.card:nth-child(5)) .card :is(.cb,.ds,.vd,.vd-short){line-height:1.18}#app>.cards.cards:has(>.card:nth-child(5)) .card .cd{margin-top:2px}}
 /* the smallest phones: the arena gives one line to the cards, whose trait was cut through the middle */
 @media (max-width:559px) and (min-height:500px) and (max-height:620px) and (orientation:portrait){#app:has(>.cards>.card:nth-child(5))>.stage{height:clamp(96px,calc(var(--battle-h) * .185),156px)}}
 /* and a usual phone, where the longest English effects lost the foot of their last line in Safari */
@@ -1704,7 +1719,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* the first two lessons lie over the whole sky of an upright phone: what the foe plans waits behind them instead of showing one edge, and the third lesson speaks of it */
 @media (max-width:600px) and (orientation:portrait){#stage:has(#coach:not(.low)) #intentW{visibility:hidden}}
 /* an upright tablet with five or six cards: the arena gives way, or half of Reroll and End turn hung below the window */
-@media (orientation:portrait) and (min-width:601px) and (max-width:999px) and (min-height:600px){#app:has(>.cards>.card:nth-child(5))>.stage{min-height:136px}}
+@media (orientation:portrait) and (min-width:601px) and (min-height:600px){#app:has(>.cards>.card:nth-child(5))>.stage{min-height:136px}}
 
 /* ---------- improvement round 13 ---------- */
 /* an upright phone: somebody coming back has a saved run, a present or both, and the last rows of the menu hung under the window.
@@ -1740,10 +1755,10 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   .title.t2:has(.gbgift:not(.done)) :is(.tchips,.hinfo){display:none}.title.t2 .foot{margin-top:2px}
 }
 /* a computer: the fighters stand on the floor in front of the names, not behind them */
-@media (min-width:1000px) and (min-height:620px){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape){#app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit{bottom:112px}}
 /* an upright tablet in the same way */
 @media (min-width:760px) and (min-height:900px) and (orientation:portrait){
-  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
+  .title.t2{flex:none;min-height:0;height:calc(100vh/1.35 - 18px);height:calc((var(--win-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.35 - 18px);padding-bottom:0}
   .title.t2 .scene{flex:0 1 min(40vh,340px);height:auto;min-height:150px;container-type:size}.title.t2 .menu{flex:none}
   .title.t2:has(.gbgift) .checkpoint{margin:7px 0 0;padding:5px 12px}.title.t2:has(.gbgift) :is(.checkpoint-mark,.checkpoint-main small,.checkpoint-hp){display:none}
   .title.t2:has(.gbgift) .checkpoint-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.title.t2:has(.gbgift) .checkpoint-main strong{flex:none;font-size:13px}
@@ -1784,16 +1799,34 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 #stage:has(#foe.dead) #coach{visibility:hidden}
 
 /* ---------- improvement round 17 ---------- */
-/* an upright phone with five or six cards: the level dots stand at the end of the line of dice, so a long name ("Hammer Down") keeps its line to
-   itself and the words under it no longer touch the dice */
+/* In an upright five- or six-card hand, levels stay in the name flow so their space is reserved before the condition and effect. */
 @media (orientation:portrait) and (max-width:600px){
-  #app>.cards:has(>.card:nth-child(5)) .card .nm{position:relative}#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:absolute;right:0;top:100%;margin:6px 0 0}
+  #app>.cards:has(>.card:nth-child(5)) .card .nm{position:relative;flex-wrap:wrap;white-space:normal}#app>.cards:has(>.card:nth-child(5)) .card .nm .lv{position:static;flex:none;margin:0 0 0 2px}
   #app>.cards:has(>.card:nth-child(5)) .card .nm .lv.big{margin:0;line-height:15px}
   #app>.cards:has(>.card:nth-child(5)) .card .cd+.ds{margin-top:2px}
 }
 /* the narrowest phones in English: a card with a trait can need four lines, and the last one stood 3px under the edge */
 @media (orientation:portrait) and (max-width:374px) and (max-height:639px){#app>.cards:has(>.card:nth-child(5)) .card.card:has(.vd) :is(.cb,.ds,.vd,.vd-short){line-height:1.13}}
 
+.storage-save-notice{margin:0;padding:5px 8px;border:1px solid #f3c470;border-radius:8px;background:#382617;color:#fff1cf;font-size:12px;line-height:1.25;text-align:center;overflow-wrap:anywhere;flex:none}
+.actions:has(>.storage-save-notice){flex-wrap:wrap;align-content:end;gap:4px 8px}
+.actions>.storage-save-notice{flex:0 0 100%;width:100%}
+.actions:has(>.storage-save-notice)>.btn{flex-basis:0}
+.title>.storage-save-notice{grid-column:1/-1;width:100%}
+
+#app:has(>.actions>.storage-save-notice)>.cards{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+
+/* On roomy desktop maps, the picture and controls share two columns: the sticky exit row must not cover Start. */
+@media (min-width:1000px) and (min-height:601px) and (orientation:landscape){
+  .sheet.smap{max-width:850px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;gap:0 20px}
+  .smap>.chsel{grid-area:1/1}.smap>.sfield{grid-area:2/1;align-self:center;max-width:100%;margin:8px auto}.smap>.smapSide{grid-area:1/2/span 2;min-width:0;align-self:center}
+  .smapSide>.row2{position:static;margin:10px 0 0;padding:0;background:none}
+}
+/* the largest tablets held upright: the upright tablet's page one size bigger, not the computer's two columns, where the fight was a tall narrow strip */
+@media (orientation:portrait) and (min-width:1000px) and (min-height:1200px){
+  #app,#ov{zoom:1.6}#app{min-height:calc(var(--win-h)/1.6)}
+  .title.t2{height:calc(100vh/1.6 - 18px);height:calc((var(--win-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.6 - 18px)}
+}
 /* ---------- improvement round 18 ---------- */
 /* the word of a kill stands alone: the damage and the chain it came from step back */
 #floats .fl.off{animation:none;opacity:0;transition:opacity .12s}
@@ -1960,11 +1993,15 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   var SLOTS = Object.freeze({ free: RUN_KEY, stage: MAP_KEY, daily: 'diceDungeon.dailyRun',
     weekly: 'diceDungeon.weeklyRun', challenge: 'diceDungeon.challengeRun' });
   var SAVE_KEYS = Object.freeze([KEY].concat(Object.values(SLOTS)));
+  var GIFT_KEY = 'gamebox:gift:dice';
+  var BACKUP_KEYS = Object.freeze(SAVE_KEYS.concat(GIFT_KEY));
   var SCHEMA = 7;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
   var KEEP_DAYS = 120;
   var KEEP_WEEKS = 60;
+  // Supported stable hero IDs; a parity test compares the native engine table.
+  var HERO_IDS = Object.freeze(['wanderer','guardian','gambler','alchemist']);
 
   function defaults() {
     return {
@@ -1974,6 +2011,13 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     };
   }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  // The documented round-4 compatibility fixture includes a 'knight' selection,
+  // which is no longer playable. Preserve its historical records, not the invalid selection.
+  function legacyKnight(d) {
+    return isObj(d) && d.hero === 'knight' && (d.schema === undefined || d.schema === 1) &&
+      ['best','wins','runs'].every(k => Object.hasOwn(d,k)) &&
+      isObj(d.heroBest) && Object.hasOwn(d.heroBest,'knight');
+  }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
   var MIGRATIONS = {
@@ -2057,25 +2101,128 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   }
 
   // A backup is plain JSON text, readable by people and by any future version.
+  var MAX_SAVE_CHARS = 2e6, MAX_BACKUP_BYTES = 4e6;
+  function byteLength(text) {
+    var n = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if (c < 0x80) n++; else if (c < 0x800) n += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) { n += 4; i++; }
+      else n += 3;
+    }
+    return n;
+  }
+  // A gift is one coupled (count, local-day) record. Never synthesize a new pair.
+  function giftRecord(raw) {
+    var d; try { d = JSON.parse(raw); } catch (_) { return null; }
+    if (!d || typeof d !== 'object' || Array.isArray(d) || !Number.isSafeInteger(d.n) || d.n < 0 || !Number.isSafeInteger(d.last)) return null;
+    if (d.n === 0) return d.last === 0 ? d : null;
+    var y = Math.floor(d.last / 10000), m = Math.floor(d.last / 100) % 100, day = d.last % 100, date = new Date(0);
+    date.setFullYear(y, m - 1, day); date.setHours(0, 0, 0, 0);
+    return y >= 1000 && y <= 9999 && date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === day ? d : null;
+  }
+  function mergeGift(current, incoming) {
+    var next = giftRecord(incoming); if (!next) return null;
+    if (current === null) return incoming;
+    var prior = giftRecord(current); if (!prior) return null;
+    if (next.n >= prior.n && next.last >= prior.last) return incoming;
+    if (next.n <= prior.n && next.last <= prior.last) return current;
+    return null; // independent/contradictory histories need an explicit choice, not guessed progress
+  }
   function makeBackup(get, now) {
     var data = {};
-    SAVE_KEYS.forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
-    return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+    BACKUP_KEYS.forEach(function (k) {
+      var v = get(k);
+      if (v != null) {
+        v = String(v);
+        if (v.length > MAX_SAVE_CHARS) throw new RangeError('backup-size');
+        data[k] = v;
+      }
+    });
+    var text = JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+    if (byteLength(text) > MAX_BACKUP_BYTES) throw new RangeError('backup-size');
+    return text;
   }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }. Also takes a whole games-box backup.
-  function readBackup(text) {
+  function readBackup(text, validateCheckpoint) {
     var b;
+    if (byteLength(String(text || '')) > MAX_BACKUP_BYTES) return { ok: false, err: 'value' };
     try { b = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, err: 'json' }; }
     if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
     var entries = {}, n = 0;
     for (var k in b.data) {
-      if (!SAVE_KEYS.includes(k)) continue;
-      if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
+      if (!BACKUP_KEYS.includes(k)) continue;
+      if (typeof b.data[k] !== 'string' || b.data[k].length > MAX_SAVE_CHARS) return { ok: false, err: 'value' };
       entries[k] = b.data[k]; n++;
     }
     if (!n) return { ok: false, err: 'empty' };
-    if (entries[KEY] != null) entries[KEY] = JSON.stringify(migrate(entries[KEY]));
+    // Normal loading can recover damaged data with defaults. A deliberate import
+    // must instead reject malformed profiles, not silently erase a healthy record.
+    for (var key in entries) {
+      var parsed;
+      try { parsed = JSON.parse(entries[key]); } catch (e) { return { ok: false, err: 'value' }; }
+      if (!isObj(parsed)) return { ok: false, err: 'value' };
+      if (key === GIFT_KEY) {
+        if (!giftRecord(entries[key])) return { ok: false, err: 'value' };
+      } else if (key === KEY) {
+        var def = defaults(), recognized = Object.keys(def).filter(function (k) { return k !== 'schema' && Object.hasOwn(parsed, k); });
+        if (!recognized.length || recognized.some(function (k) {
+          return parsed[k] == null || typeof parsed[k] !== typeof def[k] || Array.isArray(parsed[k]) !== Array.isArray(def[k]) || (typeof parsed[k] === 'number' && (!Number.isFinite(parsed[k]) || parsed[k] < 0));
+        })) return { ok: false, err: 'value' };
+        if (['heroBest','heroScore','stages','upg','heroXp','handBest','seasons'].some(function (k) { return Object.hasOwn(parsed,k) && Object.values(parsed[k]).some(function (v) { return !Number.isFinite(v) || v < 0; }); })) return { ok: false, err: 'value' };
+        if (Object.hasOwn(parsed,'hero') && !HERO_IDS.includes(parsed.hero) && !legacyKnight(parsed)) return { ok: false, err: 'value' };
+        if (parsed.schema !== undefined && (!Number.isInteger(parsed.schema) || parsed.schema < 1 || parsed.schema > SCHEMA)) return { ok: false, err: 'value' };
+        entries[KEY] = JSON.stringify(parsed);
+      } else {
+        try { if (typeof validateCheckpoint !== 'function' || !validateCheckpoint(entries[key], key)) return { ok: false, err: 'value' }; }
+        catch (_) { return { ok: false, err: 'value' }; }
+      }
+    }
     return { ok: true, entries: entries, createdAt: b.createdAt || '' };
+  }
+
+  // Apply only fields present in a valid partial profile. Migration is performed
+  // on the incoming document separately, never on an invented combination of versions.
+  function mergeProfile(current, incoming) {
+    var original = current;
+    if (typeof original === 'string') { try { original = JSON.parse(original); } catch (_) { original = null; } }
+    var raw = typeof incoming === 'string' ? JSON.parse(incoming) : incoming;
+    if (isObj(original) && original.schema !== undefined && (!Number.isInteger(original.schema) || original.schema < 1 || original.schema > SCHEMA)) return null;
+    if (!isObj(original) && !['best','wins','runs'].every(function (k) { return Object.hasOwn(raw,k); })) return null;
+    var prior = migrate(original), next = migrate(raw);
+    var supplied = Object.fromEntries(Object.keys(raw).filter(function (k) { return k !== 'schema'; }).map(function (k) { return [k, next[k]]; }));
+    var merged = { ...prior, ...supplied, schema: Math.max(prior.schema, next.schema) };
+    if (merged.hero === 'knight' && (legacyKnight(raw) || !Object.hasOwn(raw,'hero') && legacyKnight(original))) merged.hero = defaults().hero;
+    return HERO_IDS.includes(merged.hero) ? merged : null;
+  }
+
+  // localStorage has no transaction. Snapshot first and attempt to roll back any partial write
+  // on quota/storage failure; omitted keys are never touched.
+  function applyBackupEntries(storage, entries, expected) {
+    var keys = BACKUP_KEYS.filter(function (k) { return Object.hasOwn(entries, k); }), before = {}, written = [];
+    try {
+      if (expected) Object.keys(expected).forEach(function (k) { if (storage.getItem(k) !== expected[k]) throw new Error('changed since preview'); });
+      keys.forEach(function (k) {
+        before[k] = storage.getItem(k);
+        if (expected && Object.hasOwn(expected, k) && expected[k] !== before[k]) throw new Error('changed since preview');
+      });
+      var values = { ...entries };
+      if (keys.includes(GIFT_KEY)) {
+        values[GIFT_KEY] = mergeGift(before[GIFT_KEY], entries[GIFT_KEY]);
+        if (values[GIFT_KEY] === null) throw new Error('conflicting gift history');
+      }
+      keys.forEach(function (k) {
+        written.push(k);
+        storage.setItem(k, values[k]);
+        if (storage.getItem(k) !== values[k]) throw new Error('not persisted');
+      });
+      return true;
+    } catch (_) {
+      written.reverse().forEach(function (k) {
+        try { if (before[k] === null) storage.removeItem(k); else storage.setItem(k, before[k]); } catch (_) {}
+      });
+      return false;
+    }
   }
 
   // A token is a scoped checkpoint plus the exact value last read/written by this run.
@@ -2137,7 +2284,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     }
     return { find, start, write, clear };
   }
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
+  var api = { MAX_SAVE_CHARS, MAX_BACKUP_BYTES, GIFT_KEY, BACKUP_KEYS, giftRecord, mergeGift, KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, HERO_IDS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -2900,12 +3047,12 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       opts: s => [{ t: '굴린다 · 1~2 체력 −8, 3~4 골드 +40, 5~6 유물', ok: true }, { t: '지나간다', ok: true }],
       pick: (s, i) => {
         if (i !== 0) return '주사위를 두고 지나갔어요.';
-        const r = 1 + s.rng.int(6); s.event.roll = r;
-        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}이 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
-        if (r <= 4) { gainGold(s, 40); return `${r}이 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
+        const r = 1 + s.rng.int(6), IGA = ['', '이', '가', '이', '가', '가', '이']; s.event.roll = r;   // 1이, 2가, 3이 …
+        if (r <= 2) { s.p.hp = Math.max(1, s.p.hp - 8); ev(s, 'ehurt', 8); return `${r}${IGA[r]} 나왔어요. 주사위가 굴러와 체력 8을 잃었어요.`; }
+        if (r <= 4) { gainGold(s, 40); return `${r}${IGA[r]} 나왔어요. 바닥에서 골드 40을 찾았어요.`; }
         const rp = Object.keys(RELICS).filter(x => !s.relics.includes(x));
-        if (!rp.length) { gainGold(s, 60); return `${r}이 나왔어요. 골드 60을 얻었어요.`; }
-        const id = s.rng.pick(rp); addRelic(s, id); return `${r}이 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
+        if (!rp.length) { gainGold(s, 60); return `${r}${IGA[r]} 나왔어요. 골드 60을 얻었어요.`; }
+        const id = s.rng.pick(rp); addRelic(s, id); return `${r}${IGA[r]} 나왔어요! 유물 「${RELICS[id].name}」을 얻었어요.`;
       } },
     altar: { name: '피의 제단', text: '붉은 제단이 조용히 맥박처럼 빛나요.',
       opts: s => [{ t: '체력 7을 바쳐 카드 둘을 강화', ok: s.p.hp > 7 && altarHasTwoUpgrades(s) }, { t: '지나간다', ok: true }],
@@ -3017,7 +3164,12 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     try {
       const o = typeof json === 'string' ? JSON.parse(json) : json;
       if (!o || o.v !== 3 || !o.p || !Array.isArray(o.cards) || !o.phase || o.phase === 'won' || o.phase === 'lost') return null;
-      if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk)) return null; // a single-stage try from round 7
+      // These values cannot be reconstructed from a seed or a later phase. Never
+      // turn an incomplete checkpoint into a different deterministic expedition.
+      if (!Number.isInteger(o.rngState) || o.rngState < 0 || o.rngState > 0xffffffff) return null;
+      if (o.stage && (!o.stage.run || !stageAt(o.stage.id) || !Array.isArray(o.stage.done) || !o.stage.b || !o.stage.pk ||
+          !Number.isInteger(o.stage.i) || o.stage.i < 0 || o.stage.i >= stageAt(o.stage.id).fights.length ||
+          !o.pw || ['atk','hp','def','heal','rune'].some(k => !Number.isFinite(o.pw[k])))) return null; // a single-stage try from round 7
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
       if (s.stage && s.stage.routes !== undefined && (s.stage.routes !== 1 || (s.stage.route != null && s.stage.route !== 0 && s.stage.route !== 1))) return null;
       if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;
@@ -3531,6 +3683,86 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   G.DDBuildAdvice = { profile, card };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* Pure checkpoint resume contract shared by Dice Dungeon and the Game Box importer. */
+(function (root, factory) {
+  if (typeof module !== 'undefined' && module.exports) module.exports = factory;
+  else root.DDCHECK = factory(root.DD, root.DDSAVE);
+})(typeof window !== 'undefined' ? window : globalThis, function (DD, SV) {
+  'use strict';
+  // Legacy restore fills optional fields and deliberately tolerates unknown fields.
+  // Require just the live phase's rendering dependencies before offering a resume.
+  const known = (table, id) => typeof id === 'string' && Object.hasOwn(table, id);
+  const each = (xs, valid) => Array.isArray(xs) && xs.every(valid);
+  const dieFace = v => Number.isInteger(v) && v >= 1 && v <= 6;
+  const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const numbers = (v, fields) => fields.every(k => Number.isFinite(v[k]));
+  const enemyKinds = new Set(['atk','multi','atkblock','block','buff','heal','poison','seal']);
+  const maxEnemyHits = Math.max(...Object.values(DD.ENEMIES).flatMap(d => d.pat.filter(p => p[0] === 'multi').map(p => p[2])));
+  function liveIntent(it) {
+    return object(it) && enemyKinds.has(it.t) && Number.isFinite(it.v) && it.v >= 0 &&
+      (it.t !== 'multi' || Number.isInteger(it.n) && it.n >= 1 && it.n <= maxEnemyHits) &&
+      (it.t !== 'atkblock' || Number.isFinite(it.b) && it.b >= 0) &&
+      (it.tactic == null || ['open','shield'].includes(it.tactic));
+  }
+  function playableTurn(s) {
+    const e = s.e, h = s.hand;
+    return object(e) && liveIntent(e.intent) && typeof e.name === 'string' &&
+      Number.isSafeInteger(e.step) && e.step >= 0 && e.hp > 0 && e.maxHp > 0 &&
+      numbers(e,['block','str','poison','weak']) &&
+      numbers(s.p,['block','str','charge','thornsTurn','poison','sealNext']) &&
+      numbers(s,['rerolls','chain','turn','floor','asc','gold','fightHp0']) &&
+      numbers(s.stats,['dmg','turns','kills','gold','bestChain']) &&
+      each(s.path, t => typeof t === 'string') && Array.isArray(s.unlocked) &&
+      s.dice.length > 0 && s.cards.length > 0 &&
+      (s.lastV == null || dieFace(s.lastV)) &&
+      (h == null || object(h) && known(DD.HANDS,h.id) && (h.values == null || each(h.values,dieFace))) &&
+      (!s.stage && s.pw == null || object(s.pw) && numbers(s.pw,['atk','hp','def','heal','rune']));
+  }
+  function completePhase(s) {
+    if (!s || !Number.isSafeInteger(s.seed) || !Number.isFinite(s.p.hp) ||
+        !Number.isFinite(s.p.maxHp) || s.p.maxHp <= 0 ||
+        !each(s.dice, d => d && dieFace(d.v)) ||
+        !each(s.cards, c => c && known(DD.CARDS,c.id) && Number.isFinite(c.lv) && c.lv >= 1) ||
+        !each(s.relics, id => known(DD.RELICS,id)) ||
+        (s.syn != null && !each(s.syn, id => known(DD.SYN,id))) ||
+        (s.e && (!known(DD.ENEMIES,s.e.id) || !Number.isFinite(s.e.hp) || !Number.isFinite(s.e.maxHp)))) return false;
+    const item = o => o && (o.kind === 'card' ? known(DD.CARDS,o.id) : o.kind === 'relic' ? known(DD.RELICS,o.id) : o.kind === 'heal' && Number.isFinite(o.v));
+    if (s.phase === 'turn') return playableTurn(s);
+    if (s.phase === 'boon') return each(s.boons, k => known(DD.BOONS,k)) && s.boons.length > 0;
+    if (s.phase === 'reward') return each(s.rewards, o => item(o) || !!o && (o.kind === 'hand' && known(DD.HANDS,o.id) ||
+      o.kind === 'vigor' && !!s.stage && o.v > 0 && Number.isFinite(o.v) ||
+      o.kind === 'upgrade' && Number.isInteger(o.ci) && !!s.cards[o.ci]));
+    if (s.phase === 'map') return each(s.doors, o => o && known(DD.ROOM_NAMES,o.t) &&
+      (!['fight','elite'].includes(o.t) || known(DD.ENEMIES,o.enemy)));
+    if (s.phase === 'shop') return !!s.shop && each(s.shop.items, o => item(o) || !!o && ['upgrade','remove'].includes(o.kind));
+    if (s.phase === 'event') return !!s.event && known(DD.EVENTS,s.event.id) && (!s.event.roll || dieFace(s.event.roll));
+    return s.phase === 'rest';
+  }
+  function runKind(s) {
+    if (!completePhase(s)) return '';
+    if (s.challenge != null) {
+      const c = s.challenge;
+      return typeof c.spec === 'string' && c.spec.length <= 1024 && Number.isFinite(c.score) &&
+        !!DD.runFor(c.ver, c.spec) ? 'challenge' : '';
+    }
+    if (s.stage) return s.daily || s.weekly ? '' : 'stage';
+    if (s.daily) return !s.weekly && Number.isInteger(s.dayKey) && DD.validDay(s.dayKey) &&
+      DD.daySeed(s.dayKey) === s.seed ? 'daily' : '';
+    if (s.weekly) return Number.isInteger(s.weekKey) && DD.isMonday(s.weekKey) &&
+      DD.hashStr('dd-weekly-' + s.weekKey) === s.seed && DD.weekMut(s.weekKey) === s.mut ? 'weekly' : '';
+    return 'free';
+  }
+  function validateCheckpoint(raw, key) {
+    try {
+      const kind = runKind(DD.restore(raw));
+      if (!kind) return false;
+      const probe = SV.checkpoints({ getItem: k => k === key ? raw : null }, DD.restore, runKind);
+      return probe.find(kind)?.key === key;
+    } catch (_) { return false; }
+  }
+  return { runKind, validateCheckpoint };
+});
+
 </script>
 <script id="i18n">
 /* English game data for 주사위 던전 (Dice Dungeon).
@@ -3866,10 +4098,10 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   const RESULT_RX = {
     fate: [
       [/^주사위를 두고 지나갔어요\.$/, () => R('fate').skip],
-      [new RegExp('^' + N + '이 나왔어요\\. 주사위가 굴러와 체력 8을 잃었어요\\.$'), m => R('fate').hurt(+m[1])],
-      [new RegExp('^' + N + '이 나왔어요\\. 바닥에서 골드 40을 찾았어요\\.$'), m => R('fate').gold(+m[1])],
-      [new RegExp('^' + N + '이 나왔어요\\. 골드 60을 얻었어요\\.$'), m => R('fate').gold60(+m[1])],
-      [new RegExp('^' + N + '이 나왔어요! 유물 「(.+)」을 얻었어요\\.$'), m => R('fate').relic(+m[1], relic(m[2]))],
+      [new RegExp('^' + N + '(?:이|가) 나왔어요\\. 주사위가 굴러와 체력 8을 잃었어요\\.$'), m => R('fate').hurt(+m[1])],
+      [new RegExp('^' + N + '(?:이|가) 나왔어요\\. 바닥에서 골드 40을 찾았어요\\.$'), m => R('fate').gold(+m[1])],
+      [new RegExp('^' + N + '(?:이|가) 나왔어요\\. 골드 60을 얻었어요\\.$'), m => R('fate').gold60(+m[1])],
+      [new RegExp('^' + N + '(?:이|가) 나왔어요! 유물 「(.+)」을 얻었어요\\.$'), m => R('fate').relic(+m[1], relic(m[2]))],
     ],
     altar: [
       [/^제단을 지나쳤어요\.$/, () => R('altar').skip],
@@ -4179,7 +4411,8 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     '{0} 카드에 놓을 수 있어요.': 'You can drop it on a glowing card.',
     '같은 주사위를 한 번 더 누르면 잠가요.': 'Tap the same die again to lock it.',
     '{0} 카드에 놓거나, 한 번 더 눌러 잠그세요': 'Drop it on a glowing card, or tap it again to lock it',
-    '방금 {0}을 놓았어요. {1}이나 {2}을 이어 놓으면 연계로 효과가 커져요.': 'You just played a {0}. Play a {1} or {2} next to build a chain and boost the effect.',
+    '방금 놓은 눈: {0}. 이어서 {1} 또는 {2} 주사위를 놓으면 연계로 효과가 커져요.': 'You just played a {0}. Play a {1} or {2} next to build a chain and boost the effect.',
+    '방금 놓은 눈: {0}. 같은 눈을 이어 놓으면 연계로 효과가 커져요.': 'You just played a {0}. Play another one next to build a chain and boost the effect.',
     '건너뛰기': 'Skip',
     '공격': 'Attack',
     '보조': 'Utility',
@@ -5404,70 +5637,41 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   if (!HEADLESS && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && (HUB || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
-  const save = () => { try { LS && LS.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
-  // Legacy restore fills optional fields and deliberately tolerates unknown fields.
-  // Require just the live phase's rendering dependencies before offering a resume.
-  const known = (table, id) => typeof id === 'string' && Object.hasOwn(table, id);
-  const each = (xs, valid) => Array.isArray(xs) && xs.every(valid);
-  const dieFace = v => Number.isInteger(v) && v >= 1 && v <= 6;
-  const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
-  const numbers = (v, fields) => fields.every(k => Number.isFinite(v[k]));
-  const enemyKinds = new Set(['atk','multi','atkblock','block','buff','heal','poison','seal']);
-  const maxEnemyHits = Math.max(...Object.values(DD.ENEMIES).flatMap(d => d.pat.filter(p => p[0] === 'multi').map(p => p[2])));
-  function liveIntent(it) {
-    return object(it) && enemyKinds.has(it.t) && Number.isFinite(it.v) && it.v >= 0 &&
-      (it.t !== 'multi' || Number.isInteger(it.n) && it.n >= 1 && it.n <= maxEnemyHits) &&
-      (it.t !== 'atkblock' || Number.isFinite(it.b) && it.b >= 0) &&
-      (it.tactic == null || ['open','shield'].includes(it.tactic));
+  const saveProblems = new Set();
+  function saveStatus(kind, failed) {
+    if (failed) saveProblems.add(kind); else saveProblems.delete(kind);
+    refreshSaveNotice();
   }
-  function playableTurn(s) {
-    const e = s.e, h = s.hand;
-    return object(e) && liveIntent(e.intent) && typeof e.name === 'string' &&
-      Number.isSafeInteger(e.step) && e.step >= 0 && e.hp > 0 && e.maxHp > 0 &&
-      numbers(e,['block','str','poison','weak']) &&
-      numbers(s.p,['block','str','charge','thornsTurn','poison','sealNext']) &&
-      numbers(s,['rerolls','chain','turn','floor','asc','gold','fightHp0']) &&
-      numbers(s.stats,['dmg','turns','kills','gold','bestChain']) &&
-      each(s.path, t => typeof t === 'string') && Array.isArray(s.unlocked) &&
-      s.dice.length > 0 && s.cards.length > 0 &&
-      (s.lastV == null || dieFace(s.lastV)) &&
-      (h == null || object(h) && known(DD.HANDS,h.id) && (h.values == null || each(h.values,dieFace))) &&
-      (s.pw == null || object(s.pw) && numbers(s.pw,['atk','hp','def','heal','rune']));
+  let saveLayoutWatch = null;
+  function reserveSaveNoticeSpace() {
+    const cards = $('cards'), dock = app.querySelector('.actions');
+    if (!cards || !dock || !saveProblems.size) return;
+    // Some compact layouts have a minimum card row larger than the remaining
+    // grid track. Clip the hand to the dock's actual edge and keep it scrollable.
+    const limit = Math.max(0, Math.floor(dock.getBoundingClientRect().top - cards.getBoundingClientRect().top - 3));
+    cards.style.maxHeight = limit + 'px';
   }
-  function completePhase(s) {
-    if (!s || !Number.isSafeInteger(s.seed) || !Number.isFinite(s.p.hp) ||
-        !Number.isFinite(s.p.maxHp) || s.p.maxHp <= 0 ||
-        !each(s.dice, d => d && dieFace(d.v)) ||
-        !each(s.cards, c => c && known(DD.CARDS,c.id) && Number.isFinite(c.lv) && c.lv >= 1) ||
-        !each(s.relics, id => known(DD.RELICS,id)) ||
-        (s.syn != null && !each(s.syn, id => known(DD.SYN,id))) ||
-        (s.e && (!known(DD.ENEMIES,s.e.id) || !Number.isFinite(s.e.hp) || !Number.isFinite(s.e.maxHp)))) return false;
-    const item = o => o && (o.kind === 'card' ? known(DD.CARDS,o.id) : o.kind === 'relic' ? known(DD.RELICS,o.id) : o.kind === 'heal' && Number.isFinite(o.v));
-    if (s.phase === 'turn') return playableTurn(s);
-    if (s.phase === 'boon') return each(s.boons, k => known(DD.BOONS,k)) && s.boons.length > 0;
-    if (s.phase === 'reward') return each(s.rewards, o => item(o) || !!o && (o.kind === 'hand' && known(DD.HANDS,o.id) ||
-      o.kind === 'vigor' && !!s.stage && o.v > 0 && Number.isFinite(o.v) ||
-      o.kind === 'upgrade' && Number.isInteger(o.ci) && !!s.cards[o.ci]));
-    if (s.phase === 'map') return each(s.doors, o => o && known(DD.ROOM_NAMES,o.t) &&
-      (!['fight','elite'].includes(o.t) || known(DD.ENEMIES,o.enemy)));
-    if (s.phase === 'shop') return !!s.shop && each(s.shop.items, o => item(o) || !!o && ['upgrade','remove'].includes(o.kind));
-    if (s.phase === 'event') return !!s.event && known(DD.EVENTS,s.event.id) && (!s.event.roll || dieFace(s.event.roll));
-    return s.phase === 'rest';
-  }
-  function runKind(s) {
-    if (!completePhase(s)) return '';
-    if (s.challenge != null) {
-      const c = s.challenge;
-      return typeof c.spec === 'string' && c.spec.length <= 1024 && Number.isFinite(c.score) &&
-        !!DD.runFor(c.ver, c.spec) ? 'challenge' : '';
+  window.addEventListener('resize', reserveSaveNoticeSpace);
+  function refreshSaveNotice() {
+    let notice = $('storageSaveNotice');
+    if (saveLayoutWatch) { saveLayoutWatch.disconnect(); saveLayoutWatch = null; }
+    const cards = $('cards');
+    if (!saveProblems.size) { if (notice) notice.remove(); if (cards) cards.style.removeProperty('max-height'); return; }
+    const host = app.querySelector('.actions') || app.querySelector('.title') || app;
+    if (!notice) { notice = document.createElement('p'); notice.id = 'storageSaveNotice'; notice.className = 'storage-save-notice'; notice.setAttribute('role', 'status'); host.prepend(notice); }
+    else if (notice.parentNode !== host) host.prepend(notice);
+    notice.textContent = EN() ? 'Could not save on this device. Keep this tab open; closing it may lose progress.' : '이 기기에 저장하지 못했어요. 닫으면 진행을 잃을 수 있으니 이 창을 열어 두세요.';
+    if (cards && host.classList.contains('actions')) {
+      reserveSaveNoticeSpace();
+      if (window.ResizeObserver) { saveLayoutWatch = new ResizeObserver(reserveSaveNoticeSpace); saveLayoutWatch.observe(host); saveLayoutWatch.observe(app); }
     }
-    if (s.stage) return s.daily || s.weekly ? '' : 'stage';
-    if (s.daily) return !s.weekly && Number.isInteger(s.dayKey) && DD.validDay(s.dayKey) &&
-      DD.daySeed(s.dayKey) === s.seed ? 'daily' : '';
-    if (s.weekly) return Number.isInteger(s.weekKey) && DD.isMonday(s.weekKey) &&
-      DD.hashStr('dd-weekly-' + s.weekKey) === s.seed && DD.weekMut(s.weekKey) === s.mut ? 'weekly' : '';
-    return 'free';
   }
+  const save = () => {
+    let ok = false;
+    try { const raw = JSON.stringify(store); if (LS) { LS.setItem(KEY, raw); ok = LS.getItem(KEY) === raw; } } catch (_) {}
+    saveStatus('profile', !ok); return ok;
+  };
+  const { runKind, validateCheckpoint } = window.DDCHECK;
   const checkpoints = SV.checkpoints(LS, DD.restore, runKind);
   let checkpointOwner = null;
   const savedMode = kind => checkpoints.find(kind)?.state || null;
@@ -5475,7 +5679,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   const clearRun = () => checkpoints.clear(checkpointOwner);
   // heroes open from a Daily/Weekly 10-floor run (best floor, a clear; the free 10-floor mode is retired) or from a chapter boss on the stage map
   const HERO_STAGE = { guardian: '1-8', gambler: '2-8', alchemist: '3-8' };
-  const unlocked = id => { const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins) || !!(HERO_STAGE[id] && store.stages[HERO_STAGE[id]]); };
+  const unlocked = id => { if (!Object.hasOwn(DD.HEROES,id)) return false; const u = DD.HEROES[id].unlock; return !u || (u.best && store.best >= u.best) || (u.wins && store.wins >= u.wins) || !!(HERO_STAGE[id] && store.stages[HERO_STAGE[id]]); };
   if (!unlocked(store.hero)) store.hero = 'wanderer';
   // ---------- achievements: checked when a run ends; some add a new card to the reward pool ----------
   const ACH = [
@@ -5991,7 +6195,14 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     }
     if (ch) save();
   }
-  const persist = () => { if (!S) return; if (S.phase === 'won' || S.phase === 'lost') return clearRun(); try { checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (e) {} };
+  const persist = () => {
+    if (!S) return;
+    if (S.phase === 'won' || S.phase === 'lost') return clearRun();
+    let ok = false;
+    try { ok = checkpoints.write(checkpointOwner, DD.serialize(S)); } catch (_) {}
+    saveStatus('run', !ok);
+    return ok;
+  };
   let coach = -1; // first-run tutorial step, -1 when off
   const at = (ms, fn) => { ms *= SPD(); const id = setTimeout(() => { timers = timers.filter(x => x !== id); try { fn(); } catch (e) { console.error(e); } }, ms); timers.push(id); };
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; busyUntil = 0; };
@@ -6261,7 +6472,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
         ${CGM ? '' : '<div class="foot"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div>'}
       </div></div>`;
     const sc = app.querySelector('.scene'); fx.attach(sc, 1); if (D3) { D3.set(store.hero, 1); D3.enter(sc); }
-    drawGift();
+    refreshSaveNotice(); drawGift();
     ADS.home(true); tune();
   }
   // the daily present: runes for coming back, under the big button
@@ -6298,6 +6509,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       <div class="hint" id="hint"></div>
       <div class="cards" id="cards"></div>
       <div class="actions"><button class="btn" id="rerollBtn"></button><button class="btn pri" id="endBtn">${UIC.end}턴 끝내기</button></div>`;
+    refreshSaveNotice();
     fx.attach($('stage'), 0);
     sizeStage(); watchStage();
     $('foe').dataset.id = '';
@@ -6417,7 +6629,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       foe.className = 'unit foe' + (e.boss ? ' boss' : e.elite ? ' elite' : '');
       if (anim === 'enter') { restart(foe, 'enter'); if (D3) D3.act('foe', 'enter'); }
     }
-    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}${esc(e.name)}`;
+    $('ename').innerHTML = `${stageBoss() || e.boss ? '<span class="tier boss">보스</span>' : e.elite ? '<span class="tier">정예</span>' : ''}<span class="who">${esc(e.name)}</span>`;
     setBar($('ehp'), e.hp, e.maxHp, e.poison > 0);
     const d = DD.ENEMIES[e.id];
     const traits = Object.keys(DD.TRAITS).filter(k => d[k]).filter(k => !(k === 'enrage' && e.enraged)).map(k => chip('trait', UIC[k] || '', '', DD.TRAITS[k](DD.traitN(S, k)))).join('');
@@ -6627,7 +6839,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       if (S.lastV != null && S.dice.some((d, di) => DD.chainFor(S, d.v) && S.cards.some((c, ci) => DD.canPlace(S, di, ci)))) t = '같은 눈이나 다음 눈을 이어 놓으면 연계 효과가 커져요.';
       else if (S.floor === 1 && S.turn <= 2) t = sel < 0 ? '주사위를 눌러 고른 뒤 카드를 누르세요. 끌어다 놓아도 돼요.' : '빛나는 카드에 놓을 수 있어요. 같은 주사위를 한 번 더 누르면 잠가요.';
       else if (sel >= 0) t = '빛나는 카드에 놓거나, 한 번 더 눌러 잠그세요';
-      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = `방금 ${S.lastV}을 놓았어요. ${S.lastV}이나 ${Math.min(6, S.lastV + 1)}을 이어 놓으면 연계로 효과가 커져요.`;
+      else if (S.floor <= 2 && S.turn <= 4 && S.lastV != null) t = S.lastV < 6 ? `방금 놓은 눈: ${S.lastV}. 이어서 ${S.lastV} 또는 ${S.lastV + 1} 주사위를 놓으면 연계로 효과가 커져요.` : `방금 놓은 눈: ${S.lastV}. 같은 눈을 이어 놓으면 연계로 효과가 커져요.`;
       const playable = S.dice.some((d, di) => S.cards.some((c, ci) => DD.canPlace(S, di, ci)));
       const canRoll = S.cards.some(c => !c.used) && S.rerolls > 0 && S.dice.some(d => !d.used && !d.lock && !d.seal);
       if (!playable) t = canRoll ? '놓을 수 있는 주사위가 없어요. 다시 굴리거나 턴을 마치세요.' : '지금 놓을 수 있는 주사위가 없어요. 턴을 마치세요.';
@@ -6690,8 +6902,15 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     return { k: 'heal', icon: UIC.heal, kl: '휴식', t: `체력 ${fmt(gain)} 회복`,
       d: gain ? `지금 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}` : '이미 최대 체력이에요', dis: !gain && alternative };
   }
+  // With every card place taken, a new card throws out one that may have been levelled. It is still offered, but last: a player who
+  // takes the top line each time gets about twice as far when that line is not a swap back to Lv 1.
+  const deckFull = () => S.cards.length >= DD.MAX_SLOTS;
+  function rewardOrder() {
+    const all = S.rewards.map((o, i) => i), swap = i => deckFull() && S.rewards[i].kind === 'card';
+    return all.filter(i => !swap(i)).concat(all.filter(swap));
+  }
   function rewardOpt(o) {
-    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind], t: C.name, d: `[${DD.COND[C.cond].label}] ${DD.cardDesc(S, C, 1)}`, vp: V && V.name, vd: V && V.d, advice: buildAdviceText({id:o.id,lv:1,vt:o.vt}) }; }
+    if (o.kind === 'card') { const C = DD.CARDS[o.id], V = o.vt && DD.VARIANTS[o.vt]; return { k: C.kind, icon: ICONS[o.id], kl: '새 카드 · ' + KIND[C.kind] + (deckFull() ? ' · 하나와 바꿔요' : ''), t: C.name, d: `[${DD.COND[C.cond].label}] ${DD.cardDesc(S, C, 1)}`, vp: V && V.name, vd: V && V.d, advice: buildAdviceText({id:o.id,lv:1,vt:o.vt}) }; }
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: DD.itemDesc(S, R) + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(DD.cardDesc(S, C, c.lv)) + ' → ' + I18N.t(DD.cardDesc(S, C, c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
@@ -6775,7 +6994,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       const advice = S.rewards.map((o,i) => { const r=rewardOpt(o); return r.advice ? `<p><b>${esc(r.t)}</b><br>${esc(r.advice)}</p>` : ''; }).join('');
       return showOv(`<div class="sheet spoils reward-first"><div class="spoils-lead"><span class="spoils-seal" aria-hidden="true">${UIC.trophy}</span><div><small class="plaque">전투 보상</small><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2></div></div><div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>
         <p class="choice-step">${S.stage && S.stage.routes===1 && sc && [2,4,6].includes(DD.stageAt(S.stage.id).n) ? next : (EN()?'Pick one reward before continuing.':'보상 하나를 고르면 계속해요.')}</p>
-        <div class="opts reward-options">${S.rewards.map((o, i) => { const r=rewardOpt(o); delete r.advice; return optHtml('data-rew', i, r); }).join('')}</div>
+        <div class="opts reward-options">${rewardOrder().map(i => { const r=rewardOpt(S.rewards[i]); delete r.advice; return optHtml('data-rew', i, r); }).join('')}</div>
         <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div>
         <details class="reward-details"><summary>${EN()?'Build, coverage & clear details':'내 구성·눈별 활용·클리어 상세'}</summary>${S.rewards.some(o=>o.kind==='card') ? buildProfileHtml() : ''}${advice}${sc ? stageClearHtml(sc) : ''}</details></div>`);
     }
@@ -6912,6 +7131,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     const raw = DD.serialize(S);
     try {
       if (!checkpoints.write(checkpointOwner, raw)) throw new Error('save verification failed');
+      saveStatus('run', false);
     } catch (_) {
       const notice = $('lobbySaveNotice');
       if (notice) notice.textContent = EN() ? 'Could not save. Your expedition is still open here.' : '저장하지 못했어요. 원정은 이 화면에 그대로 있어요.';
@@ -6930,7 +7150,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       ${inRun && mode === 'play' ? `<details class="reward-details deck-details"><summary>${EN() ? 'Card effects and requirements' : '카드 효과와 조건'}</summary>${S.cards.map(c => { const C=DD.CARDS[c.id], V=c.vt && DD.VARIANTS[c.vt]; return `<p><b>${esc(I18N.t(C.name))}</b> · ${esc(I18N.t(DD.COND[C.cond].label))}<br>${esc(I18N.t(DD.cardDesc(S, C, c.lv)))}${V ? ` · ${esc(I18N.t(V.d))}` : ''}</p>`; }).join('')}</details>` : ''}
       <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${live3() ? '' : tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
-      ${inRun ? `<p class="saveinfo">진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
+      ${inRun ? `<p class="saveinfo">${saveProblems.size ? (EN() ? 'Autosave failed. Keep this tab open until saving recovers.' : '자동 저장하지 못했어요. 이 창을 열어 두세요.') : '진행은 자동으로 저장돼요. 창을 닫아도 이어서 할 수 있어요.'}</p><div class="row2"><button class="btn danger" id="quitBtn">${quitArm ? '한 번 더 누르면 포기해요' : '이번 판 포기하기'}</button></div>` : ''}
       ${inRun ? '' : '<div class="row2"><button class="btn" id="bkBtn">기록 백업과 옮기기</button></div>'}
       ${CGM ? '' : '<p class="saveinfo"><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>'}
       ${inRun ? '' : '<div class="pause-resume end"><button class="btn pri" id="closeMenu">닫기</button></div>'}</div>`;
@@ -7254,7 +7474,14 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     return null; // ascension opened only from the retired free 10-floor mode, so it is no longer a goal
   }
   // ---------- backup: the same JSON format as the games box backup ----------
-  function backupText() { return SV.makeBackup(k => { try { return LS && LS.getItem(k); } catch (e) { return null; } }); }
+  function backupText() {
+    if (!LS) throw new Error('storage-unavailable');
+    return SV.makeBackup(k => LS.getItem(k));
+  }
+  function backupExportError() {
+    backup.msg = EN() ? 'Could not create a restorable backup. The save is too large or storage is unavailable. Nothing was changed; keep this tab open.' : '복원 가능한 백업을 만들지 못했어요. 저장 크기나 기기 저장소를 확인해 주세요. 데이터는 바꾸지 않았으니 이 창을 열어 두세요.';
+    renderOverlay();
+  }
   function backupHtml() {
     const b = backup;
     if (b.view === 'paste') return `<div class="sheet"><h2>글자로 불러오기</h2><p>복사해 둔 백업 글자를 아래에 붙여 넣으세요. 작은 게임 상자의 전체 백업도 돼요.</p>
@@ -7262,8 +7489,9 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
       <div class="row2"><button class="btn" id="bkBack">뒤로</button><button class="btn pri" id="bkRead">확인</button></div></div>`;
     if (b.view === 'confirm') {
       const d = b.preview;
-      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2><p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>
-        <div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
+      const scope = b.hasProfile ? '' : (EN() ? 'Only the supplied saved runs will be restored. Existing records and other saved runs stay unchanged.' : '\uC774 \uBC31\uC5C5\uC5D0 \uC788\uB294 \uD310\uB9CC \uBCF5\uC6D0\uD574\uC694. \uAE30\uC874 \uAE30\uB85D\uACFC \uB2E4\uB978 \uD310\uC740 \uADF8\uB300\uB85C \uB0A8\uC544\uC694.');
+      return `<div class="sheet"><h2>이 백업으로 바꿀까요?</h2>${scope ? '' : '<p>지금 이 기기의 기록이 백업 내용으로 바뀌어요. 되돌릴 수 없으니, 필요하면 먼저 지금 기록을 저장해 두세요.</p>'}
+        ${scope ? '<p class="bk-scope">' + scope + '</p>' : ''}<div class="stats"><div><b>${d.best}</b><span>최고 층</span></div><div><b>${d.wins}</b><span>클리어</span></div><div><b>${d.bestScore}</b><span>최고 점수</span></div></div>
         <p class="saveinfo">${b.when ? '백업한 때: ' + esc(b.when) + ' · ' : ''}업적 ${Object.keys(d.ach || {}).length}개${b.hasRun ? ' · 진행 중인 판 포함' : ''}</p>
         <div class="row2"><button class="btn" id="bkBack">취소</button><button class="btn pri" id="bkApply">바꾸기</button></div></div>`;
     }
@@ -7275,34 +7503,40 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   }
   const BK_ERR = { json: '백업 글자를 읽지 못했어요. 처음부터 끝까지 다 복사됐는지 확인해 주세요.', shape: '주사위 던전이나 작은 게임 상자의 백업이 아니에요.', value: '백업 안의 내용이 망가져 있어요.', empty: '이 백업에는 주사위 던전 기록이 없어요.' };
   function readBackupText(text) {
-    const r = SV.readBackup(text);
+    const r = SV.readBackup(text, validateCheckpoint);
     if (!r.ok) { backup.msg = BK_ERR[r.err] || BK_ERR.json; return renderOverlay(); }
-    const d = r.entries[KEY] ? JSON.parse(r.entries[KEY]) : SV.defaults();
+    let snapshot;
+    try { snapshot = Object.fromEntries(SV.BACKUP_KEYS.map(k => [k, LS.getItem(k)])); }
+    catch (_) { backup.msg = BK_ERR.value; return renderOverlay(); }
+    const d = r.entries[KEY] ? SV.mergeProfile(snapshot[KEY], r.entries[KEY]) : SV.migrate(store);
+    if (!d) { backup.msg = BK_ERR.value; return renderOverlay(); }
     const when = r.createdAt && !isNaN(Date.parse(r.createdAt)) ? new Date(r.createdAt).toLocaleString(EN() ? 'en-US' : 'ko-KR') : '';
-    backup = { view: 'confirm', entries: r.entries, preview: d, when, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
+    backup = { view: 'confirm', entries: r.entries, preview: d, snapshot, when, hasProfile: r.entries[KEY] != null, hasRun: SV.SAVE_KEYS.some(k => k !== KEY && r.entries[k] != null) };
     renderOverlay();
   }
   function applyBackup() {
-    const e = backup.entries;
-    try {
-      if (e[KEY] != null) LS.setItem(KEY, e[KEY]);
-      SV.SAVE_KEYS.forEach(k => {
-        if (k === KEY) return;
-        if (e[k] != null) LS.setItem(k, e[k]);
-        // Older backups cannot contain challenge slots; don't erase them by omission.
-        else if (k === SV.RUN_KEY || k === SV.MAP_KEY) LS.removeItem(k);
-      });
-    } catch (err) { backup = { view: 'menu', msg: '이 브라우저에 저장하지 못했어요. 개인 정보 보호 모드인지 확인해 주세요.' }; return renderOverlay(); }
-    const d = SV.migrate(e[KEY] != null ? e[KEY] : null);
-    Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
-    if (!unlocked(store.hero)) store.hero = 'wanderer';
-    save(); applySkin();
+    const e = { ...backup.entries };
+    if (e[KEY] != null) {
+      const profile = SV.mergeProfile(backup.snapshot[KEY], e[KEY]);
+      if (!profile) { backup = { view: 'menu', msg: BK_ERR.value }; return renderOverlay(); }
+      e[KEY] = JSON.stringify(profile);
+    }
+    if (!SV.applyBackupEntries(LS, e, backup.snapshot)) { backup = { view: 'menu', msg: EN() ? 'Your save changed or could not be fully stored. Check your records, then reopen the backup and try again.' : '기록이 바뀌었거나 저장하지 못했어요. 백업을 다시 열어 시도해 주세요.' }; return renderOverlay(); }
+    // Checkpoint-only backups carry no replacement profile. Keep both the
+    // in-memory record and its exact stored bytes in that case.
+    if (e[KEY] != null) {
+      const d = SV.migrate(e[KEY]);
+      Object.keys(store).forEach(k => delete store[k]); Object.assign(store, d);
+      if (!unlocked(store.hero)) store.hero = 'wanderer';
+      save(); applySkin();
+    }
     backup = null; menu = false; checkpointOwner = null; S = null; mode = 'title'; renderOverlay(); buildTitle();
     updateHintTitle('기록을 불러왔어요');
   }
   function updateHintTitle(msg) { const f = app.querySelector('.foot'); if (f) f.insertAdjacentHTML('afterbegin', `<b class="bkok">${esc(msg)}</b><br>`); }
   function bkDownload() {
-    const text = backupText(), d = new Date();
+    let text; try { text = backupText(); } catch (_) { return backupExportError(); }
+    const d = new Date();
     const name = `dice-dungeon-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
     try {
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -7313,7 +7547,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     renderOverlay();
   }
   async function bkCopy() {
-    const text = backupText();
+    let text; try { text = backupText(); } catch (_) { return backupExportError(); }
     try { await navigator.clipboard.writeText(text); backup.msg = '복사했어요. 메모나 메일에 붙여 넣어 두세요.'; return renderOverlay(); } catch (e) {}
     backup.msg = ''; renderOverlay();
     const sh = ov.querySelector('.sheet'); const ta = document.createElement('textarea'); ta.className = 'sharebox'; ta.readOnly = true; ta.value = text; ta.setAttribute('aria-label', '백업 글자');
@@ -8201,7 +8435,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     if (mode === 'boon' && /^[1-3]$/.test(k)) return pickBoon(+k - 1);
     if (mode === 'title' && (k === 'enter' || k === ' ')) { ev.preventDefault(); return primaryStart(); }
     if (mode === 'over' && (k === 'enter' || k === 'r')) return again();
-    if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(+k - 1);
+    if (mode === 'reward' && !picker && /^[1-4]$/.test(k)) return pickReward(rewardOrder()[+k - 1]);   // the numbers follow the lines on the screen
     if (mode === 'map' && /^[1-2]$/.test(k)) { if (DD.chooseDoor(S, +k - 1)) afterRoom(); return; }
     if (mode !== 'play') return;
     if (/^[1-6]$/.test(k)) return selectDie(+k - 1);

@@ -11,7 +11,7 @@ A.equal(d.getItem(S.RUN_KEY),floor);A.equal(d.getItem(S.MAP_KEY),map);
 const dailyOwner=C.find('daily');d.setItem(S.SLOTS.daily,make('daily',6));
 A.equal(C.write(dailyOwner,daily),false);A.equal(C.clear(dailyOwner),false);
 const weeklyOwner=C.find('weekly');A.equal(C.clear(weeklyOwner),true);A.equal(d.getItem(S.SLOTS.weekly),null);
-const packed=S.makeBackup(k=>d.getItem(k));const entries=S.readBackup(packed).entries;A.equal(entries[S.RUN_KEY],floor);A.equal(entries[S.SLOTS.daily],make('daily',6));A.equal(entries[S.SLOTS.challenge],friend);
+const packed=S.makeBackup(k=>d.getItem(k));const entries=S.readBackup(packed,raw=>!!restore(raw)?.kind).entries;A.equal(entries[S.RUN_KEY],floor);A.equal(entries[S.SLOTS.daily],make('daily',6));A.equal(entries[S.SLOTS.challenge],friend);
 const legacy=memory({[S.RUN_KEY]:daily});const L=get(legacy);A.equal(L.find('daily').key,S.RUN_KEY);A.equal(L.find('free'),null);
 const normal=L.start('free');A.equal(legacy.getItem(S.RUN_KEY),null);A.equal(legacy.getItem(S.SLOTS.daily),daily);A.ok(L.write(normal,floor));
 const oldMapChallenge=JSON.stringify({kind:'challenge',stage:true,n:5}),mapLegacy=memory({[S.MAP_KEY]:oldMapChallenge});const M=get(mapLegacy);A.equal(M.find('challenge').key,S.MAP_KEY);A.ok(M.start('stage'));A.equal(mapLegacy.getItem(S.SLOTS.challenge),oldMapChallenge);

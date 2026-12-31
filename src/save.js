@@ -14,11 +14,15 @@
   var SLOTS = Object.freeze({ free: RUN_KEY, stage: MAP_KEY, daily: 'diceDungeon.dailyRun',
     weekly: 'diceDungeon.weeklyRun', challenge: 'diceDungeon.challengeRun' });
   var SAVE_KEYS = Object.freeze([KEY].concat(Object.values(SLOTS)));
+  var GIFT_KEY = 'gamebox:gift:dice';
+  var BACKUP_KEYS = Object.freeze(SAVE_KEYS.concat(GIFT_KEY));
   var SCHEMA = 7;
   var APP = 'dice-dungeon';
   var BACKUP_FORMAT = 1;
   var KEEP_DAYS = 120;
   var KEEP_WEEKS = 60;
+  // Supported stable hero IDs; a parity test compares the native engine table.
+  var HERO_IDS = Object.freeze(['wanderer','guardian','gambler','alchemist']);
 
   function defaults() {
     return {
@@ -28,6 +32,13 @@
     };
   }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  // The documented round-4 compatibility fixture includes a 'knight' selection,
+  // which is no longer playable. Preserve its historical records, not the invalid selection.
+  function legacyKnight(d) {
+    return isObj(d) && d.hero === 'knight' && (d.schema === undefined || d.schema === 1) &&
+      ['best','wins','runs'].every(k => Object.hasOwn(d,k)) &&
+      isObj(d.heroBest) && Object.hasOwn(d.heroBest,'knight');
+  }
 
   // MIGRATIONS[n] turns a schema-n object into schema n+1.
   var MIGRATIONS = {
@@ -111,25 +122,128 @@
   }
 
   // A backup is plain JSON text, readable by people and by any future version.
+  var MAX_SAVE_CHARS = 2e6, MAX_BACKUP_BYTES = 4e6;
+  function byteLength(text) {
+    var n = 0;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if (c < 0x80) n++; else if (c < 0x800) n += 2;
+      else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length && text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) { n += 4; i++; }
+      else n += 3;
+    }
+    return n;
+  }
+  // A gift is one coupled (count, local-day) record. Never synthesize a new pair.
+  function giftRecord(raw) {
+    var d; try { d = JSON.parse(raw); } catch (_) { return null; }
+    if (!d || typeof d !== 'object' || Array.isArray(d) || !Number.isSafeInteger(d.n) || d.n < 0 || !Number.isSafeInteger(d.last)) return null;
+    if (d.n === 0) return d.last === 0 ? d : null;
+    var y = Math.floor(d.last / 10000), m = Math.floor(d.last / 100) % 100, day = d.last % 100, date = new Date(0);
+    date.setFullYear(y, m - 1, day); date.setHours(0, 0, 0, 0);
+    return y >= 1000 && y <= 9999 && date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === day ? d : null;
+  }
+  function mergeGift(current, incoming) {
+    var next = giftRecord(incoming); if (!next) return null;
+    if (current === null) return incoming;
+    var prior = giftRecord(current); if (!prior) return null;
+    if (next.n >= prior.n && next.last >= prior.last) return incoming;
+    if (next.n <= prior.n && next.last <= prior.last) return current;
+    return null; // independent/contradictory histories need an explicit choice, not guessed progress
+  }
   function makeBackup(get, now) {
     var data = {};
-    SAVE_KEYS.forEach(function (k) { var v = get(k); if (v != null) data[k] = String(v); });
-    return JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+    BACKUP_KEYS.forEach(function (k) {
+      var v = get(k);
+      if (v != null) {
+        v = String(v);
+        if (v.length > MAX_SAVE_CHARS) throw new RangeError('backup-size');
+        data[k] = v;
+      }
+    });
+    var text = JSON.stringify({ app: APP, format: BACKUP_FORMAT, schema: SCHEMA, createdAt: new Date(now || Date.now()).toISOString(), data: data }, null, 1);
+    if (byteLength(text) > MAX_BACKUP_BYTES) throw new RangeError('backup-size');
+    return text;
   }
   // Returns { ok:true, entries:{key:value} } or { ok:false, err }. Also takes a whole games-box backup.
-  function readBackup(text) {
+  function readBackup(text, validateCheckpoint) {
     var b;
+    if (byteLength(String(text || '')) > MAX_BACKUP_BYTES) return { ok: false, err: 'value' };
     try { b = JSON.parse(String(text || '').trim()); } catch (e) { return { ok: false, err: 'json' }; }
     if (!isObj(b) || !isObj(b.data)) return { ok: false, err: 'shape' };
     var entries = {}, n = 0;
     for (var k in b.data) {
-      if (!SAVE_KEYS.includes(k)) continue;
-      if (typeof b.data[k] !== 'string' || b.data[k].length > 2e6) return { ok: false, err: 'value' };
+      if (!BACKUP_KEYS.includes(k)) continue;
+      if (typeof b.data[k] !== 'string' || b.data[k].length > MAX_SAVE_CHARS) return { ok: false, err: 'value' };
       entries[k] = b.data[k]; n++;
     }
     if (!n) return { ok: false, err: 'empty' };
-    if (entries[KEY] != null) entries[KEY] = JSON.stringify(migrate(entries[KEY]));
+    // Normal loading can recover damaged data with defaults. A deliberate import
+    // must instead reject malformed profiles, not silently erase a healthy record.
+    for (var key in entries) {
+      var parsed;
+      try { parsed = JSON.parse(entries[key]); } catch (e) { return { ok: false, err: 'value' }; }
+      if (!isObj(parsed)) return { ok: false, err: 'value' };
+      if (key === GIFT_KEY) {
+        if (!giftRecord(entries[key])) return { ok: false, err: 'value' };
+      } else if (key === KEY) {
+        var def = defaults(), recognized = Object.keys(def).filter(function (k) { return k !== 'schema' && Object.hasOwn(parsed, k); });
+        if (!recognized.length || recognized.some(function (k) {
+          return parsed[k] == null || typeof parsed[k] !== typeof def[k] || Array.isArray(parsed[k]) !== Array.isArray(def[k]) || (typeof parsed[k] === 'number' && (!Number.isFinite(parsed[k]) || parsed[k] < 0));
+        })) return { ok: false, err: 'value' };
+        if (['heroBest','heroScore','stages','upg','heroXp','handBest','seasons'].some(function (k) { return Object.hasOwn(parsed,k) && Object.values(parsed[k]).some(function (v) { return !Number.isFinite(v) || v < 0; }); })) return { ok: false, err: 'value' };
+        if (Object.hasOwn(parsed,'hero') && !HERO_IDS.includes(parsed.hero) && !legacyKnight(parsed)) return { ok: false, err: 'value' };
+        if (parsed.schema !== undefined && (!Number.isInteger(parsed.schema) || parsed.schema < 1 || parsed.schema > SCHEMA)) return { ok: false, err: 'value' };
+        entries[KEY] = JSON.stringify(parsed);
+      } else {
+        try { if (typeof validateCheckpoint !== 'function' || !validateCheckpoint(entries[key], key)) return { ok: false, err: 'value' }; }
+        catch (_) { return { ok: false, err: 'value' }; }
+      }
+    }
     return { ok: true, entries: entries, createdAt: b.createdAt || '' };
+  }
+
+  // Apply only fields present in a valid partial profile. Migration is performed
+  // on the incoming document separately, never on an invented combination of versions.
+  function mergeProfile(current, incoming) {
+    var original = current;
+    if (typeof original === 'string') { try { original = JSON.parse(original); } catch (_) { original = null; } }
+    var raw = typeof incoming === 'string' ? JSON.parse(incoming) : incoming;
+    if (isObj(original) && original.schema !== undefined && (!Number.isInteger(original.schema) || original.schema < 1 || original.schema > SCHEMA)) return null;
+    if (!isObj(original) && !['best','wins','runs'].every(function (k) { return Object.hasOwn(raw,k); })) return null;
+    var prior = migrate(original), next = migrate(raw);
+    var supplied = Object.fromEntries(Object.keys(raw).filter(function (k) { return k !== 'schema'; }).map(function (k) { return [k, next[k]]; }));
+    var merged = { ...prior, ...supplied, schema: Math.max(prior.schema, next.schema) };
+    if (merged.hero === 'knight' && (legacyKnight(raw) || !Object.hasOwn(raw,'hero') && legacyKnight(original))) merged.hero = defaults().hero;
+    return HERO_IDS.includes(merged.hero) ? merged : null;
+  }
+
+  // localStorage has no transaction. Snapshot first and attempt to roll back any partial write
+  // on quota/storage failure; omitted keys are never touched.
+  function applyBackupEntries(storage, entries, expected) {
+    var keys = BACKUP_KEYS.filter(function (k) { return Object.hasOwn(entries, k); }), before = {}, written = [];
+    try {
+      if (expected) Object.keys(expected).forEach(function (k) { if (storage.getItem(k) !== expected[k]) throw new Error('changed since preview'); });
+      keys.forEach(function (k) {
+        before[k] = storage.getItem(k);
+        if (expected && Object.hasOwn(expected, k) && expected[k] !== before[k]) throw new Error('changed since preview');
+      });
+      var values = { ...entries };
+      if (keys.includes(GIFT_KEY)) {
+        values[GIFT_KEY] = mergeGift(before[GIFT_KEY], entries[GIFT_KEY]);
+        if (values[GIFT_KEY] === null) throw new Error('conflicting gift history');
+      }
+      keys.forEach(function (k) {
+        written.push(k);
+        storage.setItem(k, values[k]);
+        if (storage.getItem(k) !== values[k]) throw new Error('not persisted');
+      });
+      return true;
+    } catch (_) {
+      written.reverse().forEach(function (k) {
+        try { if (before[k] === null) storage.removeItem(k); else storage.setItem(k, before[k]); } catch (_) {}
+      });
+      return false;
+    }
   }
 
   // A token is a scoped checkpoint plus the exact value last read/written by this run.
@@ -191,7 +305,7 @@
     }
     return { find, start, write, clear };
   }
-  var api = { KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, MIGRATIONS: MIGRATIONS };
+  var api = { MAX_SAVE_CHARS, MAX_BACKUP_BYTES, GIFT_KEY, BACKUP_KEYS, giftRecord, mergeGift, KEY: KEY, RUN_KEY: RUN_KEY, MAP_KEY: MAP_KEY, SLOTS, SAVE_KEYS, HERO_IDS, checkpoints, SCHEMA: SCHEMA, APP: APP, KEEP_DAYS: KEEP_DAYS, defaults: defaults, migrate: migrate, trimDaily: trimDaily, makeBackup: makeBackup, readBackup: readBackup, mergeProfile, applyBackupEntries, MIGRATIONS: MIGRATIONS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DDSAVE = api;
 })(typeof window !== 'undefined' ? window : this);
