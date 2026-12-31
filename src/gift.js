@@ -26,6 +26,7 @@
   var CSS = '.gbgift{box-sizing:border-box;width:100%;max-width:380px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;margin:0 auto;border:1px solid rgba(255,214,110,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,214,110,.2),rgba(255,150,90,.12));text-align:left;font-size:13px;line-height:1.35;color:inherit}' +
     '.gbgift b{display:block;font-size:13px}.gbgift .gbdots{display:flex;gap:3px;margin-top:3px}.gbgift .gbdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}.gbgift .gbdots i.on{background:#ffd34d}.gbgift .gbdots i.now{box-shadow:0 0 0 2px #fff3c4}' +
     '.gbgift button{flex:none;min-height:40px;width:auto;margin:0;padding:6px 14px;border:0;border-radius:10px;background:#ffd34d!important;color:#3a2600!important;font:800 14px/1.2 inherit;font-family:inherit;cursor:pointer}' +
+    '.gbgift:not(.done) b::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.35em;vertical-align:-.15em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-4-6-4-6-1.5S9 7 12 7zm0 0c1.5-4 6-4 6-1.5S15 7 12 7z%27/%3E%3C/svg%3E") center/contain no-repeat}' +
     '.gbgift.done{opacity:.85}';
   function style(doc) {
     var at = doc.head || doc.documentElement;
@@ -46,7 +47,7 @@
     var next = (s.day % 7) + 1;
     el.className = 'gbgift' + (s.claimable ? '' : ' done');
     el.innerHTML = '<div><b></b><span></span><div class="gbdots">' + dots + '</div></div>' + (s.claimable ? '<button type="button"></button>' : '');
-    el.querySelector('b').textContent = s.claimable ? (ko ? '🎁 오늘의 선물 · ' + s.day + '일째' : '🎁 Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
+    el.querySelector('b').textContent = s.claimable ? (ko ? '오늘의 선물 · ' + s.day + '일째' : 'Daily gift · day ' + s.day) : (ko ? '✓ 오늘 선물은 받았어요' : '✓ Gift collected today');
     el.querySelector('span').textContent = s.claimable ? o.label(s.day) : (ko ? '다음에 오면: ' : 'Next visit: ') + o.label(next);
     var b = el.querySelector('button');
     if (b) {

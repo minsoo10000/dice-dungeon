@@ -465,7 +465,7 @@
     if (!r) return '';
     const pos = r.stage ? DD.stageName(r.stage.id) : (EN() ? 'Floor ' : '층 ') + r.floor;
     const hp = Math.max(0, r.p.hp), cap = Math.max(1, r.p.maxHp);
-    return `<section class="checkpoint" aria-label="${EN() ? 'Saved expedition' : '저장된 원정'}"><div class="checkpoint-mark" aria-hidden="true">${UIC.stageMap}</div><div class="checkpoint-main"><small>${EN() ? 'YOUR EXPEDITION' : '진행 중인 원정'}</small><strong>${esc(pos)} · ${esc(DD.HEROES[r.hero].name)}</strong><div class="checkpoint-hp"><i style="width:${Math.min(100, hp / cap * 100)}%"></i></div><span>HP ${hp}/${cap} · ${r.cards.length} ${EN() ? 'cards' : '장의 카드'} · ${r.relics.length} ${EN() ? 'relics' : '개의 유물'}</span></div></section>`;
+    return `<section class="checkpoint" aria-label="${EN() ? 'Saved expedition' : '저장된 원정'}"><div class="checkpoint-mark" aria-hidden="true">${UIC.stageMap}</div><div class="checkpoint-main"><small>${EN() ? 'Saved run' : '하던 판'}</small><strong>${esc(pos)} · ${esc(DD.HEROES[r.hero].name)}</strong><div class="checkpoint-hp"><i style="width:${Math.min(100, hp / cap * 100)}%"></i></div><span>HP ${hp}/${cap} · ${r.cards.length} ${EN() ? 'cards' : '장의 카드'} · ${r.relics.length} ${EN() ? 'relics' : '개의 유물'}</span></div></section>`;
   }
   function buildTitle() {
     clearTimers(); fx.clear(); inFight = false;
@@ -487,7 +487,7 @@
         <div class="heroT"><div class="spr">${heroSpr(store.hero)}</div></div>
         <div class="foeT"><div class="spr">${SPRITES.slime()}</div></div>
         <div class="bigdie"><div class="hop"><div class="cube">${[1, 2, 3, 4, 5, 6].map(v => faceHtml(v)).join('')}</div></div></div>
-        <div class="logo"><small class="plaque">던전 원정 기록</small><h1>주사위 던전</h1><div class="tag">굴리고 · 놓고 · 이어라</div></div>
+        <div class="logo"><h1>주사위 던전</h1><div class="tag">주사위를 카드에 놓고 싸워요</div></div>
       </div>
       <div class="menu">
         <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${fmt(store.runes)}</b></span><button class="tchip sea s-${sea.key}" id="seaChip" title="${esc(SEA.d)}">${SEA_IC[sea.key]}<b>${esc(SEA.name)}</b></button></div>
@@ -917,7 +917,7 @@
     if (Number.isInteger(replace)) {
       const delta = roles.map((k,i) => a.before.roles[k] !== a.after.roles[k] ? labels[i] + ' ' + a.before.roles[k] + '→' + a.after.roles[k] : '').filter(Boolean);
       const lost = a.lost.length ? (en ? 'No matching card left for face ' + a.lost.join('/') : '바꾸면 ' + a.lost.join('/') + ' 눈을 받을 카드 없음') : '';
-      return [delta.join(' · '),lost].filter(Boolean).join(' · ') || (en ? 'Same role and face coverage; compare effects and level.' : '직군·사용 가능한 눈 구성 같음: 효과와 레벨을 확인하세요.');
+      return [delta.join(' · '),lost].filter(Boolean).join(' · ') || (en ? 'Same role and face coverage; compare effects and level.' : '받는 눈이 같아요. 효과와 레벨을 확인하세요.');
     }
     const vals=a.faces.join('/'), same=a.competes.join('/'), fresh=a.newlyCovered.length ? a.newlyCovered.join('/') : (en ? 'none' : '없음');
     return en ? 'Accepts ' + vals + ' (' + a.faces.length + '/6 faces). Existing cards for those faces: ' + same + '. Newly covers: ' + fresh + '.'
@@ -1028,9 +1028,9 @@
     if (picker) return showOv(pickerSheet());
     if (mode === 'reward') {
       const g = S.lastGold || 0, sc = S.stage && S.stage.i === 0 && S.stage.done.length ? S.stage.done[S.stage.done.length - 1] : null;
-      const next = EN() ? '1 · Pick one reward → 2 · Choose the next encounter' : '1 · 보상 하나 선택 → 2 · 다음 전투 선택';
+      const next = EN() ? 'Pick a reward, then choose your next fight.' : '보상을 고르면 다음 전투를 골라요.';
       const advice = S.rewards.map((o,i) => { const r=rewardOpt(o); return r.advice ? `<p><b>${esc(r.t)}</b><br>${esc(r.advice)}</p>` : ''; }).join('');
-      return showOv(`<div class="sheet spoils reward-first"><div class="spoils-lead"><span class="spoils-seal" aria-hidden="true">${UIC.trophy}</span><div><small class="plaque">전투 보상</small><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2></div></div><div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>
+      return showOv(`<div class="sheet spoils reward-first"><div class="spoils-lead"><span class="spoils-seal" aria-hidden="true">${UIC.trophy}</span><div><h2>${sc ? DD.stageName(sc[0]) + ' 클리어!' : S.stage ? `전투 ${S.stage.i}/${DD.stageAt(S.stage.id).fights.length} 승리!` : S.floor + '층 돌파!'}</h2></div></div><div class="sub">${g ? goldHtml('+' + g) : ''}<span>체력 ${fmt(S.p.hp)} / ${fmt(S.p.maxHp)}</span><span>카드 ${S.cards.length}/${DD.MAX_SLOTS}</span></div>
         <p class="choice-step">${S.stage && S.stage.routes===1 && sc && [2,4,6].includes(DD.stageAt(S.stage.id).n) ? next : (EN()?'Pick one reward before continuing.':'보상 하나를 고르면 계속해요.')}</p>
         <div class="opts reward-options">${rewardOrder().map(i => { const r=rewardOpt(S.rewards[i]); delete r.advice; return optHtml('data-rew', i, r); }).join('')}</div>
         <div class="row2"><button class="btn" id="skipRew">넘어가기</button></div>
@@ -1039,7 +1039,7 @@
     if (mode === 'map' && S.stage && S.stage.routes === 1) {
       const labels = EN() ? ['Armored passage','Rush passage'] : ['철벽 통로','연격 통로'];
       const notes = EN() ? ['Armor first. Break or bypass block; poison also passes through armor.','Multiple small hits. Guard each turn or retaliate with thorns.'] : ['먼저 쌓인 방어를 부수거나 관통해요. 독도 방어를 지나가요.','작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요.'];
-      return showOv(`<div class="sheet route-choice"><p class="choice-step">${EN()?'1 · Reward step done → 2 · Choose the next encounter':'1 · 보상 단계 완료 → 2 · 다음 전투 선택'}</p><h2>${EN()?'Choose your next encounter':'다음 전투를 골라요'}</h2><p>${esc(DD.stageName(S.stage.id))} · ${DD.b3(S)?(EN()?'First foe only. The armored one is tougher, and guards a relic.':'첫 적만 바뀌어요. 철벽 통로는 더 단단한 대신 유물을 지키고 있어요.'):EN()?'First foe only. Same base HP, different patterns. Rewards stay random.':'첫 적만 바뀌어요. 기본 체력은 같고 행동이 달라요. 보상은 그대로 무작위예요.'}</p><div class="doors">${S.doors.map((d,i)=>`<button class="door fight" data-door="${i}"><span class="di who">${foePic(d.enemy)}</span><span class="t">${labels[i]}</span><span class="d">${esc(I18N.t(DD.ENEMIES[d.enemy].name))}<br>${notes[i]}</span></button>`).join('')}</div><details class="reward-details"><summary>${EN()?'Your build':'내 구성'}</summary>${buildProfileHtml()}</details></div>`);
+      return showOv(`<div class="sheet route-choice"><h2>${EN()?'Choose your next encounter':'다음 전투를 골라요'}</h2><p>${esc(DD.stageName(S.stage.id))} · ${DD.b3(S)?(EN()?'First foe only. The armored one is tougher, and guards a relic.':'첫 적만 바뀌어요. 철벽 통로는 더 단단한 대신 유물을 지키고 있어요.'):EN()?'First foe only. Same base HP, different patterns. Rewards stay random.':'첫 적만 바뀌어요. 기본 체력은 같고 행동이 달라요. 보상은 그대로 무작위예요.'}</p><div class="doors">${S.doors.map((d,i)=>`<button class="door fight" data-door="${i}"><span class="di who">${foePic(d.enemy)}</span><span class="t">${labels[i]}</span><span class="d">${esc(I18N.t(DD.ENEMIES[d.enemy].name))}<br>${notes[i]}</span></button>`).join('')}</div><details class="reward-details"><summary>${EN()?'Your build':'내 구성'}</summary>${buildProfileHtml()}</details></div>`);
     }
     if (mode === 'map') {
       const desc = d => {
@@ -1104,7 +1104,7 @@
       const won = S.phase === 'won', R = lastEnd || {};
       const H = DD.HEROES[S.hero];
       const sub = S.challenge ? '친구 도전' : S.weekly ? '이번 주 도전 · ' + DD.MUTS[S.mut].name : S.daily ? '오늘의 판' : '';
-      return showOv(`<div class="sheet over dossier${won ? ' crowned' : ''}" style="text-align:center"><small class="plaque">전투 결과</small><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
+      return showOv(`<div class="sheet over dossier${won ? ' crowned' : ''}" style="text-align:center"><div class="over-ic${won ? '' : ' lost'}">${won ? UIC.crown : UIC.skull}</div>
         <h2>${won ? '던전을 정복했어요!' : S.floor + '층에서 쓰러졌어요'}</h2>
         <p>${esc(H.name)}${sub ? ' · ' + esc(sub) : ''} · ${won ? '끝까지 깼어요.' : esc(S.e.name) + '에게 졌어요.'}</p>
         <div class="score"><b id="scoreN">${R.score || 0}</b><span>점${R.newBest ? ' · 최고 기록!' : ' · 최고 ' + store.bestScore}</span></div>
@@ -1184,7 +1184,7 @@
     return `<div class="sheet">${gameboxBack('menuHubLink')}<h2>${inRun ? '잠시 멈춤' : '설정'}</h2>${inRun ? '<div class="pause-resume"><button class="btn pri" id="closeMenu">계속하기</button></div>' : ''}
       ${document.fullscreenEnabled && !CGM ? `<button class="btn screen-mode" id="screenMode" aria-pressed="${!!document.fullscreenElement}">${EN() ? (document.fullscreenElement ? 'Windowed display' : 'Full-screen display') : (document.fullscreenElement ? '창 모드로' : '전체 화면으로')}</button>` : ''}
       <div class="langsel" role="group" aria-label="언어"><span>${UIC.globe || ''}언어</span><button class="${EN() ? '' : 'on'}" data-lang="ko" lang="ko">한국어</button><button class="${EN() ? 'on' : ''}" data-lang="en" lang="en">English</button></div>
-      ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Expedition checkpoint' : '원정 체크포인트'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
+      ${inRun ? `<div class="pause-dossier"><b>${EN() ? 'Where you are' : '지금 위치'}</b><span>${S.stage ? esc(DD.stageName(S.stage.id)) : (EN() ? 'Floor ' : '층 ') + S.floor} · HP ${Math.max(0, S.p.hp)}/${S.p.maxHp}</span><small>${EN() ? 'Keep your dice, cards and progress.' : '주사위·카드·진행 상황을 그대로 보관해요.'}</small></div><button class="btn lobby-save" id="saveLobby" ${busy() ? 'disabled' : ''}>${EN() ? 'Save & return to camp' : '저장하고 시작 화면으로'}<small>${EN() ? 'Continue this expedition from the title' : '시작 화면에서 이 원정을 이어갈 수 있어요'}</small></button><p id="lobbySaveNotice" role="status" aria-live="polite"></p>` : ''}
       ${inRun && mode === 'play' ? `<details class="reward-details deck-details"><summary>${EN() ? 'Card effects and requirements' : '카드 효과와 조건'}</summary>${S.cards.map(c => { const C=DD.CARDS[c.id], V=c.vt && DD.VARIANTS[c.vt]; return `<p><b>${esc(I18N.t(C.name))}</b> · ${esc(I18N.t(DD.COND[C.cond].label))}<br>${esc(I18N.t(DD.cardDesc(S, C, c.lv)))}${V ? ` · ${esc(I18N.t(V.d))}` : ''}</p>`; }).join('')}</details>` : ''}
       <div class="tgs">${tg('tgSnd', !store.muted, '소리', '효과음')}${MUSIC ? tg('tgMus', MUSIC.on(), '배경음', '느린 노래') : ''}${tg('tgVib', store.vib, '진동', '휴대폰이 지원할 때')}${tg('tgFast', store.fast, '빠른 연출', '전투 진행을 더 빠르게')}${live3() ? '' : tg('tgShake', store.shake, '화면 흔들림', '큰 공격에서 흔들려요')}${tg('tgPraise', store.praise, '칭찬 문구', '딱 맞췄다, 무피해 같은 한마디')}</div>
       <div class="row2"><button class="btn" id="menuHelp">하는 법</button>${inRun && mode === 'play' ? '<button class="btn" id="menuTut">안내 다시 보기</button>' : ''}</div>
@@ -1379,7 +1379,7 @@
     const grew = B.hp > (W.hp || 0) || B.ups > (W.ups || 0) || B.relics > (W.relics || 0), bt = bonusText(B), cheap = cheapestUpg();
     const balance = `룬 ${fmt(store.runes)}개`;
     const advice = !cheap ? '' : store.runes >= cheap[2] ? '강화할 수 있어요' : `강화까지 룬 ${fmt(cheap[2] - store.runes)}개 더 필요해요`;
-    return `<div class="sheet over sover dossier" style="text-align:center"><small class="plaque">전투 결과</small><div class="over-ic lost">${UIC.skull}</div>
+    return `<div class="sheet over sover dossier" style="text-align:center"><div class="over-ic lost">${UIC.skull}</div>
       <h2>${DD.stageName(D.id)}에서 쓰러졌어요</h2>
       <p>${esc(DD.HEROES[S.hero].name)} · ${esc(C.name)}에서 ${esc(S.e.name)}에게 졌어요. ${EN() ? '다음 도전은 1-1부터예요.' : '다음 도전은 <span class="nb">1-1부터예요.</span>'}</p>
       <div class="stats"><div><b>${R.n || 0}</b><span>깬 스테이지</span></div><div><b>${fmt(R.runes || 0)}</b><span>얻은 룬</span></div><div><b>${bestId() || '-'}</b><span>최고 기록</span></div></div>

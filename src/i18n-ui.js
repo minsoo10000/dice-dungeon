@@ -590,7 +590,6 @@
     '이미 최대 체력': 'HP is already full',
     '연계 {0}!': 'Chain {0}!',
     '저장된 기록': 'Saved expedition',
-    '던전 원정 기록': 'The Dungeon Ledger',
     '내 턴': 'Your turn',
     '턴 마무리': 'Ending turn',
     '적 턴': 'Enemy turn',
@@ -600,8 +599,6 @@
     '받은 피해 {0}': '{0} damage taken',
     '막은 피해 {0}': '{0} damage blocked',
     '적이 막은 피해 {0}': 'Enemy blocked {0}',
-    '굴리고 · 놓고 · 이어라': 'Roll · Place · Chain',
-    '전투 보상': 'Spoils',
-    '전투 결과': 'Battle record',
+    '주사위를 카드에 놓고 싸워요': 'Fight by placing dice on cards',
   };
 })(typeof window !== 'undefined' ? window : globalThis);

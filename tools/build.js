@@ -133,7 +133,7 @@ function cgJs() {
   u = cut(u, "navigator.serviceWorker.register('sw.js').catch(() => {})", 'void 0'); // no offline cache inside CrazyGames
   u = cut(u, 'href="/games/"', 'href="#"');                                    // the Game Box link never shows there (GAMEBOX is false)
   // on CrazyGames the game is "Pip Chain: Dice Dungeon" (the plain name is taken); the github.io page keeps its own
-  u = cut(u, '<small class="plaque">던전 원정 기록</small>', '<small class="plaque">PIP CHAIN</small>');
+  u = cut(u, '<div class="logo"><h1>', '<div class="logo"><small class="plaque">PIP CHAIN</small><h1>');
   let tr = fs.readFileSync(B + 'i18n-ui.js', 'utf8'), tt = fs.readFileSync(B + 'i18n.js', 'utf8');
   tr = cut(tr, "'🎲 Dice Dungeon", "'🎲 " + CG_NAME);
   tt = cut(tt, "title: 'Dice Dungeon'", "title: '" + CG_NAME + "'");
