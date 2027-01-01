@@ -1858,6 +1858,9 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 /* once a die is down the hand is settled, so its state word gives the chain badge its corner back */
 .tray:has(>.chainb.on)>.handb .hand-state{display:none}
 
+/* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
+:root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
+
 </style>
 </head>
 <body>
@@ -6367,11 +6370,11 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     const C0 = DD.CARDS[S.cards[i].id];
     const text = p.conditional ? '조건부 효과 · 미리보기 없음' : [
       p.damage ? '피해 ' + fmt(p.damage) : '', p.block ? '방어 +' + fmt(p.block) : '',
-      p.heal ? '회복 +' + fmt(p.heal) : '', p.selfDamage ? '자해 ' + fmt(p.selfDamage) : '',
+      p.heal ? '회복 +' + fmt(p.heal) : C0.kind === 'heal' && S.p.hp >= S.p.maxHp ? '이미 최대 체력' : '', p.selfDamage ? '자해 ' + fmt(p.selfDamage) : '',
       p.poison ? '독 +' + fmt(p.poison) : '', p.str ? '힘 +' + fmt(p.str) : '',
       p.charge ? '집중 +' + fmt(p.charge) : '', p.rerolls ? '다시 굴리기 +' + fmt(p.rerolls) : '',
       p.chain ? '연계 ' + p.chain : '', p.lethal ? '처치 가능' : ''
-    ].filter(Boolean).join(' · ') || (C0.kind === 'heal' && S.p.hp >= S.p.maxHp ? '이미 최대 체력' : '효과 적용');
+    ].filter(Boolean).join(' · ') || '효과 적용';
     const card = S.cards[i], C = DD.CARDS[card.id], V = card.vt && DD.VARIANTS[card.vt];
     const rules = I18N.t(DD.cardDesc(S, C, card.lv));
     // These are descriptions of the card's ability, not predictions of which
@@ -6450,7 +6453,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     if (!r) return '';
     const pos = r.stage ? DD.stageName(r.stage.id) : (EN() ? 'Floor ' : '층 ') + r.floor;
     const hp = Math.max(0, r.p.hp), cap = Math.max(1, r.p.maxHp);
-    return `<section class="checkpoint" aria-label="${EN() ? 'Saved expedition' : '저장된 원정'}"><div class="checkpoint-mark" aria-hidden="true">${UIC.stageMap}</div><div class="checkpoint-main"><small>${EN() ? 'Saved run' : '하던 판'}</small><strong>${esc(pos)} · ${esc(DD.HEROES[r.hero].name)}</strong><div class="checkpoint-hp"><i style="width:${Math.min(100, hp / cap * 100)}%"></i></div><span>HP ${hp}/${cap} · ${r.cards.length} ${EN() ? 'cards' : '장의 카드'} · ${r.relics.length} ${EN() ? 'relics' : '개의 유물'}</span></div></section>`;
+    return `<section class="checkpoint" aria-label="${EN() ? 'Saved expedition' : '저장된 원정'}"><div class="checkpoint-mark" aria-hidden="true">${UIC.stageMap}</div><div class="checkpoint-main"><small>${EN() ? 'Saved run' : '하던 판'}</small><strong>${esc(pos)} · ${esc(DD.HEROES[r.hero].name)}</strong><div class="checkpoint-hp"><i style="width:${Math.min(100, hp / cap * 100)}%"></i></div><span>HP ${hp}/${cap} · ${EN() ? r.cards.length + (r.cards.length === 1 ? ' card · ' : ' cards · ') + r.relics.length + (r.relics.length === 1 ? ' relic' : ' relics') : '카드 ' + r.cards.length + '장 · 유물 ' + r.relics.length + '개'}</span></div></section>`;
   }
   function buildTitle() {
     clearTimers(); fx.clear(); inFight = false;
@@ -6475,7 +6478,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
         <div class="logo"><h1>주사위 던전</h1><div class="tag">주사위를 카드에 놓고 싸워요</div></div>
       </div>
       <div class="menu">
-        <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${fmt(store.runes)}</b></span><button class="tchip sea s-${sea.key}" id="seaChip" title="${esc(SEA.d)}">${SEA_IC[sea.key]}<b>${esc(SEA.name)}</b></button></div>
+        <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${EN() ? totalStars() + (totalStars() === 1 ? ' star' : ' stars') : '별 ' + totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${EN() ? fmt(store.runes) + (store.runes === 1 ? ' rune' : ' runes') : '룬 ' + fmt(store.runes)}</b></span><button class="tchip sea s-${sea.key}" id="seaChip" title="${esc(SEA.d)}">${SEA_IC[sea.key]}<b>${esc(SEA.name)}</b></button></div>
         <button class="btn pri play${sm ? ' resume' : ''}" id="playBtn">${sm ? UIC.stageMap : UIC.play}<span>${sm ? '<small class="save-label">저장된 기록</small>' : ''}<b>${sm ? '이어하기' : store.chainBest ? '다시 모험' : '시작하기'}</b><small>${playSub}</small></span></button>
         ${checkpointHtml(sm)}
         <div class="heroes">${heroes}</div>
