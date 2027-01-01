@@ -6478,7 +6478,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
         <div class="logo"><h1>주사위 던전</h1><div class="tag">주사위를 카드에 놓고 싸워요</div></div>
       </div>
       <div class="menu">
-        <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${EN() ? totalStars() + (totalStars() === 1 ? ' star' : ' stars') : '별 ' + totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${EN() ? fmt(store.runes) + (store.runes === 1 ? ' rune' : ' runes') : '룬 ' + fmt(store.runes)}</b></span><button class="tchip sea s-${sea.key}" id="seaChip" title="${esc(SEA.d)}">${SEA_IC[sea.key]}<b>${esc(SEA.name)}</b></button></div>
+        <div class="tchips"><span class="tchip gold" id="bestChip">${UIC.trophy}<b>${store.chainBest ? '최고 ' + bestId() : '첫 모험'}</b></span><span class="tchip">${UIC.star}<b>${EN() ? totalStars() : '별 ' + totalStars()}</b></span><span class="tchip rune">${UIC.rune}<b>${EN() ? fmt(store.runes) : '룬 ' + fmt(store.runes)}</b></span><button class="tchip sea s-${sea.key}" id="seaChip" title="${esc(SEA.d)}">${SEA_IC[sea.key]}<b>${esc(SEA.name)}</b></button></div>
         <button class="btn pri play${sm ? ' resume' : ''}" id="playBtn">${sm ? UIC.stageMap : UIC.play}<span>${sm ? '<small class="save-label">저장된 기록</small>' : ''}<b>${sm ? '이어하기' : store.chainBest ? '다시 모험' : '시작하기'}</b><small>${playSub}</small></span></button>
         ${checkpointHtml(sm)}
         <div class="heroes">${heroes}</div>
