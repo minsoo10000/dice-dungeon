@@ -8121,7 +8121,8 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     const f = document.createElement('div'); f.className = 'flyer'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = miniHtml(v);
     f.style.left = (a.left + a.width / 2 - 20) + 'px'; f.style.top = (a.top + a.height / 2 - 20) + 'px';
     document.body.appendChild(f);
-    const c = (toEl.querySelector('.ci') || toEl).getBoundingClientRect();
+    // compact hands (five or more cards, short screens) hide the card's picture: a hidden box reads as 0,0 and sent the die to the corner of the screen
+    const ci = toEl.querySelector('.ci'), c = (ci && ci.getClientRects().length ? ci : toEl).getBoundingClientRect();
     const dx = c.left + c.width / 2 - (a.left + a.width / 2), dy = c.top + c.height / 2 - (a.top + a.height / 2);
     f.animate([{ transform: 'translate(0,0) scale(1) rotate(0)' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 30}px) scale(1.15) rotate(180deg)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.5) rotate(360deg)`, opacity: 0.2 }], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => f.remove();
   }
