@@ -1828,3 +1828,5 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   #app>.cards .card .cb,#app>.cards .card .ds,#app>.cards .card .vd,#app>.cards .card .vd-short{font-size:11px;line-height:1.18}
   #app>.cards .card .nm{font-size:12.5px}#app>.cards .card .cd em,#app>.battle-readout #turnForecast{font-size:11px}
 }
+/* once a die is down the hand is settled, so its state word gives the chain badge its corner back */
+.tray:has(>.chainb.on)>.handb .hand-state{display:none}

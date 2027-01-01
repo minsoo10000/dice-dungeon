@@ -447,6 +447,7 @@
     '{0}의 다음 행동: 독 {1}': '{0}\'s next move: poison {1}',
     '{0}의 다음 행동: 주사위 봉인 {1}': '{0}\'s next move: seal {1} dice',
     '진행 중': 'In progress',
+    '진행 중 ·': 'In progress ·',
     '체력 {0}/{1}': 'HP {0}/{1}',
     '깬 스테이지 {0}': '{0} stages cleared',
     '탑 {0}층에서 쓰러졌어요': 'You fell on Tower {0}',
