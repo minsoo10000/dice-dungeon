@@ -752,6 +752,7 @@ body{background:radial-gradient(ellipse at 50% 8%,#302435 0%,#151119 38%,#09080c
   background:linear-gradient(145deg,#886344,#39251f);box-shadow:inset 0 0 0 2px #3f2a24,0 3px 6px #0c070ba0}
 .spoils-seal svg{width:21px;height:21px}
 .spoils .sub,.dossier .stats{border-block:1px solid #b9915f55;padding-block:6px}
+.spoils .spoils-lead+.sub{border-top:0;padding-top:0}
 .dossier>.plaque{margin-bottom:5px}
 .dossier.crowned .over-ic{box-shadow:0 0 0 1px #e1b36e,0 0 0 4px #53362a,0 7px 19px #0009}
 [lang="en"] .plaque{text-transform:uppercase}
