@@ -1841,6 +1841,11 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   #app>.stage .unit,#app>.stage:has(.chips:not(:empty)) .unit,#app>.stage .unit.foe.boss,#app>.stage:has(.chips:not(:empty)) .unit.foe.boss{bottom:max(84px,calc(var(--sh,200px)*.19))}
 }
 @media (orientation:portrait) and (min-width:760px) and (min-height:900px) and (max-height:1059px){.title.t2:has(.gbgift):has(.checkpoint) .scene{min-height:104px}}
+/* the four tiles of a narrow phone are about 68px wide: "Achievements" has to fit one of them */
+@media (max-width:360px){ .title.t2 .tic .tl{font-size:10.5px;letter-spacing:-.2px} }
+/* a word before the empty relic rings on a wide screen, where they stand alone over the dice */
+.relics .rlbl{display:none}
+@media (min-width:1000px) and (min-height:620px) and (orientation:landscape){ .relics .rlbl{display:inline;align-self:center;font-size:12px;font-weight:800;color:#b7abc4} }
 
 </style>
 </head>
@@ -6661,7 +6666,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     const syn = S.syn || [];
     const paired = {}; syn.forEach(k => (DD.SYN[k].relics || []).forEach(r => { paired[r] = paired[r] || k; }));
     const free = S.stage ? Math.max(0, Math.min(8, DD.relicSlots(S) - S.relics.length, Math.max(1, 12 - S.relics.length - syn.length * 4))) : 0; // empty relic slots (only a few are drawn)
-    el.innerHTML = S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}${paired[r] ? ' paired' : ''}${shiny(r) ? ' shine' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('')
+    el.innerHTML = (!S.relics.length && free ? `<span class="rlbl">${EN() ? 'Relics' : '유물'}</span>` : '') + S.relics.map((r, i) => `<button class="relic${fresh && i >= relicCount ? ' new' : ''}${paired[r] ? ' paired' : ''}${shiny(r) ? ' shine' : ''}" data-relic="${r}" aria-label="${esc(DD.RELICS[r].name)}">${RICONS[r] || ''}</button>`).join('')
       + '<i class="rslot"></i>'.repeat(free)
       + syn.map(k => `<button class="syn" data-syn="${k}">${UIC.chain}${esc(DD.SYN[k].name)}</button>`).join('');
     el.style.display = S.relics.length || syn.length || free ? '' : 'none';
@@ -7006,7 +7011,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     }
     if (mode === 'map' && S.stage && S.stage.routes === 1) {
       const labels = EN() ? ['Armored passage','Rush passage'] : ['철벽 통로','연격 통로'];
-      const notes = EN() ? ['Armor first. Break or bypass block; poison also passes through armor.','Multiple small hits. Guard each turn or retaliate with thorns.'] : ['먼저 쌓인 방어를 부수거나 관통해요. 독도 방어를 지나가요.','작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요.'];
+      const notes = EN() ? ['Armor first. Break or bypass block; poison also passes through armor.','Multiple small hits. Guard each turn or retaliate with thorns.'] : ['먼저 방어를 쌓아요. 부수거나 관통하세요. 독은 방어를 무시해요.','작은 공격이 여러 번 와요. 매 턴 방어하거나 가시로 반격해요.'];
       return showOv(`<div class="sheet route-choice"><h2>${EN()?'Choose your next encounter':'다음 전투를 골라요'}</h2><p>${esc(DD.stageName(S.stage.id))} · ${DD.b3(S)?(EN()?'First foe only. The armored one is tougher, and guards a relic.':'첫 적만 바뀌어요. 철벽 통로는 더 단단한 대신 유물을 지키고 있어요.'):EN()?'First foe only. Same base HP, different patterns. Rewards stay random.':'첫 적만 바뀌어요. 기본 체력은 같고 행동이 달라요. 보상은 그대로 무작위예요.'}</p><div class="doors">${S.doors.map((d,i)=>`<button class="door fight" data-door="${i}"><span class="di who">${foePic(d.enemy)}</span><span class="t">${labels[i]}</span><span class="d">${esc(I18N.t(DD.ENEMIES[d.enemy].name))}<br>${notes[i]}</span></button>`).join('')}</div><details class="reward-details"><summary>${EN()?'Your build':'내 구성'}</summary>${buildProfileHtml()}</details></div>`);
     }
     if (mode === 'map') {
