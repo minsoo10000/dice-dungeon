@@ -1834,3 +1834,4 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 
 /* A computer draws a bright white scroll bar on these dark screens; a quiet one reads on dark and on paper alike. */
 :root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
+.sheet p.newrel{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;background:#1d1630;border:1px solid #b993ff66}.sheet p.newrel svg{flex:none;width:26px;height:26px;color:#cdb4ff}.sheet p.newrel b{display:block}.sheet p.newrel small{display:block;font-size:13px}
