@@ -952,7 +952,7 @@
     if (o.kind === 'relic') { const R = DD.RELICS[o.id]; return { k: 'relic', icon: RICONS[o.id], kl: S.stage ? `유물 · ${S.relics.length}/${fmt(DD.relicSlots(S))}칸` : '유물', t: R.name, d: DD.itemDesc(S, R) + (S.stage && DD.relicsFull(S) ? ' · 하나와 바꿔요' : ''), vp: o.shine ? DD.SHINE.name : '', vd: o.shine ? DD.SHINE.d : '' }; }
     if (o.kind === 'hand') { const H = DD.HANDS[o.id], v = DD.handVal(S, o.id), L = v.lv, n = DD.handVal(S, o.id, L + 1); return { k: 'hand', icon: UIC.hand, kl: '족보 책', t: `${H.name} Lv ${fmt(L)} → ${fmt(L + 1)}`, d: `+${fmt(v.b)} ×${mulTxt(v.m)} → +${fmt(n.b)} ×${mulTxt(n.m)}` }; }
     if (o.kind === 'upgrade') { const c = S.cards[o.ci], C = DD.CARDS[c.id]; return { k: C.kind, icon: ICONS[c.id], kl: '카드 강화', t: `${C.name} Lv.${c.lv} → ${c.lv + 1}`, d: [I18N.t(DD.cardDesc(S, C, c.lv)) + ' → ' + I18N.t(DD.cardDesc(S, C, c.lv + 1)), unchangedUpgradeNote(c)].filter(Boolean).join(' · ') }; }
-    if (o.kind === 'vigor') return { k: 'heal', icon: UIC.heal, kl: '체력 단련', t: `최대 체력 +${fmt(o.v)}`, d: '다친 곳이 없어 더 강해져요' };
+    if (o.kind === 'vigor') return { k: 'heal', icon: UIC.heal, kl: '체력 단련', t: `최대 체력 +${fmt(o.v)}`, d: S.p.hp < S.p.maxHp ? '상처가 가벼워 더 강해져요' : '다친 곳이 없어 더 강해져요' };
     return healOpt(o.v, true);
   }
   function relicPickSheet() {
@@ -1655,7 +1655,7 @@
       <p>매 턴 주사위 5개가 굴러가요. 주사위를 골라 카드에 놓으면 바로 효과가 나요. 카드마다 받을 수 있는 눈이 그려져 있고, 한 턴에 한 번씩 써요.</p>
       <h3>다시 굴리기와 잠금</h3><p>턴마다 두 번 다시 굴릴 수 있어요. 지킬 주사위는 한 번 더 눌러 잠가요.</p>
       <h3>연계</h3><p>방금 놓은 주사위와 <b>같은 눈</b>이나 <b>1 큰 눈</b>을 이어 놓으면 연계가 쌓여요. 연계 1마다 효과 수치 +1 (최대 +4). 예: 3 → 4 → 4 → 5. 이어 놓을 수 있는 주사위는 주황색으로 빛나요.</p>
-      <h3>적의 다음 행동</h3><p>적 머리 위에 다음 행동이 보여요. 공격이면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요. <b>봉인</b>은 다음 턴 주사위 몇 개를 얼려 못 쓰게 해요.</p>
+      <h3>적의 다음 행동</h3><p>싸움 화면 위에 적의 다음 행동이 보여요. 공격이면 방어를, 방어를 쌓으면 독이나 방어 무시 공격을 노려 보세요. <b>봉인</b>은 다음 턴 주사위 몇 개를 얼려 못 쓰게 해요.</p>
       <h3>모험 지도</h3><p>처음 화면의 <b>모험 지도</b>는 6장 48개 스테이지를 1-1부터 한 번에 가는 도전이에요. 한 스테이지는 전투 1~3번이고, 장마다 8번째에 보스가 있어요. 체력, 카드, 강화, 유물이 쓰러질 때까지 계속 이어지고, 스테이지를 깰 때마다 체력이 조금 차요(장 보스 뒤에는 절반). 쓰러지면 다음 도전은 1-1부터지만 별, 최고 기록, 열린 영웅은 남아요. 별 4개마다 최대 체력 +1, 장 보스를 처음 쓰러뜨릴 때마다 카드 강화나 유물이 시작 보너스로 붙어요. 별은 셋: 깨기, 체력 3분의 1 이상 남기기, 스테이지마다 다른 목표. 진행은 저장되니 언제든 닫았다가 이어서 해요.</p>
       <h3>족보와 유물 칸</h3><p>모험 지도에서는 턴에 처음 주사위를 놓을 때 굴린 주사위로 <b>족보</b>가 정해져요(원 페어, 풀하우스, 스트레이트…). 그 턴의 공격은 (기본 피해 + 족보 보너스) × 배율로 한꺼번에 터져요. 보상에서 <b>족보 책</b>을 고르면 그 족보가 끝없이 세져요. 유물은 <b>5칸</b>까지 들고 가고, 꽉 차면 하나와 바꿔요. 칸은 강화에서 늘려요.</p>
       <p>첫 주사위를 놓으면 족보는 이번 턴에 확정돼요. 남은 눈을 다시 굴려도 바뀌지 않아요. 새 모험의 1-8 수문장은 방패와 공격 기회를 번갈아 보여요. 방패는 방어 12, 공격 기회는 타격 피해 ×1.30이에요. 망치로 방어를 부수거나 큰 눈을 다음 턴에 쓰세요.</p><h3>전설의 족보와 특별한 보상</h3><p>큰 스트레이트, 포카드, 파이브 다이스는 <b>전설의 족보</b>예요. 나오면 화면이 잠깐 빛나고, 그 턴의 공격은 적의 방어를 무시해요. 처음 만든 족보는 도감에 날짜가 남아요. 지도 보상에는 가끔 이름이 붙은 카드(날카로운, 단단한…)나 <b>반짝이는</b> 유물이 나와요. 이름이 붙은 카드는 쓸 때마다 작은 효과가 하나 더 나요.</p>
@@ -1988,7 +1988,7 @@
     else if (kind === 'weekly') s = DD.newWeekly(DD.weekKey());
     else if (kind === 'challenge') { s = ch && DD.runFor(ch.ver, ch.spec); if (s) s.challenge = { ver: ch.ver, spec: ch.spec, score: ch.score }; }
     else if (kind === 'stage') {
-      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 3, tactics: 1, routes: 1, vigor: 1, wall: 1 });
+      s = DD.newChain({ hero: store.hero, seed: (Math.random() * 4294967296) >>> 0, unlocked: unlockedCards(), bonus: runBonus(), up: store.upg, lv: heroLv(store.hero).lv, season: DD.seasonOf().key, first: !store.chainRuns && !store.runs, balance: 3, tactics: 1, routes: 1, vigor: 2, wall: 1 });
       Object.assign(s.stage, { best0: store.chainBest, heroes0: Object.keys(DD.HEROES).filter(unlocked), nw: 0 });
     }
     else s = DD.newRun((Math.random() * 4294967296) >>> 0, { asc: store.asc, daily: false, hero: store.hero, unlocked: unlockedCards() });
@@ -2245,7 +2245,7 @@
   const COACH = [
     { t: '#dice', m: '주사위를 하나 눌러 골라 보세요.' },
     { t: '#cards', m: '빛나는 카드를 누르면 주사위가 놓이고 바로 효과가 나요.' },
-    { t: '#intent', m: '적 머리 위는 적의 다음 행동이에요. 공격이 보이면 방어 카드를 먼저 쓰세요.', next: true },
+    { t: '#intent', m: '화면 위의 표시가 적의 다음 행동이에요. 공격이 보이면 방어 카드를 먼저 쓰세요.', next: true },
     { t: '#dice', m: () => EN() ? 'Place the same face, or one higher, next: the chain makes each card stronger. The hand made by all five dice is a bonus.' : '같은 눈이나 1 큰 눈을 이어 놓으면 연계가 쌓여 카드가 점점 세져요. 주사위 다섯 개로 만든 족보는 보너스예요.', next: true },
     { t: '.die-controls', m: () => EN() ? 'Keep on reroll saves the selected die. Deselect only clears the selection.' : '재굴림 잠금은 눈을 유지해요. 선택 해제는 선택만 풀어요.', next: true, last: true },
   ];

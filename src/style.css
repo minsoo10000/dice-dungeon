@@ -1366,7 +1366,8 @@ html:lang(ko) body{word-break:keep-all;overflow-wrap:break-word}
 @media (max-width:380px){.title.t2 .logo .tag{display:none}}
 @media (min-width:700px) and (max-height:430px) and (min-height:340px) and (orientation:landscape){
   /* relics move up beside the stage number, so the hand gets every row it needs */
-  #app>.relics{grid-area:1/2/2/3;align-self:center;margin:0 54px 0 0;min-height:0;z-index:2}#app>.top .ib:last-child{z-index:3}
+  /* they keep to the right end: the stage number stands in the middle of the window and reaches into this column */
+  #app>.relics{grid-area:1/2/2/3;align-self:center;margin:0 54px 0 110px;min-height:0;z-index:2}#app>.relics>:first-child{margin-left:auto}#app>.top .ib:last-child{z-index:3}
   #app:has(>.stage)>.tray .die-controls{position:absolute;right:8px;top:4px;width:auto;z-index:4;padding:0}#app:has(>.stage)>.tray .die-controls button{min-height:28px;padding:2px 7px}
   #app>.tray{position:relative}#app>.cards{gap:4px}#app>.cards>.card{min-height:48px}#app>.actions>.btn{min-height:42px;padding:6px}
 }
@@ -1507,11 +1508,13 @@ html.d3 .title .scene>.bg::after{content:"";position:absolute;inset:0;background
 .pname .tier{text-shadow:none}
 /* a phone on its side: the dice keep the left of the felt and their buttons a column of their own, so no face is ever covered */
 @media (min-width:700px) and (max-height:430px) and (min-height:340px) and (orientation:landscape){
-  #app>.tray .dice{padding:0 98px 0 4px}
+  #app>.tray .dice{padding:0 98px 0 4px;gap:3px}
   #app>.tray .die.sel{transform:scale(1.06)} /* the felt is low: a die in hand grows, it does not climb under the hand's name */
   #app:has(>.stage)>.tray .die-controls{right:7px;top:auto;bottom:7px;width:92px;flex-direction:column;align-items:stretch;gap:3px}
   #app:has(>.stage)>.tray .die-controls button{min-height:30px;padding:2px 5px;line-height:1.15;white-space:normal}
   #app:has(>.stage)>.tray .die-controls #autoPlace{min-height:44px}
+  /* two buttons fill the column: the line naming the die stays for readers only, or it climbs out of the felt */
+  #app:has(>.stage)>.tray .die-controls #dieChoiceLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 /* upright phones: a gap between the dice and the button under them */
 @media (max-width:600px) and (orientation:portrait) and (min-height:640px){#app>.cards .card .cd:has(.mini){margin-bottom:2px}}
