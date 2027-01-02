@@ -1862,6 +1862,9 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
 :root { scrollbar-color: rgba(150, 150, 170, .55) transparent; }
 .sheet p.newrel{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;background:#1d1630;border:1px solid #b993ff66}.sheet p.newrel svg{flex:none;width:26px;height:26px;color:#cdb4ff}.sheet p.newrel b{display:block}.sheet p.newrel small{display:block;font-size:13px}
 
+/* round 30: on a short screen the fight banner lies right on the two name plates, and a foe's entrance read its name twice side by side */
+@media(orientation:portrait) and (max-height:620px){#stage:has(.banner .bx) .pname{visibility:hidden}}
+
 </style>
 </head>
 <body>
@@ -7234,6 +7237,8 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
     toastQ.push({ t1, t2, hot }); if (!toastOn) nextToast();
   }
   function nextToast() {
+    // a fight's opening banner speaks first: a toast over it hid both
+    const bn = $('banner'); if (toastQ.length && bn && bn.firstChild) { toastOn = true; if ($('toast')) $('toast').className = ''; setTimeout(nextToast, 300); return; }
     const q = toastQ.shift(); let b = $('toast');
     if (!q) { toastOn = false; if (b) b.className = ''; return; }
     toastOn = true;
