@@ -928,7 +928,7 @@
     const roleLabels=en ? ['Attack','Guard','Heal','Utility'] : ['공격','방어','회복','보조'];
     const roleText=['atk','def','heal','util'].map((k,i)=>roleLabels[i]+' '+a.roles[k]).join(' · ');
     const faces=a.faces.map((n,i)=>(i+1)+'→'+n).join(' · ');
-    return '<aside class="build-profile"><b>' + (en ? 'YOUR BUILD · BEFORE THIS CHOICE' : '내 구성 · 선택 전') + '</b><span>' + roleText + '</span><small>' + (en ? 'Face→matching cards: ' : '눈→받을 수 있는 카드 수: ') + faces + '</small><small>' + (en ? 'One fresh die, before used cards, seals, rerolls, relics and chains. Coverage is not a damage ranking.' : '카드 사용·봉인·다시 굴리기·유물·연계 전, 새 주사위 1개 기준. 카드 수는 피해 순위가 아니에요.') + '</small></aside>';
+    return '<aside class="build-profile"><b>' + (en ? 'YOUR BUILD · BEFORE THIS CHOICE' : '내 구성 · 선택 전') + '</b><span>' + roleText + '</span><small>' + (en ? 'Cards that take each face: ' : '눈마다 놓을 수 있는 카드: ') + faces + '</small></aside>';
   }
   function optHtml(attr, i, o) {
     return `<button class="opt k-${o.k}${o.cls ? ' ' + o.cls : ''}${o.vp ? ' var' : ''}" ${attr}="${i}"${o.dis ? ' disabled' : ''}><span class="oi">${o.icon}</span><span class="ob"><span class="k">${esc(o.kl)}</span><span class="t" style="display:block">${o.vp ? `<span class="vp">${esc(o.vp)}</span>` : ''}${esc(o.t)}</span>${o.d ? `<span class="d" style="display:block">${esc(o.d)}</span>` : ''}${o.vd ? `<span class="vd" style="display:block">${esc(o.vd)}</span>` : ''}${o.advice ? `<span class="build-advice">${esc(o.advice)}</span>` : ''}</span>${o.price != null ? `<span class="pr">${UIC.gold}${o.price}</span>` : ''}</button>`;
