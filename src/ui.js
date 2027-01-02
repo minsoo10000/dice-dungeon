@@ -957,7 +957,8 @@
   }
   function relicPickSheet() {
     const R = DD.RELICS[S.rewards[picker.i].id];
-    return `<div class="sheet"><h2>바꿀 유물을 고르세요</h2><p>유물 칸 ${fmt(DD.relicSlots(S))}개가 다 찼어요. <b>${esc(R.name)}</b>와 바꿀 유물을 누르세요. 강화에서 칸을 늘릴 수 있어요.</p>
+    return `<div class="sheet"><h2>바꿀 유물을 고르세요</h2><p>유물 칸 ${fmt(DD.relicSlots(S))}개가 다 찼어요. <b>${esc(R.name)}</b>${josa(R.name) === '을' ? '과' : '와'} 바꿀 유물을 누르세요. 강화에서 칸을 늘릴 수 있어요.</p>
+      <p class="newrel">${RICONS[S.rewards[picker.i].id]}<span><b>${esc(R.name)}</b><small>${DD.itemDesc(S, R)}</small></span></p>
       <div class="opts">${S.relics.map((r, j) => optHtml('data-relrep', j, { k: 'relic', icon: RICONS[r], kl: '내 유물', t: DD.RELICS[r].name, d: DD.itemDesc(S, DD.RELICS[r]), vp: shiny(r) ? DD.SHINE.name : '', vd: shiny(r) ? DD.SHINE.d : '' })).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
   }
@@ -1387,7 +1388,7 @@
       ${R.newBest && R.n ? `<div class="near hot">최고 기록이에요!</div>` : R.score > (R.mapBest0 || 0) && R.mapBest0 ? `<div class="near hot">지도 최고 점수예요!</div>` : ''}
       ${R.lv > R.lv0 ? `<div class="near hot">${esc(DD.HEROES[S.hero].name)} Lv ${fmt(R.lv0)} → Lv ${fmt(R.lv)}</div>` : ''}
       ${(R.near || []).map(n => `<div class="near${n.hot ? ' hot' : ''}">${esc(n.t)}</div>`).join('')}
-      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>${bt ? (grew ? '시작 보너스가 늘었어요: ' : '시작 보너스: ') + esc(bt) : '시작 보너스: 아직 없어요'}${R.nw ? ` · 새 별 ${R.nw}개` : ''}</small></div>
+      <div class="goal"><b>${UIC.rune}${balance}${advice ? ' · ' + advice : ''}</b><span>${cheap ? `${esc(DD.UPG[cheap[0]].name)} Lv ${fmt(cheap[1] + 1)}: 룬 ${fmt(cheap[2])}개` : ''}</span><small>${bt ? (grew ? '시작 보너스가 늘었어요: ' : '시작 보너스: ') + esc(bt) : '시작 보너스: 아직 없어요'}${R.nw ? `<br>새 별 ${R.nw}개` : ''}</small></div>
       ${(R.unlocks || []).map(id => `<div class="unlock">${UIC.upgrade}<span><b>${esc(DD.HEROES[id].name)}</b>${josa(DD.HEROES[id].name)} 고를 수 있어요. ${esc(DD.heroPerk(null, DD.HEROES[id]))}</span></div>`).join('')}
       ${achUnlockHtml(R.ach)}
       <button class="btn pri wide" id="againBtn">1-1부터 다시</button>
