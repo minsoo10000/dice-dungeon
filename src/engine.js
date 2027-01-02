@@ -611,7 +611,7 @@
     else { const p2 = pool.filter(id => !opts.some(o => o.id === id)); if (p2.length) opts.push(vary(s, { kind: 'card', id: s.rng.pick(p2) })); }
     const up = s.cards.map((c, i) => i).filter(i => canMeaningfullyUpgrade(s, s.cards[i]));
     if (up.length && s.rng() < 0.6) opts.push({ kind: 'upgrade', ci: s.rng.pick(up) });
-    else if (s.stage && s.stage.vigor === 1 && s.p.hp >= s.p.maxHp) opts.push({ kind: 'vigor', v: vigorOf(s) }); // nothing to heal: a rest that did nothing took a third of the choice
+    else if (s.stage && s.stage.vigor && s.p.maxHp - s.p.hp < (s.stage.vigor === 2 ? vigorOf(s) : 1)) opts.push({ kind: 'vigor', v: vigorOf(s) }); // nothing to heal, or (vigor 2) less than a training step gives back: such a rest took a third of the choice
     else opts.push({ kind: 'heal', v: Math.round(s.p.maxHp * 0.3) });
     return opts;
   }
@@ -880,7 +880,7 @@
       const s = Object.assign({}, o); delete s.v; delete s.rngState;
       if (s.stage && s.stage.routes !== undefined && (s.stage.routes !== 1 || (s.stage.route != null && s.stage.route !== 0 && s.stage.route !== 1))) return null;
       if (s.stage && s.stage.tactics !== undefined && s.stage.tactics !== 1) return null;
-      if (s.stage && s.stage.vigor !== undefined && s.stage.vigor !== 1) return null;
+      if (s.stage && s.stage.vigor !== undefined && s.stage.vigor !== 1 && s.stage.vigor !== 2) return null;
       if (s.stage && s.stage.wall !== undefined && s.stage.wall !== 1) return null;
       if (s.stage && s.stage.balance !== undefined && !mapBalanced(s.stage.balance)) return null;
       if (s.stage) { s.stage.hl = s.stage.hl || {}; s.stage.hc = s.stage.hc || {}; } // runs saved before round 10
@@ -1202,7 +1202,7 @@
     if (mapBalanced(opts.balance)) s.stage.balance = opts.balance;
     if (opts.tactics === 1) s.stage.tactics = 1;
     if (opts.routes === 1) s.stage.routes = 1;
-    if (opts.vigor === 1) s.stage.vigor = 1;
+    if (opts.vigor === 1 || opts.vigor === 2) s.stage.vigor = opts.vigor; // 1 = only an unhurt hero trains, 2 = a barely hurt one too
     if (opts.wall === 1) s.stage.wall = 1;
     s.p.maxHp = fin(Math.round((Math.max(s.p.maxHp, 50) + bonus.hp) * s.pw.hp)); s.p.hp = s.p.maxHp; // every hero starts with at least 50 HP
     for (let k = 0; k < Math.min(bonus.ups, 64); k++) s.cards[s.rng.int(s.cards.length)].lv++; // card levels have no top here
@@ -1224,20 +1224,20 @@
     const st = s.stage, nums = MAP_NUMS.map(k => st.bonus[k]).concat(UPG_ORDER.map(k => st.up[k]), [st.lv]);
     if (st.routes !== undefined && st.routes !== 1) return null;
     if (st.tactics !== undefined && st.tactics !== 1) return null;
-    if (st.vigor !== undefined && st.vigor !== 1) return null;
+    if (st.vigor !== undefined && st.vigor !== 1 && st.vigor !== 2) return null;
     if (st.wall !== undefined && st.wall !== 1) return null;
     if (!nums.every(n => Number.isSafeInteger(n) && n >= 0) || HERO_ORDER.indexOf(s.hero) < 0 || (st.balance !== undefined && !mapBalanced(st.balance))) return null;
     const mask = LOCKED_CARDS.reduce((m, id, i) => m | ((s.unlocked || []).includes(id) ? 1 << i : 0), 0);
-    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '') + (st.routes === 1 ? '.r1' : '') + (st.vigor === 1 ? '.v1' : '') + (st.wall === 1 ? '.w1' : '');
+    return 'm' + (s.seed >>> 0).toString(36) + '.' + HERO_ORDER.indexOf(s.hero) + '.' + mask.toString(36) + '.' + nums.map(n => n.toString(36)).join('.') + '.' + (SEASON_ORDER.indexOf(st.ss) + 1) + (st.nb ? '.1' : '') + (mapBalanced(st.balance) ? '.b' + st.balance : '') + (st.tactics === 1 ? '.t1' : '') + (st.routes === 1 ? '.r1' : '') + (st.vigor ? '.v' + st.vigor : '') + (st.wall === 1 ? '.w1' : '');
   }
   function fromMapSpec(spec) {
-    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([123]))?(\.t1)?(\.r1)?(\.v1)?(\.w1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
+    const p = /^m([0-9a-z]{1,7})((?:\.[0-9a-z]{1,11}){13})(\.1)?(?:\.b([123]))?(\.t1)?(\.r1)?(\.v[12])?(\.w1)?$/.exec(spec || ''); // round 13: '.1' at the end = a first run
     if (!p) return null;
     const v = p[2].slice(1).split('.'), n = v.map(x => parseInt(x, 36));
     const seed = parseInt(p[1], 36), hero = HERO_ORDER[n[0]], mask = n[1], ss = n[12] ? SEASON_ORDER[n[12] - 1] : null;
     if (!(seed <= 0xffffffff) || !hero || v[0].length > 1 || mask >= 1 << LOCKED_CARDS.length || !n.every(Number.isSafeInteger) || (n[12] && !ss) || n[11] < 1) return null;
     const up = {}; UPG_ORDER.forEach((k, i) => { up[k] = n[5 + i]; });
-    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined, routes: p[6] ? 1 : undefined, vigor: p[7] ? 1 : undefined, wall: p[8] ? 1 : undefined });
+    return newChain({ seed, hero, unlocked: LOCKED_CARDS.filter((id, i) => mask & (1 << i)), bonus: { hp: n[2], ups: n[3], relics: n[4] }, up, lv: n[11], season: ss, first: !!p[3], balance: p[4] ? +p[4] : undefined, tactics: p[5] ? 1 : undefined, routes: p[6] ? 1 : undefined, vigor: p[7] ? +p[7].slice(2) : undefined, wall: p[8] ? 1 : undefined });
   }
   // the score of a map run: stages cleared count most, then stars and fights won
   function mapScore(s) {

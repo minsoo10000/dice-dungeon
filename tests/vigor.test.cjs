@@ -26,6 +26,23 @@ for (let seed = 1; seed <= 12; seed++) {
   for (const run of [now.s, old.s]) { const code = D.shareCode(run); A.ok(code); A.equal(D.verifyCode(code).ok, true); }
 }
 A.ok(vigor > 0 && heal > 0 && dead > 0);
-const bad = JSON.parse(D.serialize(D.newChain({ seed: 3, vigor: 1 }))); bad.stage.vigor = 2; A.equal(D.restore(JSON.stringify(bad)), null);
+// vigor 2: a barely hurt hero trains too, so a rest is only offered when it gives back at least a training step
+let near = 0;
+for (let seed = 1; seed <= 12; seed++) {
+  const s = D.newChain({ seed, first: true, balance: 3, tactics: 1, routes: 1, vigor: 2 }); let n = 0;
+  while (s.phase !== 'lost' && s.phase !== 'won' && n++ < 4000) {
+    if (s.phase === 'turn') B.botTurn(D, s);
+    else if (s.phase === 'reward') {
+      const o = s.rewards.find(x => x.kind === 'vigor' || x.kind === 'heal'), missing = s.p.maxHp - s.p.hp;
+      if (o && o.kind === 'vigor') { A.ok(missing < o.v); if (missing > 0) near++; A.deepEqual(D.restore(D.serialize(s)).rewards, s.rewards, 'the offer survives a reload'); }
+      if (o && o.kind === 'heal') A.ok(missing >= Math.max(1, Math.round(4 * s.pw.hp)), 'no rest that gives back less than training');
+      B.botReward(D, s);
+    } else B.botRoom(D, s);
+  }
+  A.ok(D.mapSpecOf(s).endsWith('.v2')); A.equal(D.mapSpecOf(D.fromMapSpec(D.mapSpecOf(s))), D.mapSpecOf(s));
+  A.equal(D.verifyCode(D.shareCode(s)).ok, true);
+}
+A.ok(near > 0, 'the barely hurt case happened');
+const bad = JSON.parse(D.serialize(D.newChain({ seed: 3, vigor: 1 }))); bad.stage.vigor = 3; A.equal(D.restore(JSON.stringify(bad)), null);
 A.equal(D.fromMapSpec(D.mapSpecOf(D.newChain({ seed: 3, vigor: 1 })) + '.v1'), null);
 console.log('vigor reward ok');
