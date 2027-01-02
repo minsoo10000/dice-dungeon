@@ -6946,7 +6946,7 @@ html.lang-en .smap .chsel b>.chs{display:none}html.lang-en .smap .chsel b>.chn{d
   }
   function relicPickSheet() {
     const R = DD.RELICS[S.rewards[picker.i].id];
-    return `<div class="sheet"><h2>바꿀 유물을 고르세요</h2><p>유물 칸 ${fmt(DD.relicSlots(S))}개가 다 찼어요. <b>${esc(R.name)}</b>${josa(R.name) === '을' ? '과' : '와'} 바꿀 유물을 누르세요. 강화에서 칸을 늘릴 수 있어요.</p>
+    return `<div class="sheet"><h2>바꿀 유물을 고르세요</h2><p>유물 칸 ${fmt(DD.relicSlots(S))}개가 다 찼어요. <b>${esc(R.name)}</b>${josa(R.name) === '을' ? '과 바꿀 유물을 누르세요. 강화에서 칸을 늘릴 수 있어요.' : '와 바꿀 유물을 누르세요. 강화에서 칸을 늘릴 수 있어요.'}</p>
       <p class="newrel">${RICONS[S.rewards[picker.i].id]}<span><b>${esc(R.name)}</b><small>${DD.itemDesc(S, R)}</small></span></p>
       <div class="opts">${S.relics.map((r, j) => optHtml('data-relrep', j, { k: 'relic', icon: RICONS[r], kl: '내 유물', t: DD.RELICS[r].name, d: DD.itemDesc(S, DD.RELICS[r]), vp: shiny(r) ? DD.SHINE.name : '', vd: shiny(r) ? DD.SHINE.d : '' })).join('')}</div>
       <div class="row2"><button class="btn" id="cancelRep">뒤로</button></div></div>`;
