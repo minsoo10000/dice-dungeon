@@ -1245,6 +1245,8 @@
     toastQ.push({ t1, t2, hot }); if (!toastOn) nextToast();
   }
   function nextToast() {
+    // a fight's opening banner speaks first: a toast over it hid both
+    const bn = $('banner'); if (toastQ.length && bn && bn.firstChild) { toastOn = true; if ($('toast')) $('toast').className = ''; setTimeout(nextToast, 300); return; }
     const q = toastQ.shift(); let b = $('toast');
     if (!q) { toastOn = false; if (b) b.className = ''; return; }
     toastOn = true;
