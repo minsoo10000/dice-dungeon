@@ -53,7 +53,7 @@
     order:   { name: '순서의 검', kind: 'atk', cond: 'any', desc: lv => `눈 피해, 연계마다 +${2 + lv}`, fx: (s, v, lv) => hit(s, v + s.chain * (2 + lv)) },
     flurry:  { name: '연타', kind: 'atk', cond: 'low', desc: lv => `눈+${lv} 피해, 연계 중이면 한 번 더`, fx: (s, v, lv) => { const n = b3(s) ? v + 1 + lv * 2 : v + lv; hit(s, n); if (s.chain > 0 && s.e.hp > 0) hit(s, n); } },
     midas:   { name: '황금 손', kind: 'util', cond: 'six', desc: lv => `골드 +${10 + lv * 5}, ${3 + lv * 3} 피해`, fx: (s, v, lv) => { if (b3(s)) { hit(s, 8 + lv * 5); s.rerolls += 1; ev(s, 'reroll+', 1); return; } gainGold(s, 10 + lv * 5 + (sy(s, 'goldrush') ? 10 : 0)); hit(s, 3 + lv * 3); } },
-    bastion: { name: '방벽 돌격', kind: 'atk', cond: 'high', desc: lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv === 2 ? ' +2' : ''}`, fx: (s, v, lv) => hit(s, v + (lv >= 3 || sy(s, 'phalanx') ? s.p.block : Math.floor(s.p.block / 2)) + (wallUp(s) ? (lv - 1) * 2 : lv === 2 ? 2 : 0)) },
+    bastion: { name: '방벽 돌격', kind: 'atk', cond: 'high', desc: lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'}만큼 피해${lv === 2 ? ' +2' : ''}`, fx: (s, v, lv) => hit(s, v + (lv >= 3 || sy(s, 'phalanx') ? s.p.block : Math.floor(s.p.block / 2)) + (wallUp(s) ? (lv - 1) * 2 : lv === 2 ? 2 : 0)) },
     // new in v4: earned through achievements (see LOCKED_CARDS)
     quake:   { name: '지진', kind: 'atk', cond: 'high', desc: lv => `눈${lv > 1 ? '+' + (lv - 1) * 2 : ''} 피해, 적 약화 1턴`, fx: (s, v, lv) => { hit(s, v + (lv - 1) * 2); if (s.e.hp <= 0) return; if (b3(s)) { const it = s.e.intent; if (isAttackIntent(it)) { it.v = Math.max(1, Math.floor(it.v * 0.8)); ev(s, 'dull', 20); } } else { s.e.weak += 1; ev(s, 'weak', 1); } } },
     venom:   { name: '맹독', kind: 'atk', cond: 'even', desc: lv => `적에게 걸린 독만큼 독 추가${lv > 1 ? ' +' + (lv - 1) * 2 : ''} (최소 ${2 + lv})`, fx: (s, v, lv) => poisonE(s, Math.max(2 + lv, s.e.poison + (lv - 1) * 2), s.e.poison <= 0) },
@@ -203,7 +203,7 @@
   const words3 = s => !s || b3(s);
   // Bulwark Charge used to stop growing at level 3, where the 10-floor run ends. Map runs started with `wall` keep growing it (+2 a level);
   // older saves and shared codes do not have the flag and play exactly as before.
-  CARDS.bastion.dw = lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'} 만큼 피해${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`;
+  CARDS.bastion.dw = lv => `눈 + 내 방어의 ${lv >= 3 ? '전부' : '절반'}만큼 피해${lv > 1 ? ' +' + (lv - 1) * 2 : ''}`;
   const cardDesc = (s, C, lv) => (C.dw && (!s || wallUp(s)) ? C.dw : C.d3 && words3(s) ? C.d3 : C.desc)(lv);
   const itemDesc = (s, R) => (R.d3 && words3(s) ? R.d3 : R.desc);
   const heroPerk = (s, H) => (H.p3 && words3(s) ? H.p3 : H.perk);
